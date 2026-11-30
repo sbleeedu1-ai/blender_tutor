@@ -2,7 +2,7 @@
 
 ## 확인한 것
 
-<!-- 시험 결과와 `/code-review low` 결과(고친 것 또는 찾은 것 없음) 한 줄. -->
+<!-- 시험 결과 한 줄. 따로 리뷰는 PR 댓글(`independent-review: ...`)로 받는다(AGENTS.md). 바꾼 decisions.json 항목 번호. -->
 
 ## 되돌리기와 영향 범위
 

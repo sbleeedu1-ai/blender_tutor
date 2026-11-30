@@ -20,13 +20,18 @@
 | 병합 조건(필수 검사) | `scripts/merge_pr.py` | `tests/test_merge_pr.py`, CI의 `merged` 작업(main에 들어온 커밋을 다시 확인) |
 | 되돌아보기 간격 | `scripts/retro_due.py` | `tests/test_retro_due.py`, CI의 `review` 작업 |
 | 위 감시 장치들 자신 | `bench/GUARDS` | `tests/test_guards_frozen.py` |
+| 사용자가 정한 것(일감 목록) | `decisions.json` | `tests/test_decisions.py`, 따로 리뷰(`scripts/review_packet.py`) |
+| 따로 리뷰, 시도 3번 | `scripts/merge_pr.py` | `tests/test_merge_pr.py` |
 | 따라 하기 화면 규격 | `addon/blender_tutor/hud_style.py`, `docs/design_system.md` | `tests/test_hud_style.py` |
 
 ## 스스로 하는 것
 
 - 브랜치·커밋·푸시·PR은 묻지 않고 한다. 되돌릴 수 있는 일은 묻지 않고 먼저 하고 보여 준다. 스스로 걸어 둔 불필요한 제약은 푼다. (2)
 - CI가 통과한 변경은 스스로 main에 병합한다. CI가 실패한 PR과 사용자가 보류한 PR은 병합하지 않는다. 보류한 PR에는 `hold` 딱지를 붙이고, 딱지가 붙으면 CI가 실패한다. (14)
-- 병합은 `scripts/merge_pr.py`로만 한다. PR에 `merge` 딱지를 붙이면 CI가 이 스크립트를 돌려, 필수 검사가 모두 통과한 PR만 병합한다(gh가 로그인된 곳에서는 직접 돌려도 된다). `merge` 딱지를 붙이기 전에 내장 스킬 `/code-review low`로 diff를 한 번 읽히고, 고친 것 또는 "찾은 것 없음"을 PR 설명의 '확인한 것'에 한 줄 적는다(CI가 막지는 않음). 병합 단추나 병합 도구를 바로 쓰지 않는다. 스크립트가 거절하면 까닭을 고치고, 못 고치면 사용자에게 알린다. (14)
+- 병합은 `scripts/merge_pr.py`로만 한다. PR에 `merge` 딱지를 붙이면 CI가 이 스크립트를 돌려, 필수 검사가 모두 통과한 PR만 병합한다(gh가 로그인된 곳에서는 직접 돌려도 된다). 병합 단추나 병합 도구를 바로 쓰지 않는다. 스크립트가 거절하면 까닭을 고치고, 못 고치면 사용자에게 알린다. (14)
+- 따로 리뷰(11-30 사용자): 스크립트는 맥락 없는 검토자가 지금 head를 승인한 PR만 병합한다. PR을 만든 스레드가 `python3 scripts/review_packet.py` 출력만 새 하위 에이전트(구독, medium)에게 주고, 그 마지막 줄(`independent-review: approve|changes <sha>`)을 PR 댓글로 단다. changes면 지적한 것만 고쳐 푸시하고 다시 받는다. 예전의 `/code-review low` 단계는 이것이 대신한다.
+- 시도 3번(11-30 사용자): 리뷰받은 head가 changes를 받거나 필수 검사에서 떨어지면 실패한 시도 하나다. 3번이면 스크립트가 병합을 멈추고 merge 작업이 실패한다. 그 스레드는 사용자에게 묻고, 사용자가 더 하라고 하면 PR 댓글에 `attempts: reset`을 단다. 점수 목표의 시도는 `hourly_check.py`의 STUCK_TRIES가 센다.
+- 일감 목록(11-30 사용자): 사용자가 정한 것은 그 말을 들은 스레드가 `decisions.json`에 상태와 함께 더한다(코디네이터는 스레드를 시작할 때 넘긴다). 줄은 지우거나 고쳐 쓰지 않고, 사용자가 접거나 바꾼 것만 dropped(note에 사용자 말)로 두고, 바꾼 것은 새 줄을 더한다. 사용자가 정한 게 아니라 AI 제안이었던 것은 proposal(note에 누구 제안인지)로 둔다. 만든 PR이 그 줄을 done으로 바꾸고, 검토자가 정말 만들었는지 본다.
 - 되돌아보기: main에 병합이 정해진 횟수만큼 쌓이면 한다(`python3 scripts/retro_due.py`가 세고, 매시간 점검이 알린다. 밀려도 다른 PR을 막지는 않는다). 그동안 병합된 PR의 실패한 CI, 고쳐 올린 커밋, 충돌, 되돌린 것을 읽고, 두 번 나온 실수는 시험이나 CI 검사로 만든다. 기록은 `retros/<날짜>.md`에 남긴다. 그때 지난 설정 점검표(`/mnt/project-files/policy/audits/20261129_matt_pocock_15.md`)에서 "있음"이던 항목이 아직 그대로인지도 훑는다(목록 전체를 다시 돌리지는 않음).
 - 결정은 스스로 내리고 CHANGELOG에 한 줄 남긴다.
 - 하위 에이전트 노력치는 기본 medium, 큰 판단만 high까지 쓴다(xhigh·max는 쓰지 않음). 크고 어려운 판단은 Fable 일꾼에게도 맡긴다. (18)

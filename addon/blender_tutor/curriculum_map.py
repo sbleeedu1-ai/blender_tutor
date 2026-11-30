@@ -47,7 +47,7 @@ def path_for(cur: dict, goal: str) -> list[str]:
     out = [u["id"] for u in cur["units"] if u["track"] == "F"]
     units = units_by_id(cur)
     picked = branch(cur, goal)["path"]
-    for uid in [u for u in picked if units[u]["track"] != "P"] + [u for u in picked if units[u]["track"] == "P"]:
+    for uid in [u for u in picked if units.get(u, {}).get("track") != "P"] + [u for u in picked if units.get(u, {}).get("track") == "P"]:
         if uid not in out:
             out.append(uid)
     return out
@@ -57,7 +57,8 @@ def unlocked(cur: dict, progress: dict) -> bool:
     """심화 갈래를 고를 수 있나: 기초를 다 끝냈거나 [기초 건너뛰기]를 눌렀을 때(11-30 사용자: 처음엔 기초만 보이는 나무 구조)."""
     base = [u["id"] for u in cur["units"] if u["track"] == "F"]
     done = done_units(cur, progress)
-    return bool(progress.get("unlocked")) or all(uid in done for uid in base)
+    chose = progress.get("goal", "basic") != "basic"  # a branch picked before this lock existed stays open
+    return bool(progress.get("unlocked")) or chose or all(uid in done for uid in base)
 
 
 def auto_done(unit: dict, courses: dict) -> bool:

@@ -45,8 +45,13 @@ def wanted() -> bool:
         return False
 
 
+SHEET_ENV = "BLENDER_TUTOR_SHEET"  # scripts/pointer_sheet.py: act as if the app draws (clean captures), never launch it
+
+
 def active() -> bool:
     """지금 바깥 앱이 그리는 중인가(앱이 최근에 받았을 때만)."""
+    if os.environ.get(SHEET_ENV):
+        return True
     return wanted() and time.monotonic() - _link["ok_at"] < ALIVE_SECONDS
 
 
@@ -295,6 +300,8 @@ def _take_commands() -> int:
 
 
 def _launch(config: dict) -> None:
+    if os.environ.get(SHEET_ENV):
+        return
     if time.monotonic() - _link["launched_at"] < LAUNCH_AGAIN:
         return
     _link["launched_at"] = time.monotonic()
@@ -335,6 +342,19 @@ def tick():
     return FAST if shown else INTERVAL
 
 
+class TUTOR_OT_dump_view(bpy.types.Operator):
+    """Write what the app would get now (view()) to a file: scripts/pointer_sheet.py renders the overlay from it."""
+    bl_idname = "tutor.dump_view"
+    bl_label = "도우미 화면 정보 저장"
+    bl_options = {"INTERNAL"}
+
+    filepath: bpy.props.StringProperty()
+
+    def execute(self, context):
+        Path(self.filepath).write_text(json.dumps(view(), ensure_ascii=False), encoding="utf-8")
+        return {"FINISHED"}
+
+
 class TUTOR_AP_prefs(bpy.types.AddonPreferences):
     bl_idname = __package__
 
@@ -349,6 +369,7 @@ class TUTOR_AP_prefs(bpy.types.AddonPreferences):
 
 def register():
     bpy.utils.register_class(TUTOR_AP_prefs)
+    bpy.utils.register_class(TUTOR_OT_dump_view)
     bpy.app.timers.register(tick, first_interval=1.0, persistent=True)
 
 
@@ -357,4 +378,5 @@ def unregister():
         bpy.app.timers.unregister(tick)
     practice.OUTSIDE["on"] = False
     spotlight.DRAW["frame"] = True
+    bpy.utils.unregister_class(TUTOR_OT_dump_view)
     bpy.utils.unregister_class(TUTOR_AP_prefs)

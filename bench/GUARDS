@@ -32,30 +32,33 @@
 # 2026-11-30 · 11-30 사용자 'API 는 이거에만 쓰게끔'(유료 호출은 engine/ 코드에서만, spend.product_caller, 시험 test_api_product_only)와 11-30 사용자 $5 충전 뒤 오늘 상한 $5.5 · changed: bench/budget.py, bench/freeze.py, engine/spend.py, tests/test_api_product_only.py, tests/test_budget.py, tests/test_spend.py
 # 2026-11-30 · 11-30 공개 저장소라 Actions 분 무제한(코디네이터 전달): windows·blender를 merge 딱지 뒤가 아니라 모든 PR 푸시에서 다시 돌림 · changed: .github/workflows/ci.yml, tests/test_ci_wiring.py
 # 2026-11-30 · main(#2 CI 바꿈) 합친 뒤 다시 동결 · changed: tests/test_budget.py
+# 2026-11-30 · main(#4·#6-#9) 병합 뒤 다시 동결: 따로 리뷰·일감 목록 감시 장치 · changed: .github/pull_request_template.md, .github/workflows/ci.yml, .github/workflows/merge.yml, bench/freeze.py, scripts/merge_pr.py, scripts/review_packet.py, tests/test_decisions.py, tests/test_merge_pr.py
 7af3436db4f86384493418cc947b31b6909a027e051a3f55bf9137d5b9966bb4  .claude/settings.json
-acd0e91cf25e8c97e21cf5c92e6f501388d5ce1c572e550519049faf6aef233e  .github/pull_request_template.md
-a6a9fb3c6fac620db8b53c6fe957c34a616e81998c960b897db45ff1dcbaa8fa  .github/workflows/ci.yml
+577db2955e0a27f35cb12eddb24d9d98406b75a4d1b9c3735a86e0d8d4e96bc2  .github/pull_request_template.md
+5d6a7cb9cac65c9b1c337e6850d582a8f88267f04262508389d3ca18b17fb650  .github/workflows/ci.yml
 d7b52e7ea4900a687f0bc1e01c41c92f808439c3d0c087c63c474588dff47cc7  .github/workflows/hold.yml
-1b9d72f72bc40ae6642792b5ab9ff1f00913e4533b3061cb02c6a969fc8ecba3  .github/workflows/merge.yml
+6c89961d2fbabd85b16d5b8b5ef0e78abcd79d6026be917a59b287635c838960  .github/workflows/merge.yml
 1bebe357808d28aeba4a531727525e508b513ee9218a6f90decfc832876e46b7  bench/budget.py
-672926a6f9f15ed25c3483894915d5bd99d81f8c0481a0a1605e4ceb81f15af8  bench/freeze.py
+a4e80d66fc4759a6a57d43e0a711d42c7561ab2b533c509f0c17d19ac0563f5b  bench/freeze.py
 f3cf7026ccacce82f1f031172ad8f5309a6e9c068717c8eeddabdd3d2ae8eb82  bench/ledger.py
 b0074b4ea0e7c21de30a70ffcc3450ef9abf6b689ab390dfae3ef07d29682554  engine/spend.py
 470a29b349e20d78273b8c110e8b39570d848065fce17ec2e1cc158317420652  goals.json
 bd9f9ad19a6f34956bbe08e32dc2e7e9943c51b1b26c4952ab21716f0909fa6e  scripts/goal_gap.py
 17d33f814eea12e66a47d2795772687dafbc5dff80ab7722144858e5efc42d2d  scripts/hourly_check.py
-52970121534bf918fd27ee81079c5be8370e0579d10c910bdc4aa3a6a3174380  scripts/merge_pr.py
+311a51a32e629f49482c4114cfd77e1116e8b1148628624c9a08a9b828059c31  scripts/merge_pr.py
 7178dba7fb4d3adbf3368273d17f567eae0e56b920079e82118c1bd07e5cc717  scripts/retro_due.py
+9cd6885b3d16c9b25ad0a715bdf59117bbcaf76544871a129d6d2120f85206fb  scripts/review_packet.py
 69d1d2b2a7c66f1b1cbd18a79b2e350c3243d6faec8e9c1a237c0cb71d31b9f5  tests/test_api_product_only.py
 aa63f17739c4ca33f7f98958f78d1486bbcc30d7cd0bf83c90116b49cf2b8d75  tests/test_bench_frozen.py
 7588cc889b07be7d60843c116d5804dba21860ef046d24e38bdc95f4392fa4cd  tests/test_budget.py
 84fffc5bf40e02f418d5135f93e0f1b6c2e7f91fdeacd4f865902d25a62d8d54  tests/test_ci_wiring.py
 00f8f15ae374358806735e9721f723add04b4b87b41a667e5c58f63d01de8b34  tests/test_conflict_guard.py
+59cd59f4124e1250158dd8cc5263f3f293306a2f3704b196cd022390235b5288  tests/test_decisions.py
 2d9bfd8344dca69e1071c7d2e973110fa688a6f55bd1ab1b019f17b66a6a514c  tests/test_goal_gap.py
 bc3f0829d45b42bdae4b7e97570553556c92802ad6da2d94e85782dc8dc3a758  tests/test_guards_frozen.py
 c0b0b89715ed993d64495e9a589db6e81301f3b1a31783f89d00b52c733ee214  tests/test_hourly_check.py
 062777f87920dd0358b472517d4ad19eea029e7200bf87579bbb8ff90001f9ad  tests/test_ledger.py
-75f043efdc51d850f30cbe1cb88ee9c9dad2a868d9a86bc5f726d603ab898eaa  tests/test_merge_pr.py
+b1c676e81fd939397411751afe51e832b53b87c26eed9e9faf16b3cd1a0c4ba2  tests/test_merge_pr.py
 c182b1d2c4c82a63395007cf63bb4fa2d1098f292916dae2390c95676c5f0a29  tests/test_no_secrets.py
 22944096574a5e9906ca4175d03c2106c76b7f9613839b835c4af788be825bbc  tests/test_pr_split.py
 bd1c3f19941bdc9664df26f180d9ed19cb3de8f478b8cf1b4e6b2e3e31b10753  tests/test_retro_due.py

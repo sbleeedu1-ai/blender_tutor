@@ -659,6 +659,7 @@ class Log(QWidget):
         _top(self)
         self.turns: list[tuple[str, str]] = []
         self.open = False
+        self.to_end = False  # jump to the newest line on the next fit: only when it opens or a line comes, so the reader can scroll up
         col = QVBoxLayout(self)
         col.setContentsMargins(10, 6, 10, 4)
         col.setSpacing(0)
@@ -686,13 +687,16 @@ class Log(QWidget):
 
     def add(self, question: str) -> None:
         self.turns.append((question, "…"))
+        self.to_end = True
 
     def answer(self, text: str) -> None:
         if self.turns:
             self.turns[-1] = (self.turns[-1][0], text)
+            self.to_end = True
 
     def toggle(self) -> None:
         self.open = not self.open
+        self.to_end = True
 
     def fit(self, width: int, room: float) -> int:
         """Lay out for this width; open, it grows up to room (points). Returns the height (0: nothing said yet)."""
@@ -701,8 +705,9 @@ class Log(QWidget):
             return 0
         shown = lines if self.open else lines[-self.SHOWN:]
         dim = css(S.PATH_DIM)
-        self.text.setText("<br>".join(f'<span style="color:{dim}">{html.escape(t)}</span>' if k == "q" else _links(t)
-                                      for k, t in shown))
+        text = "<br>".join(f'<span style="color:{dim}">{html.escape(t)}</span>' if k == "q" else _links(t) for k, t in shown)
+        if self.text.text() != text:  # place() calls fit every 150 ms: leave the text (and where it is scrolled) alone
+            self.text.setText(text)
         self.more.setText(S.LESS if self.open else S.MORE)
         self.more.setVisible(self.open or len(lines) > self.SHOWN)
         if self.width() != width:
@@ -711,8 +716,11 @@ class Log(QWidget):
         extra = 10 + (self.more.sizeHint().height() if self.more.isVisible() else 0)
         height = round(min(inner + extra, max(60, room)) if self.open else inner + extra)
         self.setFixedHeight(height)
-        if self.open:
-            self.scroll.verticalScrollBar().setValue(self.scroll.verticalScrollBar().maximum())
+        if self.open and self.to_end:
+            bar = self.scroll.verticalScrollBar()
+            self.scroll.widget().adjustSize()
+            bar.setValue(bar.maximum())
+        self.to_end = False
         return height
 
 

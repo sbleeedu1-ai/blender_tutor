@@ -440,3 +440,20 @@ def test_log_makes_manual_links_clickable():
     url = "https://docs.blender.org/manual/en/5.2/modeling/modifiers/generate/mirror.html"
     assert _links(f"근거: <{url}>.") == f'근거: &lt;<a href="{url}">{url}</a>&gt;.'
     assert _links("a < b") == "a &lt; b"
+
+
+def test_open_log_keeps_where_the_reader_scrolled(overlay):
+    """place() lays the strip out every 150 ms; that must not pull an open strip back to the bottom (review 11-30)."""
+    overlay.take_view(json.loads(json.dumps(VIEW)))
+    for i in range(40):
+        overlay.ask(f"질문 {i}")
+        overlay.show_answer(f"답 {i}\n둘째 줄\n셋째 줄")
+    overlay.press("more")
+    bar = overlay.log.scroll.verticalScrollBar()
+    assert bar.maximum() > 0 and bar.value() == bar.maximum()  # opens at the newest line
+    bar.setValue(0)
+    overlay.place()
+    overlay.place()
+    assert bar.value() == 0
+    overlay.ask("새 질문")
+    assert bar.value() == bar.maximum()  # a new line brings it down again

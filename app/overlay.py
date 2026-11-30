@@ -584,14 +584,8 @@ class Dialog(Box):
         self.bar.hide()
 
     def show_answer(self, question: str | None, text: str) -> None:
-        if question is None:
-            self.answer.hide()
-            return
-        shown, cut = short_lines(text)
-        self.asked.setText(question)
-        self.reply.setText(shown)
-        self.more.setVisible(cut)
-        self.answer.show()
+        """Answers live in the Log above the question box now; the dialog keeps only the step (11-30 user)."""
+        self.answer.hide()
 
 
 class Ask(QWidget):
@@ -632,6 +626,102 @@ class Ask(QWidget):
         if text.strip():
             self.edit.clear()
             self.ask(text.strip())
+
+
+# --- the conversation: a see-through strip right above the question box ---------------------------------
+
+def log_lines(turns: list[tuple[str, str]]) -> list[tuple[str, str]]:
+    """[(kind, text)]: each question ("q"), then its answer's non-empty lines ("a"), markdown marks taken out."""
+    out = []
+    for question, answer in turns:
+        out.append(("q", question))
+        for ln in answer.strip().splitlines():
+            ln = ln.strip().lstrip("#").strip().replace("**", "").replace("`", "")
+            if ln:
+                out.append(("a", ln))
+    return out
+
+
+def _links(text: str) -> str:
+    """Escaped text with its manual addresses clickable (answers end with their source links)."""
+    return re.sub(r"(https?://[^\s<>&()]+[^\s<>&().,])", r'<a href="\1">\1</a>', html.escape(text))
+
+
+class Log(QWidget):
+    """Every question and answer, over Blender on a see-through strip just above the question box (11-30 user: "물어보세요
+    칸 위에 투명창을 두고 위로 대화 기록이 4줄까지", "대화 자체도 투명 창에 다 두고"). Closed it shows the last SHOWN
+    lines; [전체 ▸] opens it upward in place, scrollable, and a second press closes it. Nothing pops up elsewhere."""
+
+    SHOWN = 4
+
+    def __init__(self):
+        super().__init__()
+        _top(self)
+        self.turns: list[tuple[str, str]] = []
+        self.open = False
+        self.to_end = False  # jump to the newest line on the next fit: only when it opens or a line comes, so the reader can scroll up
+        col = QVBoxLayout(self)
+        col.setContentsMargins(10, 6, 10, 4)
+        col.setSpacing(0)
+        self.scroll = QScrollArea()
+        self.scroll.setWidgetResizable(True)
+        self.scroll.setFrameShape(QScrollArea.NoFrame)
+        self.scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
+        self.scroll.setStyleSheet("QScrollArea, QScrollArea > QWidget > QWidget { background: transparent; }")
+        self.text = label("", "card", rich=True)
+        self.text.setTextInteractionFlags(Qt.TextBrowserInteraction)
+        self.text.setOpenExternalLinks(True)
+        self.scroll.setWidget(self.text)
+        col.addWidget(self.scroll)
+        self.more = text_button(S.MORE)
+        self.more.clicked.connect(self.toggle)
+        col.addWidget(self.more, 0, Qt.AlignLeft)
+
+    def paintEvent(self, _):
+        p = QPainter(self)
+        p.setRenderHint(QPainter.Antialiasing)
+        p.setPen(Qt.NoPen)
+        p.setBrush(qcolor(S.LOG_BG))
+        p.drawRoundedRect(QRectF(self.rect()), S.RADIUS, S.RADIUS)
+        p.end()
+
+    def add(self, question: str) -> None:
+        self.turns.append((question, "…"))
+        self.to_end = True
+
+    def answer(self, text: str) -> None:
+        if self.turns:
+            self.turns[-1] = (self.turns[-1][0], text)
+            self.to_end = True
+
+    def toggle(self) -> None:
+        self.open = not self.open
+        self.to_end = True
+
+    def fit(self, width: int, room: float) -> int:
+        """Lay out for this width; open, it grows up to room (points). Returns the height (0: nothing said yet)."""
+        lines = log_lines(self.turns)
+        if not lines:
+            return 0
+        shown = lines if self.open else lines[-self.SHOWN:]
+        dim = css(S.PATH_DIM)
+        text = "<br>".join(f'<span style="color:{dim}">{html.escape(t)}</span>' if k == "q" else _links(t) for k, t in shown)
+        if self.text.text() != text:  # place() calls fit every 150 ms: leave the text (and where it is scrolled) alone
+            self.text.setText(text)
+        self.more.setText(S.LESS if self.open else S.MORE)
+        self.more.setVisible(self.open or len(lines) > self.SHOWN)
+        if self.width() != width:
+            self.setFixedWidth(width)
+        inner = self.text.heightForWidth(width - 20 - (12 if self.open else 0))
+        extra = 10 + (self.more.sizeHint().height() if self.more.isVisible() else 0)
+        height = round(min(inner + extra, max(60, room)) if self.open else inner + extra)
+        self.setFixedHeight(height)
+        if self.open and self.to_end:
+            bar = self.scroll.verticalScrollBar()
+            self.scroll.widget().adjustSize()
+            bar.setValue(bar.maximum())
+        self.to_end = False
+        return height
 
 
 # --- the card: step details, or courses and curriculum ----------------------------------------------
@@ -728,23 +818,6 @@ class Card(Box):
         stop.setFocusPolicy(Qt.NoFocus)
         stop.clicked.connect(lambda: self.send({"do": "stop"}))
         col.addWidget(stop, 0, Qt.AlignLeft)
-        col.addStretch(1)
-
-    def show_answer(self, question: str, text: str, open_chat: Callable[[], None]) -> None:
-        self.kind = "answer"
-        self.title.setText(S.ANSWER_TITLE)
-        col = self._fresh()
-        col.addWidget(label(question, "dim"))
-        body = QLabel(text)
-        body.setObjectName("card")
-        body.setWordWrap(True)
-        body.setTextFormat(Qt.MarkdownText)
-        body.setTextInteractionFlags(Qt.TextBrowserInteraction)
-        body.setOpenExternalLinks(True)
-        col.addWidget(body)
-        history = text_button(S.HISTORY)
-        history.clicked.connect(open_chat)
-        col.addWidget(history, 0, Qt.AlignLeft)
         col.addStretch(1)
 
     def show_menu(self, view: dict) -> None:
@@ -891,6 +964,8 @@ class Overlay:
         self.layer = Layer()
         self.dialog = Dialog(self.press)
         self.ask_box = Ask(self.ask)
+        self.log = Log()
+        self.log.more.clicked.connect(self.place)
         self.circle = Folded(lambda: self.press("unfold"))
         self.card = Card(self.send, lambda: self.press("card_close"))
         self.timer = QTimer(interval=PLACE_EVERY, timeout=self.place)
@@ -922,7 +997,7 @@ class Overlay:
                     self.circle.unseen = bool(pv["unseen"]) and self.folded
             else:
                 self.dialog.show_idle()
-            self.dialog.show_answer(self.question, self.answer)
+            self.dialog.show_answer(None, "")
             if self.card_kind == "detail" and pv:
                 self.card.show_detail(pv)
             elif self.card_kind == "menu":
@@ -972,9 +1047,8 @@ class Overlay:
             self.card_kind = None
             self.place()
             self.give_back()
-        elif action == "more":  # the whole answer in the card over Blender (the chat window keeps the history)
-            self.card_kind = None if self.card_kind == "answer" else "answer"
-            self.card.show_answer(self.question or "", self.answer, self.open_chat)
+        elif action == "more":  # the conversation strip opens upward in place, or closes (11-30 user: no other window)
+            self.log.toggle()
             self.give_back()
         else:
             self.send({"do": "press", "action": action})
@@ -982,7 +1056,7 @@ class Overlay:
 
     def ask(self, question: str) -> None:
         self.question, self.answer = question, "…"
-        self.dialog.show_answer(question, self.answer)
+        self.log.add(question)
         self.mailbox.send({"do": "state"})  # the add-on posts a fresh work state; the window asks once it is in
         self.ask_engine(question)
         self.give_back()
@@ -1002,14 +1076,12 @@ class Overlay:
     def show_answer(self, text: str) -> None:
         if self.question is not None:
             self.answer = text
-            self.dialog.show_answer(self.question, text)
-            if self.card_kind == "answer":
-                self.card.show_answer(self.question, text, self.open_chat)
+            self.log.answer(text)
             self.place()
 
     # -- placing
     def hide_all(self) -> None:
-        for w in (self.layer, self.dialog, self.ask_box, self.circle, self.card):
+        for w in (self.layer, self.dialog, self.ask_box, self.log, self.circle, self.card):
             w.hide()
 
     @staticmethod
@@ -1039,7 +1111,7 @@ class Overlay:
             self._stack(where, front_window, pid)
 
     def _stack(self, where: Place, front_window: int, pid: int) -> None:
-        shown = tuple(w for w in (self.layer, self.card, self.ask_box, self.dialog, self.circle) if w.isVisible())
+        shown = tuple(w for w in (self.layer, self.card, self.log, self.ask_box, self.dialog, self.circle) if w.isVisible())
         numbers = [macapi.native_window(int(w.winId())) for w in shown]
         for w, n in zip(shown, numbers, strict=True):  # clicks on these leave Blender in front (the question box still takes typing)
             if n:
@@ -1065,7 +1137,7 @@ class Overlay:
         if self.folded:
             self.layer.set(frame, view.get("highlights", []), pointer, view["host"])
             self.layer.show()
-            for x in (self.dialog, self.ask_box, self.card):
+            for x in (self.dialog, self.ask_box, self.log, self.card):
                 x.hide()
             self.circle.move(round(left + w - self.circle.width() - MARGIN), round(top + h - self.circle.height() - MARGIN))
             self.circle.show()
@@ -1082,6 +1154,13 @@ class Overlay:
         self.ask_box.move(dx, ask_y)
         self.dialog.show()
         self.ask_box.show()
+        log_h = self.log.fit(width, ask_y - 6 - (frame.y + MARGIN) - 60)
+        if log_h:
+            ask_y -= log_h + 6  # what follows sits above the conversation
+            self.log.move(dx, ask_y)
+            self.log.show()
+        else:
+            self.log.hide()
         if self.card_kind:  # above the question box, never past the top of Blender's window (11-30: it hung over Chrome)
             room = ask_y - 6 - (frame.y + MARGIN)
             card_h = round(max(60, min(h * 0.6, 520, room)))  # never onto the question box
@@ -1092,6 +1171,6 @@ class Overlay:
             self.card.show()
         else:
             self.card.hide()
-        pieces = [w.frameGeometry() for w in (self.dialog, self.ask_box, self.card) if w.isVisible()]
+        pieces = [w.frameGeometry() for w in (self.dialog, self.ask_box, self.log, self.card) if w.isVisible()]
         self.layer.set(frame, view.get("highlights", []), pointer, view["host"], pieces)
         self.layer.show()

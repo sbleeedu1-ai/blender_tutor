@@ -175,9 +175,18 @@ def test_question_goes_to_the_engine_and_answer_shows_in_the_dialog(overlay):
     overlay.ask("왜 안 돼요?")
     assert overlay.mailbox.sent[-1] == {"do": "state"} and overlay.asked == ["왜 안 돼요?"]
     overlay.show_answer("포인터를 가운데로 옮기세요.\n1. 다시 누르기")
-    assert overlay.dialog.reply.text() == "포인터를 가운데로 옮기세요." and overlay.dialog.more.isVisibleTo(overlay.dialog)
+    # 11-30 user: the conversation sits on a see-through strip right above the question box; the dialog keeps the step
+    log, ask = overlay.log.geometry(), overlay.ask_box.geometry()
+    assert overlay.log.isVisible() and not overlay.dialog.answer.isVisible() and log.bottom() < ask.top()
+    assert "포인터를 가운데로" in overlay.log.text.text() and "왜 안 돼요?" in overlay.log.text.text()
+    for i in range(3):
+        overlay.ask(f"질문 {i}")
+        overlay.show_answer(f"답 {i}\n둘째 줄")
+    assert "질문 0" not in overlay.log.text.text() and overlay.log.more.isVisibleTo(overlay.log)  # the last 4 lines only
     overlay.press("more")
-    assert overlay.card_kind == "answer" and overlay.card.isVisible()
+    assert "왜 안 돼요?" in overlay.log.text.text() and overlay.card_kind is None  # opens in place, no other window
+    overlay.press("more")
+    assert "질문 0" not in overlay.log.text.text()
 
 
 def test_fold_unfold_and_hide_when_stale(overlay):
@@ -424,3 +433,27 @@ def test_open_map_follows_a_curriculum_change(overlay, monkeypatch):
     overlay.take_view({**json.loads(json.dumps(VIEW)), "curriculum": {"next": "F03"}})
     overlay.take_view({**json.loads(json.dumps(VIEW)), "curriculum": {"next": "F06"}})
     assert drawn == [{"next": "F03"}, {"next": "F06"}]
+
+
+def test_log_makes_manual_links_clickable():
+    from app.overlay import _links
+    url = "https://docs.blender.org/manual/en/5.2/modeling/modifiers/generate/mirror.html"
+    assert _links(f"근거: <{url}>.") == f'근거: &lt;<a href="{url}">{url}</a>&gt;.'
+    assert _links("a < b") == "a &lt; b"
+
+
+def test_open_log_keeps_where_the_reader_scrolled(overlay):
+    """place() lays the strip out every 150 ms; that must not pull an open strip back to the bottom (review 11-30)."""
+    overlay.take_view(json.loads(json.dumps(VIEW)))
+    for i in range(40):
+        overlay.ask(f"질문 {i}")
+        overlay.show_answer(f"답 {i}\n둘째 줄\n셋째 줄")
+    overlay.press("more")
+    bar = overlay.log.scroll.verticalScrollBar()
+    assert bar.maximum() > 0 and bar.value() == bar.maximum()  # opens at the newest line
+    bar.setValue(0)
+    overlay.place()
+    overlay.place()
+    assert bar.value() == 0
+    overlay.ask("새 질문")
+    assert bar.value() == bar.maximum()  # a new line brings it down again

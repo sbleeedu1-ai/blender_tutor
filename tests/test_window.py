@@ -46,7 +46,10 @@ def wait_until(app, cond, seconds=5.0):
     assert cond()
 
 
-def test_ask_answer_feedback_and_reset(app, tmp_path):
+def test_ask_answer_feedback_and_reset(app, tmp_path, monkeypatch):
+    """The feedback buttons are off until the service asks for consent (11-30 user, decisions D074); the path stays."""
+    from app import window as window_mod
+    monkeypatch.setattr(window_mod, "FEEDBACK", True)
     engine = FakeEngine()
     log = tmp_path / "feedback.jsonl"
     w = Window(lambda: engine, log)
@@ -141,3 +144,14 @@ def test_real_engine_shape_answers_twice(app, tmp_path):
     answers = [b.text() for b in w.findChildren(QtWidgets.QPushButton) if b.text() == "해결됐어요"]
     assert len(answers) == 2 and [h["a"] for h in w.conversation.history] == ["`Tab`을 누르세요."] * 2
     w.pool.shutdown()
+
+
+def test_feedback_buttons_are_hidden_by_default(app, tmp_path):
+    from app import window as window_mod
+    assert window_mod.FEEDBACK is False
+    w = Window(lambda: FakeEngine(), tmp_path / "feedback.jsonl")
+    w.take_state({"mode": "OBJECT", "file": "a.blend"})
+    w.input.setPlainText("질문")
+    QTest.keyClick(w.input, Qt.Key_Return)
+    wait_until(app, lambda: w.pending is None)
+    assert not any(b.isVisible() for b in w.findChildren(QtWidgets.QPushButton) if b.text() == "해결됐어요")

@@ -790,6 +790,11 @@ class Card(Box):
                                  [g["id"] for g in cur["goals"]] else 0))
         goal.activated.connect(lambda i: self.send({"do": "goal", "goal": goal.itemData(i)}))
         sec.addWidget(goal)
+        if cur.get("locked"):  # 처음엔 기초만: 다 끝내거나 건너뛰면 심화 갈래가 열린다(11-30 사용자 나무 구조)
+            skip = QPushButton(S.SKIP_BASICS)
+            skip.clicked.connect(lambda: self.send({"do": "unlock"}))
+            sec.addWidget(label(S.SKIP_BASICS_ASK, "help"))
+            sec.addWidget(skip, 0, Qt.AlignLeft)
         done, total = cur["path"]
         bar = Bar()
         bar.groups = [[("done", 1.0)] * done + [("next", 0.0)] * (total - done)] if total else []

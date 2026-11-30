@@ -87,7 +87,9 @@ def view() -> dict:
     done, units = cm.done_units(cur, prog), cm.units_by_id(cur)
     names = {t["id"]: t["name"] for t in cur["tracks"]}
     out = {"goal": goal["id"], "goal_name": goal["name"], "who": goal.get("who", ""),
-           "goals": [{"id": b["id"], "name": b["name"]} for b in cur["branches"]],
+           "goals": [{"id": b["id"], "name": b["name"]} for b in cur["branches"]
+                     if b["id"] == "basic" or cm.unlocked(cur, prog)],
+           "locked": not cm.unlocked(cur, prog),
            "base": list(c["F"]), "path": list(c["path"]), "learner": prog.get("learner", ""),
            "just_done": _course_name(_cache["just_done"]) if _cache["just_done"] else None,
            "review": _cache["review"], "next": None,
@@ -156,6 +158,18 @@ class TUTOR_OT_curriculum_goal(bpy.types.Operator):
 
     def execute(self, context):
         progress()["goal"] = self.goal
+        save()
+        _redraw()
+        return {"FINISHED"}
+
+
+class TUTOR_OT_curriculum_unlock(bpy.types.Operator):
+    """기초를 건너뛰고 심화 갈래를 고를 수 있게 해요(기초 단원은 끝낸 것으로 치지 않아요)"""
+    bl_idname = "tutor.curriculum_unlock"
+    bl_label = "기초 건너뛰기"
+
+    def execute(self, context):
+        progress()["unlocked"] = True
         save()
         _redraw()
         return {"FINISHED"}
@@ -398,7 +412,7 @@ class TUTOR_PT_curriculum_map(bpy.types.Panel):
             box.label(text=cur.get("final_note", ""), icon="INFO")
 
 
-CLASSES = (TUTOR_OT_curriculum_goal, TUTOR_OT_curriculum_pick, TUTOR_OT_curriculum_done, TUTOR_OT_curriculum_review, TUTOR_OT_curriculum_learner, TUTOR_OT_curriculum_export,
+CLASSES = (TUTOR_OT_curriculum_goal, TUTOR_OT_curriculum_unlock, TUTOR_OT_curriculum_pick, TUTOR_OT_curriculum_done, TUTOR_OT_curriculum_review, TUTOR_OT_curriculum_learner, TUTOR_OT_curriculum_export,
            TUTOR_PT_curriculum, TUTOR_PT_curriculum_map)
 
 

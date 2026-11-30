@@ -42,12 +42,22 @@ def branch(cur: dict, goal: str) -> dict:
 
 
 def path_for(cur: dict, goal: str) -> list[str]:
-    """기초 전체 + 고른 갈래의 길(겹치면 한 번만)."""
+    """기초 전체 → 고른 갈래의 심화 → 그 갈래의 실무(겹치면 한 번만). 실무 단원은 갈래마다 골라 둔 것만 쓴다
+    (11-30 사용자 "실무 적용이 갈래마다 갈려야 한다면 그것도 다 따로")."""
     out = [u["id"] for u in cur["units"] if u["track"] == "F"]
-    for uid in branch(cur, goal)["path"]:
+    units = units_by_id(cur)
+    picked = branch(cur, goal)["path"]
+    for uid in [u for u in picked if units[u]["track"] != "P"] + [u for u in picked if units[u]["track"] == "P"]:
         if uid not in out:
             out.append(uid)
     return out
+
+
+def unlocked(cur: dict, progress: dict) -> bool:
+    """심화 갈래를 고를 수 있나: 기초를 다 끝냈거나 [기초 건너뛰기]를 눌렀을 때(11-30 사용자: 처음엔 기초만 보이는 나무 구조)."""
+    base = [u["id"] for u in cur["units"] if u["track"] == "F"]
+    done = done_units(cur, progress)
+    return bool(progress.get("unlocked")) or all(uid in done for uid in base)
 
 
 def auto_done(unit: dict, courses: dict) -> bool:

@@ -148,14 +148,13 @@ def host_rect(window) -> list[int] | None:
 
 
 def highlights() -> list[list[int]]:
-    """누를 곳 네모들(창 픽셀). spotlight가 찾은 것 + 속성 창 탭 줄(먼저 탭을 눌러야 할 때)."""
+    """누를 곳 네모들(창 픽셀). spotlight가 찾은 것 + 속성 창 탭 하나(먼저 탭을 눌러야 할 때)."""
     boxes = [_rect(*b) for b in spotlight.found().values()]
     want = practice._point["want"]
     if want and want[0] == "tab":
-        props = practice._properties(bpy.context)
-        nav = props and next((r for r in props.regions if r.type == "NAVIGATION_BAR" and r.width > 1), None)
-        if nav:
-            boxes.append(_rect(nav.x, nav.y, nav.width, nav.height))
+        box = practice.tab_box(practice._properties(bpy.context), want[1])
+        if box:
+            boxes.append(_rect(*box))
     return boxes
 
 
@@ -258,6 +257,8 @@ def run(command: dict) -> str | None:
                                               transcript=str(command["transcript"]))
         elif do == "goal":
             bpy.ops.tutor.curriculum_goal(goal=str(command["goal"]))
+        elif do == "pick":
+            bpy.ops.tutor.curriculum_pick(unit=str(command["unit"]))
         elif do == "unit_done":
             bpy.ops.tutor.curriculum_done("EXEC_DEFAULT", unit=str(command["unit"]))
         elif do == "review":

@@ -160,6 +160,19 @@ class TUTOR_OT_curriculum_goal(bpy.types.Operator):
         return {"FINISHED"}
 
 
+class TUTOR_OT_curriculum_pick(bpy.types.Operator):
+    """전체 지도에서 이 단원으로 건너뛴다(앞 단원은 끝낸 것으로 치지 않아요)"""
+    bl_idname = "tutor.curriculum_pick"
+    bl_label = "이 단원으로"
+    unit: bpy.props.StringProperty()
+
+    def execute(self, context):
+        progress()["pick"] = self.unit
+        save()
+        _redraw()
+        return {"FINISHED"}
+
+
 class TUTOR_OT_curriculum_done(bpy.types.Operator):
     """점검 문장을 모두 할 수 있으면 이 단원을 끝낸 것으로 적어요"""
     bl_idname = "tutor.curriculum_done"
@@ -384,7 +397,7 @@ class TUTOR_PT_curriculum_map(bpy.types.Panel):
             box.label(text=cur.get("final_note", ""), icon="INFO")
 
 
-CLASSES = (TUTOR_OT_curriculum_goal, TUTOR_OT_curriculum_done, TUTOR_OT_curriculum_review, TUTOR_OT_curriculum_learner, TUTOR_OT_curriculum_export,
+CLASSES = (TUTOR_OT_curriculum_goal, TUTOR_OT_curriculum_pick, TUTOR_OT_curriculum_done, TUTOR_OT_curriculum_review, TUTOR_OT_curriculum_learner, TUTOR_OT_curriculum_export,
            TUTOR_PT_curriculum, TUTOR_PT_curriculum_map)
 
 

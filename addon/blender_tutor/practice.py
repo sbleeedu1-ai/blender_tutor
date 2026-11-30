@@ -491,24 +491,80 @@ def buddy_pose(now: float) -> tuple[int, str]:
 
 # --- 가리키기(시안 D+): 누를 곳이 화면에 있는 조작이면 캐릭터가 그 곁에 가서 "왜"를 한 줄로 말한다 ---
 # 무엇을 할지는 대화창에, 왜인지는 캐릭터 말풍선에(같은 말을 두 번 하지 않는다, UX 검토). 키 조작은 가리킬 곳이 없어 가만히 있다.
-# 단추 자리는 spotlight가 찾는다(파이썬으로 그린 단추만). 속성 창의 탭 줄은 C로 그려 탭 하나는 못 찾아 줄 전체를 가리킨다.
-POINT = {  # 메뉴 길 앞부분 → (속성 창 탭, spotlight 표적)
+# 단추 자리는 spotlight가 찾는다(파이썬으로 그린 단추만). 속성 창의 탭은 탭 목록과 줄 간격으로 그 탭 하나의 자리를 셈한다.
+# 메뉴 길이 여러 단계면 처음 누를 곳(헤더 메뉴)을 가리킨다. 펼친 메뉴 안은 파이썬에 자리가 오지 않아(창 밖 임시 지역),
+# 마지막 조작 이름이 있으면 spotlight가 그 항목을 메뉴 안에서 골라진 줄처럼 밝혀 준다.
+POINT = {  # 메뉴 길 앞부분 → (먼저 열 속성 창 탭 또는 None, spotlight 표적)
     "Properties > Modifiers > Add Modifier": ("MODIFIER", {"operator": "wm.call_menu"}),
     "Properties > Material > Material Slots > Add Material Slot": ("MATERIAL", {"operator": "object.material_slot_add"}),
     "Properties > Material > Material Slots > Remove Material Slot": ("MATERIAL", {"operator": "object.material_slot_remove"}),
     "Properties > Material > Assign": ("MATERIAL", {"operator": "object.material_slot_assign"}),
     "Properties > Material > New": ("MATERIAL", {"panel": "EEVEE_MATERIAL_PT_context_material"}),
+    "Properties > 전구 탭 > Power": ("DATA", {"prop": "energy"}),
+    # 3D 화면 헤더 메뉴(VIEW3D_MT_editor_menus가 모드마다 그리는 이름, Blender 5.2.5 space_view3d.py)
+    "Object > ": (None, {"menu": "VIEW3D_MT_object"}),
+    "Add > ": (None, {"menu": ["VIEW3D_MT_add", "VIEW3D_MT_mesh_add"]}),
+    "View > ": (None, {"menu": "VIEW3D_MT_view"}),
+    "Select > ": (None, {"menu": ["VIEW3D_MT_select_object", "VIEW3D_MT_select_edit_mesh"]}),
+    "Mesh > ": (None, {"menu": "VIEW3D_MT_edit_mesh"}),
+    "Edge > ": (None, {"menu": "VIEW3D_MT_edit_mesh_edges"}),
+    "Face > ": (None, {"menu": "VIEW3D_MT_edit_mesh_faces"}),
 }
-TAB_SAY = {"MODIFIER": "먼저 이 줄의 렌치 탭", "MATERIAL": "먼저 이 줄의 빨간 공 탭"}  # 대화창이 무엇을 말하니 대상만
+MODE_POINT = (None, {"operator": "object.mode_set"})  # Tab 조작: 헤더 왼쪽 모드 드롭다운
+TAB_SAY = {"MODIFIER": "먼저 이 렌치 탭", "MATERIAL": "먼저 이 빨간 공 탭", "DATA": "먼저 이 초록 전구 탭"}  # 대화창이 무엇을 말하니 대상만
+# 속성 창 탭 줄의 차례(Blender 5.2.5 buttons_context.cc). None은 묶음 사이 틈. 없는 탭은 빠지고, 빈 묶음의 틈도 빠진다.
+TAB_ORDER = ("TOOL", None, "RENDER", "OUTPUT", "VIEW_LAYER", "SCENE", "WORLD", None, "COLLECTION", None,
+             "OBJECT", "MODIFIER", "SHADERFX", "PARTICLES", "PHYSICS", "CONSTRAINT", "DATA", "BONE", "BONE_CONSTRAINT",
+             "MATERIAL", None, "TEXTURE")
+TAB_PITCH, TAB_GAP, TAB_TOP = 1.4, 0.35, 0.38  # 탭 한 칸·묶음 틈·위 여백(UI 단위 20×ui_scale). Xvfb 5.2.5 화면에서 잼(11-30)
 RELOCATE_SECONDS = 3.0  # 표적을 못 찾았으면(아직 안 그려졌거나 접힌 패널) 이만큼마다 다시 찾는다(찾을 때마다 화면을 세 번 다시 그림)
 _point = {"want": None, "since": 0.0}  # want: None | ("tab", 탭) | ("target", 메뉴 길)
 
 
-def point_for(op: dict | None) -> tuple[str, dict] | None:
-    """조작 하나의 (탭, 표적). 메뉴 길이 POINT의 앞부분과 맞을 때만."""
+def point_for(op: dict | None) -> tuple[str | None, dict] | None:
+    """조작 하나의 (먼저 열 탭, 표적). 메뉴 길이 POINT의 앞부분과 맞거나, 메뉴 없이 Tab으로 모드를 바꿀 때."""
     if not op:
         return None
-    return next((v for k, v in POINT.items() if op.get("menu", "").startswith(k)), None)
+    found = next((v for k, v in POINT.items() if op.get("menu", "").startswith(k)), None)
+    if found is None and (op.get("keys") or "").strip() == "Tab":
+        return MODE_POINT
+    last = next((v for kind, v in op.get("detect") or () if kind == "방금 조작"), None)
+    if found and found[0] is None and "menu" in found[1] and last:  # 펼친 메뉴 안에서는 마지막 항목을 밝힌다
+        found = (None, {**found[1], "operator": last if isinstance(last, str) else last[0]})
+    return found
+
+
+def _available_tabs(space) -> set[str]:
+    """이 속성 창에 지금 있는 탭들. 없는 이름을 넣으면 Blender가 오류 글에 있는 탭을 모두 적어 준다."""
+    try:
+        space.context = "__NONE__"
+    except (TypeError, AttributeError) as error:  # AttributeError: a draw callback may not write at all
+        return set(re.findall(r"'([A-Z_]+)'", str(error).rsplit("not found in", 1)[-1]))
+    return set()
+
+
+def tab_box(props, tab: str) -> tuple[int, int, int, int] | None:
+    """속성 창 탭 줄에서 탭 하나의 자리(창 픽셀, 왼쪽 아래 원점). 탭 줄이 없거나 그 탭이 없으면 None."""
+    nav = props and next((r for r in props.regions if r.type == "NAVIGATION_BAR" and r.width > 1), None)
+    tabs = nav and _available_tabs(props.spaces.active)
+    if not tabs or tab not in tabs:
+        return None
+    unit = 20 * bpy.context.preferences.system.ui_scale
+    y, gap = TAB_TOP * unit, False
+    for name in TAB_ORDER:
+        if name is None:
+            gap = gap or y > TAB_TOP * unit
+            continue
+        if name not in tabs:
+            continue
+        y += TAB_GAP * unit if gap else 0
+        gap = False
+        if name == tab:
+            top = nav.y + nav.height - y
+            h = TAB_PITCH * unit
+            return (nav.x, round(top - h), nav.width, round(h)) if top - h >= nav.y else None
+        y += TAB_PITCH * unit
+    return None
 
 
 def _properties(context):
@@ -520,9 +576,9 @@ def update_pointing(context) -> None:
     """지금 조작에 맞춰 가리킬 것을 고른다(tick에서). 바뀔 때만 spotlight를 다시 켠다."""
     op = None if _progress is None or _progress.asking or _ui["folded"] else _progress.operation
     point, props = point_for(op), _properties(context)
-    if point is None or props is None:
+    if point is None or (point[0] and props is None):
         want = None
-    elif props.spaces.active.context != point[0]:
+    elif point[0] and props.spaces.active.context != point[0]:
         want = ("tab", point[0])
     else:
         want = ("target", op["menu"])
@@ -556,8 +612,8 @@ def _pointer_anchor(context):
         return None  # 도우미 창이 다른 곳을 가리키는 동안은 캐릭터가 그 곁에 서지 않는다
     if want[0] == "tab":
         props = _properties(context)
-        nav = props and next((r for r in props.regions if r.type == "NAVIGATION_BAR" and r.width > 1), None)
-        return (nav.x, nav.y, nav.width, nav.height, TAB_SAY[want[1]]) if nav else None
+        box = tab_box(props, want[1])
+        return (*box, TAB_SAY[want[1]]) if box else None
     boxes = list(spotlight.found().values())
     return (*boxes[0], _progress.operation.get("why") or "") if boxes and _progress and _progress.operation else None
 
@@ -593,7 +649,9 @@ def draw_tab_frame():
     region = bpy.context.region
     if OUTSIDE["on"] or not want or want[0] != "tab" or region is None or region.type != "NAVIGATION_BAR":
         return
-    spotlight._frame(2, 2, region.width - 4, region.height - 4)
+    box = tab_box(bpy.context.area, want[1])
+    if box:
+        spotlight._frame(box[0] - region.x + 2, box[1] - region.y, box[2] - 4, box[3])
 
 
 def _draw_buddy(x, y, px, pose, scale):

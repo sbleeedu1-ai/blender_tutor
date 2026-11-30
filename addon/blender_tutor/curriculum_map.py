@@ -80,10 +80,15 @@ def done_units(cur: dict, progress: dict) -> dict[str, str]:
 
 
 def next_unit(cur: dict, progress: dict) -> dict | None:
-    """내 길에서 아직 안 끝낸 첫 단원(다 끝냈으면 None)."""
+    """내 길에서 고른 단원(전체 지도에서 눌러 건너뛴 것, 아직 안 끝냈으면), 아니면 아직 안 끝낸 첫 단원(다 끝냈으면 None).
+    건너뛴 앞 단원은 끝낸 것으로 치지 않고 그대로 둔다(11-30 사용자)."""
     done = done_units(cur, progress)
     units = units_by_id(cur)
-    return next((units[uid] for uid in path_for(cur, progress.get("goal", "basic")) if uid not in done), None)
+    path = path_for(cur, progress.get("goal", "basic"))
+    pick = progress.get("pick")
+    if pick in path and pick not in done:
+        return units[pick]
+    return next((units[uid] for uid in path if uid not in done), None)
 
 
 def action_for(unit: dict, progress: dict, course_ids: list[str]) -> tuple[str, object]:

@@ -829,7 +829,11 @@ class Card(Box):
             if u["track"] != track:
                 track = u["track"]
                 whole.addWidget(label(track, "head"))
-            whole.addWidget(label(f"{u['mark']} {u['id']} {u['name']}", "done" if u["mark"] == "✓" else "card"))
+            row = QPushButton(f"{u['mark']} {u['id']} {u['name']}")  # 누르면 그 단원으로 건너뛴다(11-30 사용자)
+            row.setObjectName("unit_done" if u["mark"] == "✓" else "unit")
+            row.setCursor(Qt.PointingHandCursor)
+            row.clicked.connect(lambda _=False, uid=u["id"]: self.send({"do": "pick", "unit": uid}))
+            whole.addWidget(row)
 
 
 def _paint_icon(widget: QWidget, kind: str) -> None:

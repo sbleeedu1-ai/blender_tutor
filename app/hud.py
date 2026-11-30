@@ -65,6 +65,10 @@ QPushButton:disabled {{ color: {css(S.PATH_DIM)}; }}
 QPushButton#primary {{ background: {css(S.BRAND)}; color: {css(S.INK)}; border: 1px solid {css(S.BRAND)}; font-weight: 700; }}
 QPushButton#text {{ background: transparent; border: none; color: {css(S.PATH_NOW)}; padding: 0 4px; }}
 QPushButton#text:hover {{ color: {css(S.TEXT)}; }}
+QPushButton#unit, QPushButton#unit_done {{ background: transparent; border: none; text-align: left; padding: 1px 2px;
+    font-size: {S.TEXT_CARD}px; color: {css(S.TEXT)}; }}
+QPushButton#unit_done {{ color: {css(S.DONE_GREEN)}; }}
+QPushButton#unit:hover, QPushButton#unit_done:hover {{ color: {css(S.BRAND)}; }}
 QPushButton#icon {{ min-width: {S.BUTTON_H - 2}px; max-width: {S.BUTTON_H - 2}px; padding: 0; }}
 QLineEdit, QPlainTextEdit {{ background: {css(S.BASE_SOLID)}; color: {css(S.TEXT)}; border: 1px solid {css(S.SECONDARY_EDGE)};
               border-radius: {S.RADIUS}px; padding: 4px 8px; font-size: {S.TEXT_BODY - 1}px; }}

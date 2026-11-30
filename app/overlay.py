@@ -909,7 +909,8 @@ class Overlay:
         if bool(pv) != self.had_course:
             self.had_course = bool(pv)
             self.folded = not pv
-        key = repr((pv and {k: v for k, v in pv.items() if k != "pointer"}, self.folded))
+        # the curriculum too: a press on a map unit changes only it, and the card kept the old ▶ (11-30 Mac: "눌러도 반응이 없네")
+        key = repr((pv and {k: v for k, v in pv.items() if k != "pointer"}, view.get("curriculum"), self.folded))
         if key != self.shown_key:
             self.shown_key = key
             if pv:

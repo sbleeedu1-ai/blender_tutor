@@ -412,3 +412,15 @@ def test_surfaces_stay_out_of_mission_control(monkeypatch):
     monkeypatch.setattr(macapi, "_own", lambda n: win)
     macapi.stay_with_blender(7)
     assert win.behavior == (1 << 3) | (1 << 6) | (1 << 8)  # Transient, IgnoresCycle, FullScreenAuxiliary only
+
+
+def test_open_map_follows_a_curriculum_change(overlay, monkeypatch):
+    """11-30 Mac: pressing a unit on the map changed nothing on screen. The add-on moved ▶, but the open card was only
+    redrawn when the course step changed. A new curriculum view must redraw it."""
+    overlay.take_view(json.loads(json.dumps(VIEW)))
+    overlay.card_kind = "menu"
+    drawn = []
+    monkeypatch.setattr(overlay.card, "show_menu", lambda view: drawn.append(view.get("curriculum")))
+    overlay.take_view({**json.loads(json.dumps(VIEW)), "curriculum": {"next": "F03"}})
+    overlay.take_view({**json.loads(json.dumps(VIEW)), "curriculum": {"next": "F06"}})
+    assert drawn == [{"next": "F03"}, {"next": "F06"}]

@@ -2500,25 +2500,28 @@ class Overlay:
             self.card.show()
         else:
             self.card.hide()
-        # Dim (and pass clicks through on Mac) any surface covering an open Blender menu's blue highlight
+        # Dim (and pass clicks through on Mac) any surface covering an open Blender menu's blue highlight (or wrong menu)
         surf_map = {"dialog": self.dialog, "ask_box": self.ask_box, "log": self.log,
                     "ref_bubble": self.ref_bubble, "card": self.card}
+        pieces = [w.frameGeometry() for w in (self.dialog, self.ask_box, self.log, self.ref_bubble, self.card) if w.isVisible()]
+        boxes = [] if (pointer and pointer.get("menu_open")) else view.get("highlights", [])
+        self.layer.set(frame, boxes, pointer, view["host"], pieces)
+        self.layer.show()
         dim_names: set[str] = set()
         if pointer and pointer.get("menu_open"):
-            pt_rect = QRectF(*frame.rect(pointer["box"]))
-            menu_r, hi_r = menu_rects(
-                pt_rect, pointer.get("menu_row"), pointer.get("menu_rows", 0),
-                QRectF(frame.x, frame.y, frame.w, frame.h), depth=int(pointer.get("menu_depth", 0)),
-            )
             visible_rects = {name: QRectF(widget.geometry()) for name, widget in surf_map.items() if widget.isVisible()}
-            exact = pointer.get("menu_row") is not None and not pointer.get("menu_wrong")
-            dim_names = occluded_surfaces(hi_r, menu_r, visible_rects, exact_row=exact)
+            if pointer.get("menu_wrong") and self.layer._wrong_menu_rect is not None:
+                wrong_r = QRectF(self.layer._wrong_menu_rect).translated(frame.x, frame.y)
+                dim_names = occluded_surfaces(wrong_r, wrong_r, visible_rects, exact_row=False)
+            else:
+                pt_rect = QRectF(*frame.rect(pointer["box"]))
+                menu_r, hi_r = menu_rects(
+                    pt_rect, pointer.get("menu_row"), pointer.get("menu_rows", 0),
+                    QRectF(frame.x, frame.y, frame.w, frame.h), depth=int(pointer.get("menu_depth", 0)),
+                )
+                dim_names = occluded_surfaces(hi_r, menu_r, visible_rects, exact_row=pointer.get("menu_row") is not None)
         self._dimmed = {surf_map[name] for name in dim_names}
         for name, widget in surf_map.items():
             want_op = S.MENU_DIM_OPACITY if name in dim_names else 1.0
             if abs(widget.windowOpacity() - want_op) > 0.01:  # Qt quantizes windowOpacity to 1/255
                 widget.setWindowOpacity(want_op)
-        pieces = [w.frameGeometry() for w in (self.dialog, self.ask_box, self.log, self.ref_bubble, self.card) if w.isVisible()]
-        boxes = [] if (pointer and pointer.get("menu_open")) else view.get("highlights", [])
-        self.layer.set(frame, boxes, pointer, view["host"], pieces)
-        self.layer.show()

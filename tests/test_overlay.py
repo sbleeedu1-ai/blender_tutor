@@ -945,6 +945,30 @@ def test_wrong_menu_dodges_with_short_hop_and_updates_bubble_text(overlay):
     assert overlay.layer._dodge_at is None and overlay.layer._say() == "크기를 바꿔요"
 
 
+def test_wrong_menu_dims_surfaces_under_actual_wrong_menu_not_expected_button(overlay, monkeypatch):
+    """Review regression 4: when menu_wrong=True, occluded_surfaces uses the actual opened wrong_menu_rect (near the
+    cursor), not the closed expected header button's rectangle."""
+    from PySide6.QtCore import QPoint
+
+    from app.hud import S
+
+    view = json.loads(json.dumps(VIEW))
+    # Expected button sits far left (x=10, away from the open card at x=306), while wrong menu opens over the card
+    view["practice"]["pointer"] = {
+        "box": [10, 850, 50, 24], "say": "Object", "menu": True,
+        "menu_open": False, "menu_wrong": False, "menu_expected": "Object",
+    }
+    overlay.take_view(view)
+    overlay.press("menu")
+    assert overlay.card.isVisible()
+    card_center = overlay.card.geometry().center()
+    monkeypatch.setattr("app.overlay.QCursor.pos", staticmethod(lambda: QPoint(card_center.x(), card_center.y())))
+    view["practice"]["pointer"].update(menu_open=True, menu_wrong=True, menu_rows=12, menu_expected="Object")
+    overlay.take_view(view)
+    assert overlay.card in overlay._dimmed
+    assert overlay.card.windowOpacity() == pytest.approx(S.MENU_DIM_OPACITY, abs=0.01)
+
+
 def test_character_avoids_top_right_gizmo_nav_and_bubble_avoids_header(qapp):
     """4 & 5: character avoids 3D viewport top-right axis gizmo/navigation buttons; speech bubble never covers the
     Blender header bar or orange target frame, dropping below when sides collide."""

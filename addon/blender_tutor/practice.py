@@ -599,13 +599,18 @@ def mac_numpad_note(op: dict | None, platform: str | None = None) -> str | None:
 
 
 def _select_index_for(op: dict, current_select_mode: str | None = None) -> int | None:
-    """단계에 선택 모드 전환(1·2·3 키)이 있으면 왼쪽 위 해당 선택 모드 버튼 번호(0=점, 1=선, 2=면)."""
+    """단계에 선택 모드 전환(1·2·3 키)이 있으면 왼쪽 위 해당 선택 모드 버튼 번호(0=점, 1=선, 2=면).
+    단, '고르기 방식' 자체가 목표가 아닌 단계(예: 3번으로 바꾼 뒤 3D 윗면 고르기)에서 이미 해당 선택 모드이면
+    None을 반환해 다음 대상(예: 3D 면 가리키기)으로 이어지게 한다."""
     mode = next((v for kind, v in op.get("detect") or () if kind == "고르기 방식"), None)
     if mode in SELECT_ORDER:
         return SELECT_ORDER.index(mode)
     keys = (op.get("keys") or "").strip()
     if keys in SELECT_KEYS:
-        return SELECT_KEYS[keys]
+        idx = SELECT_KEYS[keys]
+        if current_select_mode == SELECT_ORDER[idx] and op.get("detect"):
+            return None
+        return idx
     text = f"{op.get('short') or ''} {op.get('what') or ''}"
     for key_ch, phrase, idx in SELECT_TEXT_HINTS:
         if phrase in text and key_ch in text and current_select_mode != SELECT_ORDER[idx]:

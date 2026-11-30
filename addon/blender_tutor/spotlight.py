@@ -295,11 +295,35 @@ def _is_target_menu_class(cls_name: str, target: dict | None) -> bool:
     return cls_name == m if isinstance(m, str) else cls_name in m
 
 
-def _menu_depth(cls_name: str, target: dict | None) -> int | None:
-    """Depth of cls_name along the targeted menu path (0 = top header menu, 1+ = submenu), or None if unrelated."""
+def _menu_depth(cls, target: dict | None) -> int | None:
+    """Depth of cls along the targeted menu path (0 = top header menu, 1+ = submenu), or None if unrelated.
+    Checks dynamically learned menu_chain BEFORE top-level menu classes so a class listed in both (e.g.
+    VIEW3D_MT_mesh_add under Add > Mesh > Cylinder) resolves to depth=1 when opened as a submenu. Also matches
+    direct shortcut submenus (e.g. Ctrl+A -> Apply, M -> Merge) by exact bl_label against menu_path."""
+    if not target:
+        return None
+    cls_name = cls.__name__
+    if cls_name in _state["menu_chain"]:
+        return _state["menu_chain"][cls_name]
+    path = target.get("menu_path") or []
+    bl_label = str(getattr(cls, "bl_label", "") or "")
     if _is_target_menu_class(cls_name, target):
+        # e.g. Edit Mode opens VIEW3D_MT_mesh_add directly for "Add > Mesh > Cylinder": jump to the "Mesh" depth
+        if len(path) >= 3 and bl_label:
+            for idx in range(1, len(path) - 1):
+                if _exact_label_match(bl_label, path[idx]):
+                    return idx
         return 0
-    return _state["menu_chain"].get(cls_name)
+    # Direct shortcut to a submenu (e.g. Ctrl+A opens Apply, M opens Merge) without passing through the top menu
+    if len(path) >= 3 and bl_label:
+        for idx in range(1, len(path) - 1):
+            if _exact_label_match(bl_label, path[idx]):
+                return idx
+    return None
+
+
+def _is_pie_menu(cls_name: str) -> bool:
+    return cls_name.endswith("_pie") or "_MT_pie" in cls_name
 
 
 def _make_draw(cls, original, in_menu):
@@ -310,14 +334,15 @@ def _make_draw(cls, original, in_menu):
             _state["hits"] += 1
         region_type = getattr(getattr(context, "region", None), "type", None)
         is_popup_menu = in_menu and region_type not in ("HEADER", "TOOL_HEADER") and not cls.__name__.endswith("_editor_menus")
-        depth = _menu_depth(cls.__name__, target) if is_popup_menu else None
+        depth = _menu_depth(cls, target) if is_popup_menu else None
         menu_ctx = {"rows": 0, "hit_row": None, "menu": cls.__name__, "depth": depth} if is_popup_menu else None
         out = original(_Owner(self, _Layout(self.layout, in_menu, menu_ctx)), context)
         if menu_ctx and menu_ctx["rows"] > 0:
             now = time.monotonic()
             path = (target or {}).get("menu_path") or []
             expected = path[0] if path else ""
-            wrong = depth is None
+            has_menu_target = bool(target and "menu" in target and path)
+            wrong = has_menu_target and depth is None and not _is_pie_menu(cls.__name__)
             next_label = path[depth + 1] if (depth is not None and depth + 1 < len(path)) else ""
             _state["menu_at"] = now
             _state["menu_rows"] = menu_ctx["rows"]

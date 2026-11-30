@@ -403,8 +403,13 @@ def test_restore_broken_json_and_changed_course_steps():
         practice_mod.restore(ctx_valid)
         assert practice_mod._progress is not None and practice_mod._progress.index == len(c["steps"]) - 1 and practice_mod._progress.op == 0
 
-        # 6: select mode steps (1/2/3 keys) point at the top-left select mode button
-        assert practice_mod.point_for({"menu": "없음", "keys": "3", "detect": [["고른 면 수", 1]]}) == (
+        # 6: select mode steps (1/2/3 keys) point at the top-left select mode button until already in that mode
+        assert practice_mod.point_for({"menu": "없음", "keys": "3", "detect": [["고른 면 수", 1]]}, select_mode="점") == (
+            None, {"operator": "object.mode_set", "select": 2})
+        # Once already in face select mode, hand off (None) so point3d can point at the 3D top face
+        assert practice_mod.point_for({"menu": "없음", "keys": "3", "detect": [["고른 면 수", 1]]}, select_mode="면") is None
+        # Pure select-mode target ('고르기 방식') always points at the select mode button
+        assert practice_mod.point_for({"menu": "없음", "keys": "3", "detect": [["고르기 방식", "면"]]}, select_mode="면") == (
             None, {"operator": "object.mode_set", "select": 2})
         assert practice_mod.point_for({"menu": "없음", "keys": "1", "detect": []}) == (
             None, {"operator": "object.mode_set", "select": 0})
@@ -442,6 +447,57 @@ def test_restore_broken_json_and_changed_course_steps():
         # Only one item may match per menu
         ctx_tr["hit_row"] = 2
         assert sp_mod._is_menu_step_target("operator", ("transform.resize",), {"text": "Scale"}, ctx_tr) is False
+
+        # Review regression 1: Add > Mesh > Cylinder where menu lists BOTH VIEW3D_MT_add and VIEW3D_MT_mesh_add
+        sp_mod._state.update(
+            target={"menu": ["VIEW3D_MT_add", "VIEW3D_MT_mesh_add"], "menu_path": ["Add", "Mesh", "Cylinder"],
+                    "operator": "mesh.primitive_cylinder_add"},
+            phase="shown", hits=0, menu_chain={}, menu_hit=None,
+        )
+        cls_add = type("VIEW3D_MT_add", (), {"bl_label": "Add"})
+        cls_mesh = type("VIEW3D_MT_mesh_add", (), {"bl_label": "Mesh"})
+        assert sp_mod._menu_depth(cls_add, sp_mod._state["target"]) == 0
+        ctx_add = {"rows": 0, "hit_row": None, "menu": "VIEW3D_MT_add", "depth": 0}
+        assert sp_mod._is_menu_step_target("menu", ("VIEW3D_MT_mesh_add",), {"text": "Mesh"}, ctx_add) is True
+        # Opening VIEW3D_MT_mesh_add resolves to depth=1 (from menu_chain / bl_label), NOT 0, so Cylinder highlights
+        assert sp_mod._menu_depth(cls_mesh, sp_mod._state["target"]) == 1
+        ctx_mesh = {"rows": 0, "hit_row": None, "menu": "VIEW3D_MT_mesh_add", "depth": 1}
+        assert sp_mod._is_menu_step_target("operator", ("mesh.primitive_cylinder_add",), {"text": "Cylinder"}, ctx_mesh) is True
+
+        # Review regression 2: direct shortcut submenu (Ctrl+A -> Apply), pie menu (Z), and non-menu target (Add Modifier)
+        sp_mod._state.update(
+            target={"menu": "VIEW3D_MT_object", "menu_path": ["Object", "Apply", "Scale"], "operator": "object.transform_apply"},
+            phase="shown", hits=0, menu_chain={}, menu_hit=None,
+        )
+        cls_apply = type("VIEW3D_MT_object_apply", (), {"bl_label": "Apply"})
+        assert sp_mod._menu_depth(cls_apply, sp_mod._state["target"]) == 1
+        assert sp_mod._is_pie_menu("VIEW3D_MT_shading_pie") is True
+
+        class _FakeLayout:
+            active_default = False
+            direction = "VERTICAL"
+
+            def operator(self, op, text=""):
+                return None
+
+        # Non-menu target (Add Modifier button) opening OBJECT_MT_modifier_add must NOT flag wrong=True
+        sp_mod._state.update(target={"operator": "wm.call_menu"}, phase="shown", menu_chain={}, menu_hit=None, menu_at=0.0)
+        cls_mod = type("OBJECT_MT_modifier_add", (), {"bl_label": "Add Modifier"})
+        wrapped_mod = sp_mod._make_draw(cls_mod, lambda self, ctx: self.layout.operator("object.modifier_add", text="Bevel"), True)
+        wrapped_mod(types.SimpleNamespace(layout=_FakeLayout()), types.SimpleNamespace(region=types.SimpleNamespace(type="WINDOW")))
+        ms = sp_mod.menu_status()
+        assert ms is not None and ms["open"] is True and ms["wrong"] is False
+
+        # Z pie menu under View > Viewport Shading > Material Preview must NOT flag wrong=True
+        sp_mod._state.update(
+            target={"menu": "VIEW3D_MT_view", "menu_path": ["View", "Viewport Shading", "Material Preview"]},
+            phase="shown", menu_chain={}, menu_hit=None, menu_at=0.0,
+        )
+        cls_pie = type("VIEW3D_MT_shading_pie", (), {"bl_label": "Viewport Shading"})
+        wrapped_pie = sp_mod._make_draw(cls_pie, lambda self, ctx: self.layout.operator("view3d.shading", text="Material Preview"), True)
+        wrapped_pie(types.SimpleNamespace(layout=_FakeLayout()), types.SimpleNamespace(region=types.SimpleNamespace(type="WINDOW")))
+        ms_pie = sp_mod.menu_status()
+        assert ms_pie is not None and ms_pie["open"] is True and ms_pie["wrong"] is False
     finally:
         for k in list(sys.modules):
             if k == "blender_tutor" or k.startswith("blender_tutor."):

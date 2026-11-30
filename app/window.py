@@ -28,6 +28,7 @@ from app.receiver import Pointer
 from app.targets import targets
 
 STATE_WAIT = 1.5  # seconds the overlay's question waits for a fresh work state
+FEEDBACK = False  # 해결됐어요/안 됐어요: 서비스로 낼 때 동의를 받고 켠다(11-30 사용자 "지금 당장은 굳이", decisions D074)
 POINT_WAIT = 5.0  # seconds to wait for the add-on to say whether it found the place
 
 
@@ -305,7 +306,7 @@ class Window(QWidget):
         turn.bubble.set_text(turn.answer)
         self.conversation.add(turn.question, turn.answer)
         for button in turn.buttons:
-            button.show()
+            button.setVisible(FEEDBACK)
         for found in targets(turn.answer):
             button = QPushButton(f"{found['label']} 위치 보기")
             button.setToolTip("Blender 화면에서 이 자리에 테두리를 그려요")

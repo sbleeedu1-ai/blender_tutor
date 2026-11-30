@@ -38,11 +38,11 @@ uv run python -m app.install --blender "C:\Program Files\Blender Foundation\Blen
 쓰기:
 
 1. Blender를 켜면 3D 화면 위에 도우미가 겹쳐 뜬다. 가운데 아래 대화창, 그 위 질문 칸이다. 도우미 앱이 켜져 있으면 Blender 안에는 그리지 않는다(앱이 꺼져 있으면 예비로 Blender 안에 카드를 그린다).
-2. 막히면 질문 칸에 쓰고 **Enter**. **F10**을 누르면 키보드가 질문 칸으로 가고, 지금 작업 상태가 함께 간다. 답은 대화창에 첫 문장이 뜨고 **[전체 ▸]**로 다 본다. 답 아래 설명서 주소는 눌러서 연다.
+2. 막히면 질문 칸에 쓰고 **Enter**. **F10**을 누르면 키보드가 질문 칸으로 가고, 지금 작업 상태가 함께 간다. 질문과 답은 질문 칸 바로 위 투명한 대화 띠에 쌓인다(마지막 4줄). **[전체 ▸]**를 누르면 그 자리에서 위로 펼쳐 지난 대화까지 보고, 다시 누르면 접힌다. 아래 대화창에는 안내(지금 단계)만 있다. 답 아래 설명서 주소는 눌러서 연다.
 3. **☰**에서 과정·커리큘럼을 고른다. 처음엔 기초만 보이고, 기초를 끝내거나 **기초 건너뛰기**를 누르면 분야별 갈래가 열린다. 전체 지도의 단원을 누르면 그 단원으로 건너뛴다.
 4. **⌄**로 대화창을 접으면 동그라미만 남고, 누르면 다시 펼친다.
 
-예전 채팅 창(`app/window.py`)을 쓸 때만 답 아래 **해결됐어요 / 안 됐어요**가 있고, 누른 기록은 내 컴퓨터에만 남는다(Mac `~/Library/Application Support/BlenderTutor/feedback.jsonl`, Windows `%APPDATA%\BlenderTutor\feedback.jsonl`). 어떤 답이 통했는지 나중에 보려는 기록이며 어디로도 보내지 않는다. 도우미 기록은 임시 폴더의 `blender_tutor_app.log`.
+예전 채팅 창(`app/window.py`)의 **해결됐어요 / 안 됐어요** 버튼은 지금 꺼 두었다(`FEEDBACK`, 서비스로 낼 때 동의를 받고 켬). 켜면 누른 기록은 내 컴퓨터에만 남는다(Mac `~/Library/Application Support/BlenderTutor/feedback.jsonl`, Windows `%APPDATA%\BlenderTutor\feedback.jsonl`). 어떤 답이 통했는지 나중에 보려는 기록이며 어디로도 보내지 않는다. 도우미 기록은 임시 폴더의 `blender_tutor_app.log`.
 
 ## 따라 하기(연습 과정)
 

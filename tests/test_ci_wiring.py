@@ -47,12 +47,11 @@ def test_a_repository_session_starts_with_the_goal_gap_and_the_notes():
     assert "scripts/goal_gap.py\" --share" in commands and "scripts/session_notes.py" in commands
 
 
-def test_the_costly_jobs_wait_for_the_merge_label():
-    """11-29: free Actions minutes ran low (Windows counts double). windows and blender run once 'merge' is on the PR,
-    and still have to pass there (scripts/merge_pr.py REQUIRED), so skipping them earlier lets nothing through."""
+def test_every_job_runs_on_every_pr_push():
+    """11-30: public repository, unlimited free minutes. windows and blender run on every PR push like test (11-29
+    they waited for the 'merge' label). A label other than 'merge' starts nothing and cancels nothing."""
     ci = yaml.safe_load((FLOWS / "ci.yml").read_text(encoding="utf-8"))
     assert "labeled" in ci[True]["pull_request"]["types"]
-    for job in ("windows", "blender"):
-        gate = ci["jobs"][job]["if"]
-        assert "contains(github.event.pull_request.labels.*.name, 'merge')" in gate and "inputs.full" in gate, job
+    for job in ("test", "windows", "blender"):
+        assert ci["jobs"][job]["if"] == "github.event.action != 'labeled' || github.event.label.name == 'merge'", job
     assert "github.event.label.name == 'merge'" in ci["concurrency"]["cancel-in-progress"]

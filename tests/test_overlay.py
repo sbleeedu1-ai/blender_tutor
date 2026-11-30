@@ -457,3 +457,21 @@ def test_open_log_keeps_where_the_reader_scrolled(overlay):
     assert bar.value() == 0
     overlay.ask("새 질문")
     assert bar.value() == bar.maximum()  # a new line brings it down again
+
+
+def test_menu_card_shows_only_the_current_units_review(overlay):
+    """11-30 Mac: the card for P03 still listed D2a's 작품 검사 results."""
+    cur = {"goals": [{"id": "basic", "name": "기초만"}], "goal": "basic", "path": [0, 1], "map": [],
+           "next": {"id": "P03", "name": "포트폴리오", "goal": "", "check": [], "action": "self", "value": None},
+           "review": {"unit": "D2a", "name": "로우폴리", "results": [{"ok": True, "text": "UV가 있다"}]}}
+    overlay.card.show_menu({**json.loads(json.dumps(VIEW)), "curriculum": cur})
+    from PySide6.QtWidgets import QLabel
+    assert not any("UV가 있다" in w.text() for w in overlay.card.findChildren(QLabel))
+    cur["review"]["unit"] = "P03"
+    overlay.card.show_menu({**json.loads(json.dumps(VIEW)), "curriculum": cur})
+    assert any("UV가 있다" in w.text() for w in overlay.card.findChildren(QLabel))
+    cur["review"].update(unit="D2a", passed=True)  # a pass moves next on: one line, not the old list
+    overlay.card.show_menu({**json.loads(json.dumps(VIEW)), "curriculum": cur})
+    texts = [w.text() for w in overlay.card.findChildren(QLabel)]
+    assert not any("UV가 있다" in t for t in texts) and any("D2a 로우폴리 작품 검사 통과" in t for t in texts)
+

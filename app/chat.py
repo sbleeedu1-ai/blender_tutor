@@ -108,10 +108,18 @@ def _load_curriculum_data() -> dict:
 def _match_branch(question: str, data: dict) -> dict | None:
     low = question.lower()
     branches = {b["id"]: b for b in data.get("branches", [])}
-    for bid, keywords in BRANCH_KEYWORDS:
-        if bid in branches and any(k in low for k in keywords):
-            return branches[bid]
-    return None
+    candidates = [
+        (len(k), idx, bid)
+        for idx, (bid, keywords) in enumerate(BRANCH_KEYWORDS)
+        if bid in branches
+        for k in keywords
+        if k in low
+    ]
+    if not candidates:
+        return None
+    # Prefer the most specific (longest) keyword match so "조각 출력" beats "출력" and "애니 배경" beats "배경"
+    _, _, best_bid = min(candidates, key=lambda item: (-item[0], item[1]))
+    return branches[best_bid]
 
 
 def _basics_finished(curriculum_view: dict | None) -> bool:

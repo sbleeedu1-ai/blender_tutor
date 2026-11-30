@@ -125,6 +125,9 @@ def test_recommend_course_zero_api_from_curriculum():
     rec_done = recommend_course("애니메이션 배우고 싶어요", finished)
     assert rec_done is not None and rec_done["action"] == "branch"
     assert rec_done["goal"] == "D4" and rec_done["unit"] == "D4a"
+    # More specific multi-word keywords must win over shorter substrings ("조각 출력" -> D9, "애니 배경" -> D11)
+    assert recommend_course("조각 출력 배우고 싶어요", finished)["goal"] == "D9"
+    assert recommend_course("애니 배경 배우고 싶어요", finished)["goal"] == "D11"
 
     # Regular troubleshooting question -> no course recommendation
     assert recommend_course("미러 모디파이어 가운데가 벌어져요", unfinished) is None

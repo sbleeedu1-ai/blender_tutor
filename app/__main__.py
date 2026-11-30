@@ -102,8 +102,10 @@ def main() -> int:
 
     def _quit_now() -> None:
         import threading
-        # Fallback in case a Qt/ObjC hook blocks event-loop exit after Blender terminates
-        threading.Timer(1.5, os._exit, args=(0,)).start()
+        # Daemon fallback in case a Qt/ObjC hook blocks event-loop exit after Blender terminates
+        fallback = threading.Timer(1.5, os._exit, args=(0,))
+        fallback.daemon = True
+        fallback.start()
         QApplication.quit()
 
     window.overlay = connect_overlay(window, Overlay(mailbox, window.ask_soon, window.summon),

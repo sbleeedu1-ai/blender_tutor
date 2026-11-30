@@ -92,7 +92,7 @@ def view() -> dict:
            "just_done": _course_name(_cache["just_done"]) if _cache["just_done"] else None,
            "review": _cache["review"], "next": None,
            "map": [{"id": uid, "name": units[uid]["name"], "track": names[units[uid]["track"]],
-                    "mark": _mark(uid, done, nxt)} for uid in cm.path_for(cur, prog.get("goal", "basic"))]}
+                    "mark": _mark(uid, done, nxt), "base": units[uid]["track"] == "F"} for uid in cm.path_for(cur, prog.get("goal", "basic"))]}
     if nxt is not None:
         kind, value = cm.action_for(nxt, prog, course_mod.course_ids())
         out["next"] = {"id": nxt["id"], "name": nxt["name"], "goal": nxt.get("goal", ""), "check": nxt.get("check", []),

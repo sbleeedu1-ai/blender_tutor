@@ -679,3 +679,161 @@ def test_keycap_renders_raised_orange_bottom_edge_and_preserves_text(overlay):
     caps = overlay.card.findChildren(Keycap)
     assert [(c.key, c.active) for c in caps] == [("S", True), ("⌘ + R", False)]
 
+
+def test_strip_opacity_shadow_summary_refs_hidden_and_bubble_toggle(overlay):
+    """Strip: 50-70% background opacity, text shadow, 1-2 line collapsed summary, '근거:' hidden from body,
+    right-bottom link chip (📖 N) toggles right-side speech bubble with all reference links."""
+    from PySide6.QtWidgets import QGraphicsDropShadowEffect
+
+    from app.hud import S
+    from app.overlay import split_answer_refs
+
+    assert 0.5 <= S.LOG_BG[3] <= 0.7
+    effect = overlay.log.text.graphicsEffect()
+    assert isinstance(effect, QGraphicsDropShadowEffect) and effect.blurRadius() > 0
+
+    body, urls = split_answer_refs("첫째 줄\n둘째 줄\n셋째 줄\n근거: 없음")
+    assert body == ["첫째 줄", "둘째 줄", "셋째 줄"] and urls == []
+
+    overlay.take_view(json.loads(json.dumps(VIEW)))
+    overlay.ask("왜 안 보이나요?")
+    overlay.show_answer("첫째 줄 요약\n둘째 줄 요약\n셋째 줄 본문\n넷째 줄 본문\n근거: 없음")
+    assert "첫째 줄 요약" in overlay.log.text.text() and "둘째 줄 요약" in overlay.log.text.text()
+    assert "셋째 줄 본문" not in overlay.log.text.text()
+    assert "근거" not in overlay.log.text.text()
+    assert overlay.log.more.isVisibleTo(overlay.log)
+    assert not overlay.log.refs_btn.isVisibleTo(overlay.log)
+    assert not overlay.ref_bubble.isVisible()
+
+    # Expanding shows full body, still without '근거:'
+    overlay.press("more")
+    assert "넷째 줄 본문" in overlay.log.text.text() and "근거" not in overlay.log.text.text()
+    overlay.press("more")
+
+    # Answer with 2 reference links: hidden from body, shown in right-bottom chip (2) and right-side bubble
+    u1 = "https://docs.blender.org/manual/en/5.2/modeling/modifiers/generate/mirror.html"
+    u2 = "https://docs.blender.org/manual/en/5.2/modeling/meshes/editing/mesh/normals.html"
+    overlay.ask("미러가 이상해요")
+    overlay.show_answer(f"원점을 가운데로 맞추세요.\nClipping을 켜세요.\n세부 설명입니다.\n근거: <{u1}>, <{u2}>")
+    assert "근거" not in overlay.log.text.text() and u1 not in overlay.log.text.text()
+    assert overlay.log.refs_btn.isVisibleTo(overlay.log) and overlay.log.refs_btn.text() == "2"
+    assert not overlay.ref_bubble.isVisible()
+
+    # Clicking chip opens right-side bubble with both links; clicking again closes it
+    overlay.log.refs_btn.click()
+    assert overlay.ref_bubble.isVisible()
+    assert overlay.ref_bubble.urls == [u1, u2]
+    assert u1 in overlay.ref_bubble.body.text() and u2 in overlay.ref_bubble.body.text()
+    assert overlay.ref_bubble.x() >= overlay.log.x() + overlay.log.width()
+    overlay.log.refs_btn.click()
+    assert not overlay.ref_bubble.isVisible()
+
+
+def test_curriculum_done_unit_shows_replay_button(overlay):
+    """Selecting a completed (✓) unit shows [▶ 다시 하기] in the top curriculum card and hides [했어요]."""
+    from app.overlay import IconButton
+    base = {"goals": [{"id": "basic", "name": "기초만"}], "goal": "basic", "path": [1, 12], "map": [],
+            "next": {"id": "F00", "name": "화면", "goal": "화면 돌리기", "check": ["돌릴 수 있다"],
+                     "action": "course", "value": "sword", "course_name": "검", "step": "view-navigate",
+                     "review": False, "done": True}}
+    overlay.card.show_menu({**json.loads(json.dumps(VIEW)), "curriculum": base})
+    texts = [b.text() for b in overlay.card.findChildren(IconButton)]
+    assert "다시 하기" in texts and "따라 하기" not in texts and "했어요" not in texts
+    base["next"]["done"] = False
+    overlay.card.show_menu({**json.loads(json.dumps(VIEW)), "curriculum": base})
+    texts2 = [b.text() for b in overlay.card.findChildren(IconButton)]
+    assert "따라 하기" in texts2 and "했어요" in texts2
+
+
+def test_open_menu_steps_character_outside_right_and_dims_occluding_overlay(overlay):
+    """When a Blender menu is open: character steps strictly outside the menu (right side first) pointing at the
+    highlighted row, and any overlay surface covering that highlight dims (and becomes click-through on Mac)."""
+    from PySide6.QtCore import QRectF
+
+    from app.hud import S
+    from app.overlay import BUDDY, menu_rects, place_buddy
+
+    host = QRectF(0, 0, 1200, 800)
+    bounds = QRectF(0, 0, 1400, 850)
+    btn = QRectF(100, 10, 60, 24)
+    menu_r, hi_r = menu_rects(btn, menu_row=4, menu_rows=10, bounds=bounds)
+    got = place_buddy(hi_r, host, bounds, [menu_r], [], (120, 28), menu_rect=menu_r)
+    me = QRectF(got["x"], got["y"], BUDDY, BUDDY)
+    assert me.left() >= menu_r.right() and not me.intersects(menu_r)
+    assert not got["bubble_left"]  # bubble stays to the right, never back over the menu
+
+    # Near the right edge of Blender: steps outside to the left of the menu, still never covering menu items
+    right_btn = QRectF(1100, 10, 60, 24)
+    menu_r2, hi_r2 = menu_rects(right_btn, menu_row=3, menu_rows=8, bounds=bounds)
+    got2 = place_buddy(hi_r2, host, bounds, [menu_r2], [], (120, 28), menu_rect=menu_r2)
+    me2 = QRectF(got2["x"], got2["y"], BUDDY, BUDDY)
+    assert me2.right() <= menu_r2.left() and not me2.intersects(menu_r2) and got2["bubble_left"]
+
+    # Overlay surface covering the blue highlight dims; closing the menu restores opacity 1.0
+    view = json.loads(json.dumps(VIEW))
+    # Header button near x=350 (above card/dialog) with open menu extending down over the open card
+    view["practice"]["pointer"] = {"box": [350, 850, 60, 24], "say": "여기서 골라요",
+                                   "menu": True, "menu_open": True, "menu_row": 10, "menu_rows": 18}
+    overlay.take_view(view)
+    overlay.press("menu")
+    assert overlay.card.isVisible()
+    assert overlay.card in overlay._dimmed
+    assert overlay.card.windowOpacity() == pytest.approx(S.MENU_DIM_OPACITY, abs=0.01)
+
+    view["practice"]["pointer"]["menu_open"] = False
+    overlay.take_view(view)
+    assert overlay.card not in overlay._dimmed
+    assert overlay.card.windowOpacity() == pytest.approx(1.0, abs=0.01)
+
+
+def test_point3d_targets_projection_and_hides_hint_when_unavailable(overlay):
+    """3D targets (top face, vertex, object, light) project to window coordinates when inside the 3D view;
+    off-screen or failed projections return None and hide the '캐릭터가 가리키는 곳' hint line."""
+    import sys
+    from pathlib import Path
+    from types import SimpleNamespace
+
+    sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "addon" / "blender_tutor"))
+    import point3d
+
+    assert point3d.target_kind({"menu": "없음", "what": "위쪽 면 하나 고르기", "detect": [["고른 면 수", 1]]}) == "top_face"
+    assert point3d.target_kind({"menu": "없음", "what": "정육면체 고르기", "detect": []}) == "object"
+    assert point3d.target_kind({"menu": "없음", "what": "빛 고르기", "detect": [["고른 것 종류", "LIGHT"]]}) == "light"
+    assert point3d.target_kind({"menu": "Object > Delete", "what": "정육면체 지우기", "detect": []}) is None
+
+    top = point3d.pick_face_center([((0, 0, -1), (0, 0, -1)), ((0, 0, 1), (0, 0, 1)), ((1, 0, 0), (1, 0, 0))], top=True)
+    assert top == (0, 0, 1)
+
+    reg = SimpleNamespace(x=60, y=80, width=800, height=600)
+    assert point3d.project_to_window((0, 0, 1), reg, object(), projector=lambda _r, _v, _p: (400.0, 300.0)) == (448, 368, 24, 24)
+    assert point3d.project_to_window((0, 0, 1), reg, object(), projector=lambda _r, _v, _p: (-10.0, 300.0)) is None
+    assert point3d.project_to_window((0, 0, 1), reg, object(), projector=lambda _r, _v, _p: (900.0, 300.0)) is None
+    assert point3d.project_to_window((0, 0, 1), reg, object(), projector=lambda _r, _v, _p: None) is None
+    assert point3d.project_to_window((0, 0, 1), reg, object(),
+                                     projector=lambda _r, _v, _p: (_ for _ in ()).throw(RuntimeError("boom"))) is None
+
+    # Overlay dialog shows the 3D hint line when target3d pointer exists, and hides it when pointer is None
+    view = json.loads(json.dumps(VIEW))
+    view["practice"]["pointer"] = {"box": [448, 368, 24, 24], "say": "윗면", "menu": False, "menu_open": False, "target3d": True}
+    overlay.take_view(view)
+    assert "캐릭터가 가리키는 곳" in overlay.dialog.body.text()
+    view["practice"]["pointer"] = None
+    overlay.take_view(view)
+    assert "캐릭터가 가리키는 곳" not in overlay.dialog.body.text()
+
+
+def test_dialog_shows_already_met_badge_when_revisiting(overlay):
+    """Going back to an already-satisfied step displays '이미 됐어요 ✓' in Dialog without changing dialog height."""
+    from app.hud import S
+    view = json.loads(json.dumps(VIEW))
+    overlay.take_view(view)
+    h_before = overlay.dialog.height()
+    assert not overlay.dialog.done_badge.isVisible()
+    view["practice"]["already_met"] = True
+    overlay.take_view(view)
+    assert overlay.dialog.done_badge.isVisible() and overlay.dialog.done_badge.text() == S.ALREADY_MET
+    assert overlay.dialog.height() == h_before
+    view["practice"]["already_met"] = False
+    overlay.take_view(view)
+    assert not overlay.dialog.done_badge.isVisible()
+

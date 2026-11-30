@@ -21,7 +21,7 @@ from pathlib import Path
 
 import bpy
 
-from . import curriculum, practice, spotlight
+from . import curriculum, point3d, practice, spotlight
 
 CONFIG = Path(__file__).resolve().parent / "config.json"
 TOKEN_HEADER = "X-Tutor-Token"  # same as app/receiver.py
@@ -158,6 +158,26 @@ def highlights() -> list[list[int]]:
     return boxes
 
 
+def _pointer_dict(op: dict | None, anchor) -> dict | None:
+    """Build pointer dict for the overlay: spotlight UI target (+ open menu info) first, else 3D viewport target."""
+    point = practice.point_for(op)
+    is_menu = bool(point and "menu" in point[1])
+    menu = spotlight.menu_status() if is_menu else None
+    if anchor is not None:
+        return {
+            "box": _rect(*anchor[:4]),
+            "say": anchor[4] or (op or {}).get("why") or practice.S.POINT_SAY,
+            "menu": is_menu,
+            "menu_open": bool(menu and menu["open"]),
+            "menu_row": menu["row"] if menu else None,
+            "menu_rows": menu["rows"] if menu else 0,
+        }
+    auto = auto_pointer(op)
+    if auto is not None:
+        return auto
+    return point3d.pointer_for(bpy.context, op, practice.S.POINT_SAY)
+
+
 def practice_view() -> dict | None:
     p = practice._progress
     if p is None:
@@ -169,14 +189,14 @@ def practice_view() -> dict | None:
     keys = (op or {}).get("keys") or ""
     return {
         **view, "course": p.course["id"], "course_name": p.course["name"], "index": p.index,
-        "asking": p.asking, "complete": p.complete, "unseen": practice._ui["unseen"],
+        "asking": p.asking, "complete": p.complete, "already_met": bool(p.already_met), "unseen": practice._ui["unseen"],
         "name_shown": practice.S.CONFIRM.format(name=view["name"]) if p.asking else view["name"],
         "detail": practice.detail_sections(unfold=True),
         "key": practice._key_token(), "mouse": bool(re.search("[가-힣]", keys)) and keys != "없음",
         "result": p.course.get("result", ""),
         "steps": [{"name": s["name"], "section": s["section"], "done": s["label"] in p.finished} for s in p.steps],
-        "pointer": None if anchor is None else {"box": _rect(*anchor[:4]), "say": anchor[4]},
-    } | ({} if anchor is not None else {"pointer": auto_pointer(op)})
+        "pointer": _pointer_dict(op, anchor),
+    }
 
 
 def _found() -> list:
@@ -195,8 +215,11 @@ def auto_pointer(op: dict | None) -> dict | None:
     if not boxes or not op:
         return None
     point = practice.point_for(op)
+    is_menu = bool(point and "menu" in point[1])
+    menu = spotlight.menu_status() if is_menu else None
     return {"box": _rect(*boxes[0]), "say": op.get("why") or practice.S.POINT_SAY,
-            "menu": bool(point and "menu" in point[1])}  # a header menu opens below: the character stays off it
+            "menu": is_menu, "menu_open": bool(menu and menu["open"]),
+            "menu_row": menu["row"] if menu else None, "menu_rows": menu["rows"] if menu else 0}
 
 
 def window_pixels(window) -> tuple[float, float]:
@@ -252,13 +275,16 @@ def run(command: dict) -> str | None:
             return practice.do_for_me(context)
         practice.press(action)
         practice.save(context)
+        curriculum.sync_pick_to_practice()
         practice.redraw(context)
         return None
     with context.temp_override(**_override()):
         if do == "goto" and p is not None:
             bpy.ops.tutor.practice_move(action="goto", index=int(command["index"]))
+            curriculum.sync_pick_to_practice()
         elif do == "start":
             bpy.ops.tutor.practice_start(course=str(command["course"]), step=str(command.get("step", "")))
+            curriculum.sync_pick_to_practice()
         elif do == "stop":
             bpy.ops.tutor.practice_stop()
         elif do == "video_open":

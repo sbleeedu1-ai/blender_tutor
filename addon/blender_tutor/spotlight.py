@@ -33,6 +33,7 @@ the Properties editor tabs, the redo panel) cannot; status() reports hits == 0 f
     spotlight.hide()
 """
 
+import time
 import types
 
 import bpy
@@ -68,6 +69,8 @@ PROP_METHODS = {"prop", "prop_menu_enum", "prop_enum", "prop_search", "prop_with
 OPERATOR_METHODS = {"operator", "operator_menu_enum", "operator_menu_hold"}
 MENU_METHODS = {"menu", "popover"}
 
+MENU_OPEN_SECONDS = 1.0  # a Blender menu that drew within this window is treated as open
+
 _state = {
     "target": None,    # dict, see show()
     "phase": "idle",   # idle, then PHASES in order
@@ -75,6 +78,10 @@ _state = {
     "found": {},       # region key -> (x, y, w, h) region-local, bottom-left origin
     "keep_sub": False,  # the sub-layout moved something, so keep it while shown
     "hits": 0,         # items marked in the dimmed frame
+    "menu_at": 0.0,    # last monotonic time any Blender Menu drew
+    "menu_rows": 0,
+    "menu_name": "",
+    "menu_hit": None,  # {"at", "row", "rows", "menu"} when active_default lit a target row inside an open menu
 }
 _handlers = []
 DRAW = {"frame": True}  # False while the helper app draws the frame over Blender (outside.py); finding still runs here
@@ -110,11 +117,12 @@ def _use_sub():
 class _Layout:
     """Forwards everything to a real UILayout, wraps the sub-layouts it returns, and marks the target item."""
 
-    __slots__ = ("_real", "_in_menu")
+    __slots__ = ("_real", "_in_menu", "_menu_ctx")
 
-    def __init__(self, real, in_menu):
+    def __init__(self, real, in_menu, menu_ctx=None):
         object.__setattr__(self, "_real", real)
         object.__setattr__(self, "_in_menu", in_menu)
+        object.__setattr__(self, "_menu_ctx", menu_ctx)
 
     def __getattr__(self, name):
         attr = getattr(self._real, name)
@@ -122,8 +130,13 @@ class _Layout:
             return attr
 
         def call(*args, **kwargs):
+            ctx = self._menu_ctx
+            row_idx = None
+            if self._in_menu and ctx is not None and name in (OPERATOR_METHODS | MENU_METHODS | PROP_METHODS | {"label"}):
+                row_idx = ctx["rows"]
+                ctx["rows"] += 1
             if not _is_target(name, args, kwargs):
-                return _wrap(attr(*args, **kwargs), self._in_menu)
+                return _wrap(attr(*args, **kwargs), self._in_menu, ctx)
             real = self._real
             if self._in_menu and name in OPERATOR_METHODS:  # applied per item, no sub-layout needed
                 before = real.active_default
@@ -131,25 +144,27 @@ class _Layout:
                 result = attr(*args, **kwargs)
                 real.active_default = before
                 _state["hits"] += _state["phase"] == "on"
-                return _wrap(result, True)
+                if ctx is not None and row_idx is not None:
+                    ctx["hit_row"] = row_idx
+                return _wrap(result, True, ctx)
             if not _use_sub():
-                return _wrap(attr(*args, **kwargs), self._in_menu)
+                return _wrap(attr(*args, **kwargs), self._in_menu, ctx)
             sub = real.column(align=True) if real.direction == "VERTICAL" else real.row(align=True)
             if _state["phase"] == "on":
                 sub.active = False
                 _state["hits"] += 1
-            return _wrap(getattr(sub, name)(*args, **kwargs), self._in_menu)
+            return _wrap(getattr(sub, name)(*args, **kwargs), self._in_menu, ctx)
         return call
 
     def __setattr__(self, name, value):
         setattr(self._real, name, value)
 
 
-def _wrap(result, in_menu):
+def _wrap(result, in_menu, menu_ctx=None):
     if isinstance(result, bpy.types.UILayout):
-        return _Layout(result, in_menu)
+        return _Layout(result, in_menu, menu_ctx)
     if isinstance(result, tuple):  # layout.panel() -> (header, body)
-        return tuple(_wrap(r, in_menu) for r in result)
+        return tuple(_wrap(r, in_menu, menu_ctx) for r in result)
     return result
 
 
@@ -179,7 +194,16 @@ def _make_draw(cls, original, in_menu):
         if target and target.get("panel") == cls.__name__ and _state["phase"] == "on":
             self.layout.active = False
             _state["hits"] += 1
-        return original(_Owner(self, _Layout(self.layout, in_menu)), context)
+        menu_ctx = {"rows": 0, "hit_row": None, "menu": cls.__name__} if in_menu else None
+        out = original(_Owner(self, _Layout(self.layout, in_menu, menu_ctx)), context)
+        if menu_ctx and menu_ctx["rows"] > 0:
+            now = time.monotonic()
+            _state["menu_at"] = now
+            _state["menu_rows"] = menu_ctx["rows"]
+            _state["menu_name"] = menu_ctx["menu"]
+            if menu_ctx["hit_row"] is not None:
+                _state["menu_hit"] = {"at": now, "row": menu_ctx["hit_row"], "rows": menu_ctx["rows"], "menu": menu_ctx["menu"]}
+        return out
     draw.__wrapped__ = original
     return draw
 
@@ -333,7 +357,8 @@ def _step():
 
 def show(target: dict) -> None:
     """Start pointing at target: one of prop (+ rna), operator, menu, panel. Found after about 0.5 s."""
-    _state.update(target=dict(target), phase="base", pixels={}, found={}, keep_sub=False, hits=0)
+    _state.update(target=dict(target), phase="base", pixels={}, found={}, keep_sub=False, hits=0,
+                  menu_at=0.0, menu_rows=0, menu_name="", menu_hit=None)
     _wrap_classes()
     _add_handlers()
     _redraw_all()
@@ -342,10 +367,22 @@ def show(target: dict) -> None:
 
 
 def hide() -> None:
-    _state.update(target=None, phase="idle", pixels={}, found={}, keep_sub=False)
+    _state.update(target=None, phase="idle", pixels={}, found={}, keep_sub=False,
+                  menu_at=0.0, menu_rows=0, menu_name="", menu_hit=None)
     _unwrap_classes()
     _remove_handlers()
     _redraw_all()
+
+
+def menu_status(now: float | None = None) -> dict | None:
+    """When a Blender menu drew recently, report {"open", "row", "rows", "menu"}; else None."""
+    now = time.monotonic() if now is None else now
+    hit = _state.get("menu_hit")
+    if hit and now - hit["at"] < MENU_OPEN_SECONDS:
+        return {"open": True, "row": hit["row"], "rows": hit["rows"], "menu": hit["menu"]}
+    if _state.get("menu_at") and now - _state["menu_at"] < MENU_OPEN_SECONDS:
+        return {"open": True, "row": None, "rows": _state.get("menu_rows", 0), "menu": _state.get("menu_name", "")}
+    return None
 
 
 def found() -> dict:

@@ -257,6 +257,8 @@ def run(command: dict) -> str | None:
                                               transcript=str(command["transcript"]))
         elif do == "goal":
             bpy.ops.tutor.curriculum_goal(goal=str(command["goal"]))
+        elif do == "unlock":
+            bpy.ops.tutor.curriculum_unlock()
         elif do == "pick":
             bpy.ops.tutor.curriculum_pick(unit=str(command["unit"]))
         elif do == "unit_done":

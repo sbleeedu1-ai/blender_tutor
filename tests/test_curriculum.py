@@ -239,3 +239,14 @@ def test_picking_a_unit_jumps_there_without_ticking_the_ones_before():
     assert cm.next_unit(cur, prog)["id"] == path[2]
     assert not cm.done_units(cur, prog)
     assert cm.next_unit(cur, {"goal": "basic", "pick": "NOPE"})["id"] == path[0]
+
+
+def test_branches_open_after_basics_and_practice_comes_last():
+    """11-30 user: a new learner sees only the basics; skipping or finishing them opens the branches. Each branch runs
+    basics, then its own advanced units, then its own practice units."""
+    assert not cm.unlocked(CUR, {"goal": "basic"})
+    assert cm.unlocked(CUR, {"goal": "basic", "unlocked": True})
+    units = cm.units_by_id(CUR)
+    for b in CUR["branches"][1:]:
+        tracks = [units[u]["track"] for u in cm.path_for(CUR, b["id"])]
+        assert tracks == sorted(tracks, key=lambda t: {"F": 0, "P": 2}.get(t, 1)), b["id"]

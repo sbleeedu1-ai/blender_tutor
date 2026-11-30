@@ -190,6 +190,7 @@ class Window(QWidget):
         self.timer = QTimer(self, interval=150, timeout=self._show_stage)
         self.overlay = None  # app/overlay.py, when Blender's add-on draws outside: it owns the circle and F10
         self.blender_pid: int | None = None  # the Blender that last sent a work state (F10), even without the overlay
+        self._quitting = False
         self.waiting: str | None = None  # a question from the overlay, asked once the fresh work state is in
         self._note("Blender에서 F10을 누르면 지금 작업 상태를 함께 보고 답해요.")
 
@@ -206,7 +207,10 @@ class Window(QWidget):
         if not (self.overlay and self.overlay.active):  # one circle: the overlay's, over Blender
             self.icon.show()
 
-    def closeEvent(self, event):  # the window's X also goes to the corner icon; quit from the icon's menu
+    def closeEvent(self, event):  # the window's X also goes to the corner icon; accept when quitting with Blender
+        if self._quitting:
+            event.accept()
+            return
         event.ignore()
         self.hide_to_icon()
 

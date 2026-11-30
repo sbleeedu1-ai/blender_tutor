@@ -564,3 +564,185 @@ def test_assign_steps_include_edit_mode_orange_selection_note():
         assign_ops = [op for op in color_step["ops"] if op.get("menu") == "Properties > Material > Assign"]
         assert assign_ops and all(expected in op["say"] for op in assign_ops)
 
+
+def test_revisiting_multi_op_step_and_apply_scale_shows_already_met():
+    """Mac fix 3: revisiting earlier ops after later ops modified other axes (blade-stretch S Z -> S X -> S Y) or
+    steps combining '방금 조작' + scene state (apply-scale) must show '이미 됐어요 ✓' without auto-advancing,
+    and still clear on Cmd+Z and show '됐어요 ✓' on redo."""
+    # 1) Multi-op step (blade-stretch): S Z -> S X -> S Y, then [<] back to S X and S Z
+    p = course.Progress(stretch_course())
+    p.on_state(snap(active={"scale": [1, 1, 1], "dimensions": [2, 2, 2]}))
+    p.next()  # op 0 (manual select) -> op 1 (S Z)
+    p.on_state(snap(active={"scale": [1, 1, 4], "dimensions": [2, 2, 8]}))  # op 1 done -> op 2 (S X)
+    p.on_state(snap(active={"scale": [0.3, 1, 4], "dimensions": [0.6, 2, 8]}))  # op 2 done -> op 3 (S Y)
+    p.on_state(snap(active={"scale": [0.3, 0.1, 4], "dimensions": [0.6, 0.2, 8]}))  # op 3 done -> op 4
+    assert p.op == 4
+
+    final_snap = snap(active={"scale": [0.3, 0.1, 4], "dimensions": [0.6, 0.2, 8]})
+    # [<] to op 3 (S Y): already met
+    p.back()
+    assert p.op == 3 and p.revisiting
+    assert p.on_state(final_snap) is True
+    assert p.op == 3 and p.already_met and p.revisit_state == "already"
+    # [<] to op 2 (S X): Y was modified later, still already met!
+    p.back()
+    assert p.op == 2 and p.revisiting
+    assert p.on_state(final_snap) is True
+    assert p.op == 2 and p.already_met and p.revisit_state == "already"
+    # [<] to op 1 (S Z): X and Y were modified later, still already met!
+    p.back()
+    assert p.op == 1 and p.revisiting
+    assert p.on_state(final_snap) is True
+    assert p.op == 1 and p.already_met and p.revisit_state == "already"
+    # Cmd+Z reverts Z back to 1.0 -> badge clears
+    assert p.on_state(snap(active={"scale": [0.3, 0.1, 1], "dimensions": [0.6, 0.2, 2]})) is True
+    assert not p.already_met and p.revisit_state == ""
+    # Redo S Z -> shows '됐어요 ✓' ('done'), no auto-advance
+    assert p.on_state(snap(active={"scale": [0.3, 0.1, 3.5], "dimensions": [0.6, 0.2, 7]})) is True
+    assert p.op == 1 and p.already_met and p.revisit_state == "done" and not p.asking
+
+    # 2) '방금 조작' + scene state (apply-scale): going back shows '이미 됐어요 ✓' while scale == [1,1,1]
+    apply_steps = [
+        {"label": "apply-scale", "name": "apply-scale", "goal": "", "section": "s",
+         "ops": [{"what": "apply", "say": "apply",
+                  "detect": [["방금 조작", "object.transform_apply"], ["배율", [1, 1, 1]]]}],
+         "done": [["배율", [1, 1, 1]]]},
+        {"label": "next-step", "name": "next", "goal": "", "section": "s",
+         "ops": [{"what": "x", "say": "x", "detect": []}], "done": []},
+    ]
+    p2 = course.Progress({"id": "t", "name": "t", "steps": apply_steps})
+    p2.on_state(snap(op_seq=1, active={"scale": [0.3, 0.1, 4]}))
+    p2.on_state(snap(op_seq=2, last_op="object.transform_apply", active={"scale": [1, 1, 1]}))
+    assert p2.asking
+    p2.answer(True)
+    assert p2.index == 1
+    p2.back()
+    assert p2.index == 0 and p2.revisiting
+    assert p2.on_state(snap(op_seq=2, last_op="object.transform_apply", active={"scale": [1, 1, 1]})) is True
+    assert p2.already_met and p2.revisit_state == "already"
+
+
+def test_header_region_popup_menu_detection_and_navigation_no_point():
+    """Mac fixes 1, 2, 5:
+    - Header dropdown menus in Blender 5.2 draw with region.type == 'HEADER' and must still be treated as popups
+      (marking Transform with ▶/icon, lighting ONLY Scale not Scale Texture Space, and detecting wrong menus like Add).
+    - Mouse navigation steps (View > Navigation > Orbit/Zoom/Pan) must NOT point at the View menu."""
+    import importlib
+    import types
+
+    fake_bpy = types.ModuleType("bpy")
+    fake_app = types.ModuleType("bpy.app")
+    fake_handlers = types.ModuleType("bpy.app.handlers")
+    fake_handlers.persistent = lambda f: f
+    fake_trans = types.ModuleType("bpy.app.translations")
+    fake_trans.pgettext_iface = lambda s, *_a: s
+    fake_app.handlers = fake_handlers
+    fake_app.translations = fake_trans
+    fake_bpy.app = fake_app
+    fake_bpy.types = types.SimpleNamespace(
+        Operator=object, Menu=object, Panel=object, Header=object, UILayout=object,
+        SpaceView3D=object, SpaceProperties=object, SpaceOutliner=object, SpaceNodeEditor=object, SpaceImageEditor=object,
+        VIEW3D_MT_transform_object=type("VIEW3D_MT_transform_object", (), {"bl_label": "Transform"}),
+    )
+    fake_bpy.props = types.SimpleNamespace(EnumProperty=lambda **k: None, StringProperty=lambda **k: None, IntProperty=lambda **k: None)
+    stub_names = ("bpy", "bpy.app", "bpy.app.handlers", "bpy.app.translations",
+                  "blf", "bmesh", "gpu", "gpu_extras", "gpu_extras.batch", "mathutils")
+    saved_mods = {k: sys.modules.get(k) for k in stub_names}
+    try:
+        sys.modules["bpy"] = fake_bpy
+        sys.modules["bpy.app"] = fake_app
+        sys.modules["bpy.app.handlers"] = fake_handlers
+        sys.modules["bpy.app.translations"] = fake_trans
+        for mod_name in ("blf", "bmesh", "gpu", "gpu_extras", "gpu_extras.batch", "mathutils"):
+            m = types.ModuleType(mod_name)
+            m.batch_for_shader = lambda *a, **k: None
+            m.Vector = lambda *a, **k: a
+            sys.modules[mod_name] = m
+        pkg = types.ModuleType("blender_tutor")
+        pkg.__path__ = [str(ROOT / "addon/blender_tutor")]
+        sys.modules["blender_tutor"] = pkg
+        practice_mod = importlib.import_module("blender_tutor.practice")
+        sp_mod = importlib.import_module("blender_tutor.spotlight")
+
+        # Mac fix 2: mouse navigation steps never point at View menu
+        for nav in ("Orbit", "Zoom In", "Zoom Out", "Pan"):
+            assert practice_mod.point_for({"menu": f"View > Navigation > {nav}", "keys": "가운데 버튼 누른 채 끌기", "detect": []}) is None
+        # Real View menu steps still point at View menu
+        assert practice_mod.point_for({"menu": "View > Frame Selected", "keys": "숫자패드 .", "detect": []}) is not None
+
+        # Mac fix 1 & 5: HEADER region popup menus are recognized; only *_editor_menus are excluded
+        calls = []
+
+        class _RecLayout:
+            active_default = False
+            direction = "VERTICAL"
+
+            def menu(self, cls_name, text="", icon="NONE", **kw):
+                calls.append(("menu", cls_name, text, icon, self.active_default))
+                return None
+
+            def operator(self, op_id, text="", **kw):
+                calls.append(("op", op_id, text, self.active_default))
+                return None
+
+        sp_mod._state.update(
+            target={"menu": "VIEW3D_MT_object", "menu_path": ["Object", "Transform", "Scale"], "operator": "transform.resize"},
+            phase="shown", hits=0, menu_chain={}, menu_siblings={}, menu_hit=None, menu_at=0.0,
+        )
+        hdr_ctx = types.SimpleNamespace(region=types.SimpleNamespace(type="HEADER"))
+
+        # Static header bar (*_editor_menus) must NOT trigger menu_status
+        cls_hdr = type("VIEW3D_MT_editor_menus", (), {"bl_label": ""})
+        sp_mod._make_draw(cls_hdr, lambda self, c: self.layout.menu("VIEW3D_MT_object"), True)(
+            types.SimpleNamespace(layout=_RecLayout()), hdr_ctx)
+        assert sp_mod.menu_status() is None
+
+        # Opening VIEW3D_MT_object in HEADER region marks Transform with ▶ + FORWARD and sets menu_open/depth=0/row=0
+        calls.clear()
+        cls_obj = type("VIEW3D_MT_object", (), {"bl_label": "Object"})
+        def _draw_obj(self, _c):
+            self.layout.menu("VIEW3D_MT_transform_object")
+            self.layout.menu("VIEW3D_MT_object_parent")
+        sp_mod._make_draw(cls_obj, _draw_obj, True)(types.SimpleNamespace(layout=_RecLayout()), hdr_ctx)
+        ms = sp_mod.menu_status()
+        assert ms is not None and ms["open"] is True and ms["wrong"] is False
+        assert ms["depth"] == 0 and ms["row"] == 0 and ms["next_label"] == "Transform"
+        assert calls[0] == ("menu", "VIEW3D_MT_transform_object", "▶ Transform", "FORWARD", True)
+
+        # Opening VIEW3D_MT_transform_object in HEADER region highlights ONLY Scale, NOT Scale Texture Space
+        calls.clear()
+        cls_tr = type("VIEW3D_MT_transform_object", (), {"bl_label": "Transform"})
+        def _draw_tr(self, _c):
+            self.layout.operator("transform.translate", text="Move")
+            self.layout.operator("transform.resize", text="Scale")
+            self.layout.operator("transform.resize", text="Scale Texture Space")
+        sp_mod._make_draw(cls_tr, _draw_tr, True)(types.SimpleNamespace(layout=_RecLayout()), hdr_ctx)
+        ms2 = sp_mod.menu_status()
+        assert ms2 is not None and ms2["depth"] == 1 and ms2["row"] == 1 and ms2["next_label"] == "Scale"
+        assert calls == [
+            ("op", "transform.translate", "Move", False),
+            ("op", "transform.resize", "Scale", True),
+            ("op", "transform.resize", "Scale Texture Space", False),
+        ]
+
+        # Opening unrelated VIEW3D_MT_add in HEADER region flags wrong=True with expected="Object"
+        cls_add = type("VIEW3D_MT_add", (), {"bl_label": "Add"})
+        sp_mod._make_draw(cls_add, lambda self, c: self.layout.menu("VIEW3D_MT_mesh_add"), True)(
+            types.SimpleNamespace(layout=_RecLayout()), hdr_ctx)
+        ms_wrong = sp_mod.menu_status()
+        assert ms_wrong is not None and ms_wrong["open"] is True and ms_wrong["wrong"] is True
+        assert ms_wrong["expected"] == "Object"
+
+        # Viewport event after settle time clears menu immediately
+        assert sp_mod.note_viewport_event(sp_mod._state["menu_at"] + sp_mod.MENU_SETTLE_SECONDS + 0.05) is True
+        assert sp_mod.menu_status() is None
+    finally:
+        for k in list(sys.modules):
+            if k == "blender_tutor" or k.startswith("blender_tutor."):
+                sys.modules.pop(k, None)
+        for k, v in saved_mods.items():
+            if v is None:
+                sys.modules.pop(k, None)
+            else:
+                sys.modules[k] = v
+

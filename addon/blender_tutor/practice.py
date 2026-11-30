@@ -350,7 +350,10 @@ def _on_save(*_):
 
 def tick():
     context = bpy.context
+    prev_seq = _ops["seq"]
     note_ops(context.window_manager.operators)
+    if _ops["seq"] != prev_seq:
+        spotlight.clear_menu()
     if _progress is not None and context.scene is not None:
         _ensure_clicks(context)
         if _progress.on_state(snapshot(context)):
@@ -623,6 +626,8 @@ def point_for(op: dict | None, select_mode: str | None = None) -> tuple[str | No
     if not op:
         return None
     menu = op.get("menu") or ""
+    if menu.startswith("View > Navigation > "):  # 마우스 끌기·휠 조작은 View 메뉴를 가리키지 않는다
+        return None
     if not menu or menu == "없음":
         menu = numpad_menu_for(op.get("keys")) or ""
     found = next((v for k, v in POINT.items() if menu.startswith(k)), None)
@@ -1852,8 +1857,13 @@ class TUTOR_OT_practice_clicks(bpy.types.Operator):
         return {"RUNNING_MODAL"}
 
     def modal(self, context, event):
-        if _progress is None or OUTSIDE["on"]:
+        if _progress is None:
             return {"FINISHED"}
+        if event.type in ("MOUSEMOVE", "LEFTMOUSE", "RIGHTMOUSE", "ESC", "RET", "NUMPAD_ENTER"):
+            if spotlight.note_viewport_event():
+                redraw(context)
+        if OUTSIDE["on"]:
+            return {"PASS_THROUGH"}
         if event.type == "MOUSEMOVE":  # 올린 단추가 바뀌면(접기 설명 띄우기) 다시 그린다
             hover = button_at(event.mouse_x, event.mouse_y)
             if hover != _ui["hover"]:
@@ -1866,6 +1876,8 @@ class TUTOR_OT_practice_clicks(bpy.types.Operator):
                 if _progress is not None and action in ("next", "back", "yes", "no"):
                     _progress.on_state(snapshot(context))  # 누른 순간의 상태를 기준으로
                 press(action)
+                if _progress is not None and _progress.revisiting:
+                    _progress.on_state(snapshot(context))
                 save(context)
                 redraw(context)
                 return {"RUNNING_MODAL"}
@@ -1877,9 +1889,9 @@ def _clicks_running(wm) -> bool:
 
 
 def _ensure_clicks(context) -> None:
-    """따라 하기 중인데 누르기 받는 조작이 없으면(시작·파일 열기 뒤) 첫 창에서 켠다."""
+    """따라 하기 중인데 누르기·메뉴 닫힘 감시 조작이 없으면(시작·파일 열기 뒤) 첫 창에서 켠다."""
     wm = context.window_manager
-    if _progress is None or OUTSIDE["on"] or not wm.windows or _clicks_running(wm):
+    if _progress is None or not wm.windows or _clicks_running(wm):
         return
     with context.temp_override(window=wm.windows[0]):
         bpy.ops.tutor.practice_clicks("INVOKE_DEFAULT")
@@ -2075,6 +2087,8 @@ class TUTOR_OT_practice_move(bpy.types.Operator):
         _progress.on_state(snapshot(context))  # 누른 순간의 상태를 기준으로
         {"next": _progress.next, "back": _progress.back, "yes": lambda: _progress.answer(True),
          "no": lambda: _progress.answer(False), "goto": lambda: _progress.go_to(self.index)}[self.action]()
+        if _progress.revisiting:
+            _progress.on_state(snapshot(context))
         save(context)
         redraw(context)
         return {"FINISHED"}

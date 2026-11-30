@@ -68,13 +68,14 @@ def post_state(config: dict, state: dict, timeout: float = 2.0) -> None:
 
 
 def launch_app(config: dict) -> None:
-    """Start the helper app detached from Blender, so closing Blender does not close it."""
+    """Start the helper app detached from Blender (it watches BLENDER_TUTOR_PARENT_PID and exits once Blender closes)."""
     if sys.platform == "win32":
         detach = {"creationflags": subprocess.CREATE_NEW_PROCESS_GROUP | subprocess.CREATE_NO_WINDOW}
     else:
         detach = {"start_new_session": True}
+    env = {**os.environ, "PYTHONUTF8": "1", "BLENDER_TUTOR_PARENT_PID": str(os.getpid())}
     with open(APP_LOG, "a", encoding="utf-8") as log:
-        subprocess.Popen(config["command"], cwd=config["cwd"], env={**os.environ, "PYTHONUTF8": "1"},
+        subprocess.Popen(config["command"], cwd=config["cwd"], env=env,
                          stdin=subprocess.DEVNULL, stdout=log, stderr=log, **detach)
 
 

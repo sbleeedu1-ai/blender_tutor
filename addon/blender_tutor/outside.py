@@ -304,6 +304,8 @@ def run(command: dict) -> str | None:
         if action == "do_for_me":
             return practice.do_for_me(context)
         practice.press(action)
+        if p is not None and p.revisiting:
+            p.on_state(practice.snapshot(context))  # 뒤로·앞으로 오갈 때 '이미 됐어요 ✓'를 즉시 계산
         practice.save(context)
         curriculum.sync_pick_to_practice()
         practice.redraw(context)

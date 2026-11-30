@@ -96,3 +96,40 @@ def test_linkify_bare_urls_only():
     assert linkify(f"근거: {url}.") == f"근거: <{url}>."
     for done in (f"<{url}>", f"[Mirror]({url})", f"`{url}`"):
         assert linkify(done) == done
+
+
+def test_answer_system_prompt_identifies_this_addon():
+    """Mac fix 6: answer system prompt explains that '이 애드온/도우미' refers to the assistant itself."""
+    prompt = (Path(__file__).resolve().parent.parent / "engine/prompts/answer_system.md").read_text(encoding="utf-8")
+    assert "이 애드온" in prompt and "이 도우미" in prompt and "블렌더 첫걸음 도우미" in prompt
+
+
+def test_recommend_course_zero_api_from_curriculum():
+    """Mac fix 7: learning-direction questions recommend one curriculum course (first basic course if basics unfinished;
+    matching branch after basics) without any API call, and skip normal troubleshooting questions."""
+    from app.chat import append_recommendation, recommend_course
+
+    # Basics unfinished -> always recommend first basic course (F00 sword)
+    unfinished = {"base": [0, 12], "locked": True, "goal": "basic"}
+    for q in ("뭐부터 하면 좋을까요", "연습 과정 있을까요", "애니메이션 배우고 싶어요"):
+        rec = recommend_course(q, unfinished)
+        assert rec is not None, q
+        assert rec["action"] == "start" and rec["course"] == "sword" and rec["unit"] == "F00"
+        assert "검 만들기" in rec["line"]
+    # Mentioning animation still notes the animation branch before basics
+    rec_anim = recommend_course("애니메이션 배우고 싶어요", unfinished)
+    assert "애니메이션" in rec_anim["line"]
+
+    # Basics finished + animation question -> recommend D4 first unit (D4a)
+    finished = {"base": [12, 12], "locked": False, "goal": "basic"}
+    rec_done = recommend_course("애니메이션 배우고 싶어요", finished)
+    assert rec_done is not None and rec_done["action"] == "branch"
+    assert rec_done["goal"] == "D4" and rec_done["unit"] == "D4a"
+
+    # Regular troubleshooting question -> no course recommendation
+    assert recommend_course("미러 모디파이어 가운데가 벌어져요", unfinished) is None
+    assert recommend_course("애니메이션 키프레임이 안 찍혀요", unfinished) is None
+
+    # append_recommendation places the line before trailing '근거:'
+    merged = append_recommendation("먼저 기본 조작부터 익혀 보세요.\n\n근거: 없음", rec_anim)
+    assert merged.index(rec_anim["line"]) < merged.index("근거: 없음")

@@ -265,12 +265,89 @@ def _safe_int(value, default: int = 0) -> int:
         return default
 
 
-def _met_revisit(conditions: list, snap: dict, orig_base: dict | None, now_base: dict) -> bool:
-    """뒤로 간 단계에서 실제 장면 조건이 충족되었는지 검사한다.
-    상태/변화량 조건은 원래 단계 시작 기준(orig_base)과 견주고, 일회성 '방금 조작'은 뒤로 온 뒤 새로 했는지(now_base) 본다."""
-    for kind, value in conditions:
-        base = now_base if kind == "방금 조작" else (orig_base or now_base)
-        if not CONDITIONS[kind](value, snap, base):
+ABSOLUTE_CONDITIONS = frozenset({
+    "모드", "모디파이어", "재질 슬롯 수", "배율", "크기 비율",
+    "고른 면 수", "고르기 방식", "새 물체 꼴", "고른 물체 수",
+    "닿음", "빈 칸 없음", "면 재질 종류", "카메라 보기", "고른 것 종류",
+})
+GUARD_CONDITIONS = frozenset({"배율 그대로", "회전 그대로"})
+
+
+def _view_revisit_ok(value: str, now: dict, base: dict) -> bool:
+    """Revisit check for '화면': allow later pan/orbit without invalidating earlier zoom/orbit."""
+    v, w = now.get("view"), base.get("view")
+    if v is None or w is None:
+        return False
+    dist_same = _close(v["distance"], w["distance"], 1e-4)
+    center_same = all(_close(x, y, 1e-4) for x, y in zip(v["center"], w["center"], strict=True))
+    rot_same = all(_close(x, y, 1e-4) for x, y in zip(v["rotation"], w["rotation"], strict=True))
+    if value == "돌림":
+        return not rot_same
+    if value == "확대":
+        return not dist_same and v["distance"] < w["distance"]
+    if value == "축소":
+        return not dist_same and v["distance"] > w["distance"]
+    if value == "옮김":
+        return not center_same
+    if value == "전체":
+        return not center_same or not dist_same
+    return False
+
+
+def _met_revisit(
+    conditions: list,
+    snap: dict,
+    orig_base: dict | None,
+    now_base: dict,
+    *,
+    require_redo: bool = False,
+    step_done: list | None = None,
+    orig_step_base: dict | None = None,
+    was_completed: bool = False,
+    step_finished: bool = False,
+) -> bool:
+    """뒤로 간 단계·조작에서 실제 장면 조건이 충족되었는지 검사한다.
+    - 같은 단계의 뒤 조작이 다른 축을 바꿀 수 있으므로('S Z' 뒤 'S X'·'S Y'), 축 잠금 보조 조건('배율 그대로'·'회전 그대로')은
+      주 조건이 함께 있을 때 되돌아보기 검사에서 뺀다.
+    - '방금 조작'은 처음 되돌아왔을 때(require_redo=False) 함께 있는 장면 상태 조건으로 판정하고,
+      조건이 깨졌다가 다시 할 때(require_redo=True)는 새 조작(now_base)을 요구한다.
+    - 파일을 다시 열어 orig_base가 없을 때는 절대 장면 조건(배율·모드·크기 비율·모디파이어 등)으로 확인한다."""
+    if not conditions:
+        return False
+    primary = [c for c in conditions if c[0] not in GUARD_CONDITIONS] or list(conditions)
+    if require_redo:
+        for kind, value in primary:
+            base = now_base if kind == "방금 조작" else (orig_base or now_base)
+            if not CONDITIONS[kind](value, snap, base):
+                return False
+        return True
+
+    state_conds = [c for c in primary if c[0] != "방금 조작"]
+    if not state_conds:
+        # Pure transient '방금 조작' op: verify step's scene-state done conditions if any, else rely on session completion
+        done_state = [c for c in (step_done or []) if c[0] != "방금 조작"]
+        if done_state:
+            return _met_revisit(done_state, snap, orig_step_base, now_base, require_redo=False,
+                                step_finished=step_finished)
+        return was_completed
+
+    has_relative = any(k not in ABSOLUTE_CONDITIONS for k, _ in state_conds)
+    if orig_base is None and has_relative:
+        # Restored from .blend without saved baselines: fall back to absolute conditions in this op or step_done
+        abs_conds = [c for c in state_conds if c[0] in ABSOLUTE_CONDITIONS]
+        if abs_conds:
+            return all(CONDITIONS[k](v, snap, now_base) for k, v in abs_conds)
+        done_abs = [c for c in (step_done or []) if c[0] in ABSOLUTE_CONDITIONS]
+        if step_finished and done_abs:
+            return all(CONDITIONS[k](v, snap, now_base) for k, v in done_abs)
+        return False
+
+    for kind, value in state_conds:
+        base = orig_base or now_base
+        if kind == "화면":
+            if not _view_revisit_ok(value, snap, base):
+                return False
+        elif not CONDITIONS[kind](value, snap, base):
             return False
     return True
 
@@ -317,6 +394,7 @@ class Progress:
         self.op_base: dict | None = None
         self._step_bases: dict[int, dict] = {}
         self._saved_bases: dict[tuple[int, int], dict] = {}
+        self._completed_ops: set[tuple[int, int]] = set()
         self.latest: dict | None = None
         self._declined_at: dict | None = None
         self._recheck = False  # [다음]·단계 고르기로 옮긴 뒤 첫 상태: 이미 해 둔 것도 친다
@@ -394,11 +472,22 @@ class Progress:
             return False
         op = self.operation
         if self.revisiting:
-            # [◀]로 뒤로 간 단계·조작은 자동 넘김 금지: 실제 장면 조건을 재검사해 충족 시에만 표시하고 [▶]를 기다린다
+            # [◀]·[▶]로 지나간 단계·조작을 오갈 때는 자동 넘김 금지: 실제 장면 조건을 재검사해 맞으면 표시하고 [▶]를 기다린다
+            step_done = self.step.get("done") or []
+            step_finished = self.step["label"] in self.finished
             if op is not None and op.get("detect"):
-                now_met = _met_revisit(op["detect"], snap, self._saved_bases.get((self.index, self.op)), self.op_base)
-            elif self.step.get("done"):
-                now_met = _met_revisit(self.step["done"], snap, self._step_bases.get(self.index), self.step_base)
+                now_met = _met_revisit(
+                    op["detect"], snap, self._saved_bases.get((self.index, self.op)), self.op_base,
+                    require_redo=self._revisit_unmet, step_done=step_done,
+                    orig_step_base=self._step_bases.get(self.index),
+                    was_completed=(self.index, self.op) in self._completed_ops,
+                    step_finished=step_finished,
+                )
+            elif step_done:
+                now_met = _met_revisit(
+                    step_done, snap, self._step_bases.get(self.index), self.step_base,
+                    require_redo=self._revisit_unmet, step_finished=step_finished,
+                )
             else:
                 now_met = False
             if not now_met:
@@ -421,6 +510,7 @@ class Progress:
             if op.get("detect"):
                 if not met(op["detect"], snap, self.op_base):
                     return False
+                self._completed_ops.add((self.index, self.op))
                 self.op += 1
                 self._furthest = max(self._furthest, (self.index, self.op))
                 self.op_base = snap

@@ -1160,7 +1160,12 @@ def test_learning_direction_answer_attaches_start_course_button(overlay):
     assert len(overlay.log.start_buttons) == 1
     btn = overlay.log.start_buttons[0]
     assert btn.text() == S.START_RECOMMENDED
-    assert "추천 과정" in overlay.log.visible_text()
+    assert "추천 과정" in overlay.log.visible_text() and "F00" not in overlay.log.visible_text()
+    # Button must render opaque BRAND orange fill (never translucent from container stylesheet) with white text/icon
+    img = btn.grab().toImage()
+    px = img.pixelColor(img.width() - 4, img.height() // 2)
+    assert px.alpha() == 255 and px.red() >= 240 and 150 <= px.green() <= 180 and px.blue() <= 80, px
+    assert btn.fg_color == S.CAP_TEXT
     btn.click()
     assert any(cmd.get("do") == "start" and cmd.get("course") == "sword" for cmd in overlay.mailbox.sent)
 

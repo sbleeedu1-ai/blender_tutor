@@ -241,11 +241,12 @@ class Glyph(QWidget):
 class IconButton(QPushButton):
     """A button that shows a drawn icon (and optional short text); the tooltip holds the word."""
 
-    def __init__(self, kind: str, tip: str, text: str = "", primary: bool = False):
+    def __init__(self, kind: str, tip: str, text: str = "", primary: bool = False, fg: tuple | None = None):
         super().__init__(text)
         self.kind = kind
         self.dot = False  # small orange indicator dot (e.g. unread answer while conversation is hidden)
         self.active_tint = False
+        self.fg_color = fg
         self.setToolTip(tip)
         self.setObjectName("primary" if primary else ("icon" if not text else ""))
         self.setFocusPolicy(Qt.NoFocus)
@@ -267,7 +268,7 @@ class IconButton(QPushButton):
         size = h * 0.5
         r = QRectF((self.width() - size) / 2 if not self.text() else 9, (h - size) / 2, size, size)
         primary = self.objectName() == "primary"
-        color = S.INK if primary else (S.BRAND if self.active_tint else S.PATH_NOW)
+        color = self.fg_color if self.fg_color is not None else (S.INK if primary else (S.BRAND if self.active_tint else S.PATH_NOW))
         draw_icon(p, self.kind, r, qcolor(color), fill=primary)
         if self.dot:
             p.setRenderHint(QPainter.Antialiasing)
@@ -1754,7 +1755,8 @@ class Log(QWidget):
         self.scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
         self.scroll.setStyleSheet("QScrollArea, QScrollArea > QWidget > QWidget { background: transparent; }")
         self.container = QWidget()
-        self.container.setStyleSheet("background: transparent;")
+        self.container.setObjectName("log_inner")
+        self.container.setStyleSheet("#log_inner { background: transparent; }")
         self.rows = QVBoxLayout(self.container)
         self.rows.setContentsMargins(2, 2, 2, 2)
         self.rows.setSpacing(4)
@@ -1870,7 +1872,14 @@ class Log(QWidget):
             total_h += bh + (4 if row_count > 0 else 0)
             row_count += 1
             if rec and not mine:
-                btn = IconButton("play", rec.get("name") or S.START_RECOMMENDED, S.START_RECOMMENDED, primary=True)
+                btn = IconButton("play", rec.get("name") or S.START_RECOMMENDED, S.START_RECOMMENDED,
+                                 primary=True, fg=S.CAP_TEXT)
+                btn.setStyleSheet(
+                    f"QPushButton {{ background: {css(S.BRAND)}; color: {css(S.CAP_TEXT)}; "
+                    f"border: 1px solid {css(S.BRAND)}; border-radius: {S.RADIUS}px; "
+                    f"min-height: {S.BUTTON_H - 2}px; padding: 0 10px 0 {S.BUTTON_H - 4}px; "
+                    f"font-size: {S.TEXT_SMALL + 1}px; font-weight: 700; }}"
+                )
                 if self.on_start_course is not None:
                     btn.clicked.connect(lambda _=False, r=rec: self.on_start_course(r))
                 brow = QHBoxLayout()

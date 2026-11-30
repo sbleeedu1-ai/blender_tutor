@@ -115,16 +115,17 @@ def test_recommend_course_zero_api_from_curriculum():
         rec = recommend_course(q, unfinished)
         assert rec is not None, q
         assert rec["action"] == "start" and rec["course"] == "sword" and rec["unit"] == "F00"
-        assert "검 만들기" in rec["line"]
+        assert "검 만들기" in rec["line"] and "F00" not in rec["line"]
     # Mentioning animation still notes the animation branch before basics
     rec_anim = recommend_course("애니메이션 배우고 싶어요", unfinished)
-    assert "애니메이션" in rec_anim["line"]
+    assert "애니메이션" in rec_anim["line"] and "F00" not in rec_anim["line"]
 
-    # Basics finished + animation question -> recommend D4 first unit (D4a)
+    # Basics finished + animation question -> recommend D4 first unit (D4a), hiding internal unit ID from user-facing text
     finished = {"base": [12, 12], "locked": False, "goal": "basic"}
     rec_done = recommend_course("애니메이션 배우고 싶어요", finished)
     assert rec_done is not None and rec_done["action"] == "branch"
     assert rec_done["goal"] == "D4" and rec_done["unit"] == "D4a"
+    assert "D4a" not in rec_done["line"] and "D4a" not in rec_done["name"]
     # More specific multi-word keywords must win over shorter substrings ("조각 출력" -> D9, "애니 배경" -> D11)
     assert recommend_course("조각 출력 배우고 싶어요", finished)["goal"] == "D9"
     assert recommend_course("애니 배경 배우고 싶어요", finished)["goal"] == "D11"

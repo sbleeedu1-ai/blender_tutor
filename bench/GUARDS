@@ -29,9 +29,10 @@
 # 2026-11-30 · 하루 상한이 다른 PC(Mac) 지출 사본도 셈, Mac은 그날 클라우드 사본 없으면 막음(11-30 상한 $0.50에 클라우드 $0.26만 보고 Mac $0.23을 놓침) · changed: bench/budget.py, engine/spend.py, scripts/hourly_check.py, tests/test_budget.py, tests/test_hourly_check.py, tests/test_spend.py
 # 2026-11-30 · 2026-11-30 공개 저장소로 옮김: 새50이 저장소 밖에 있어 CI에서는 그 묶음 해시를 견주지 않음(comparable), 저장소에 새50 파일이 다시 들어오면 실패하는 시험, 공개 저장소 첫 커밋(부모 없음)은 PR 없이 들어온 것으로 치지 않고(merge_pr verify, GitHub에 부모를 물음) PR 나눔 시험도 건너뜀 · changed: bench/freeze.py, bench/ledger.py, scripts/merge_pr.py, tests/test_bench_frozen.py, tests/test_merge_pr.py, tests/test_pr_split.py
 # 2026-11-30 · 같은 옮김: 측정 기록 추가만 시험도 공개 저장소 첫 커밋(부모 없음, 얕은 복제 아님)에서는 견줄 부모가 없어 건너뜀 · changed: tests/test_ledger.py
+# 2026-11-30 · 11-30 공개 저장소라 Actions 분 무제한(코디네이터 전달): windows·blender를 merge 딱지 뒤가 아니라 모든 PR 푸시에서 다시 돌림 · changed: .github/workflows/ci.yml, tests/test_ci_wiring.py
 7af3436db4f86384493418cc947b31b6909a027e051a3f55bf9137d5b9966bb4  .claude/settings.json
 acd0e91cf25e8c97e21cf5c92e6f501388d5ce1c572e550519049faf6aef233e  .github/pull_request_template.md
-74038c250c22c1eb4631166c9dbdcdd84cbe8aaea66a44a326451634d3de08a2  .github/workflows/ci.yml
+a6a9fb3c6fac620db8b53c6fe957c34a616e81998c960b897db45ff1dcbaa8fa  .github/workflows/ci.yml
 d7b52e7ea4900a687f0bc1e01c41c92f808439c3d0c087c63c474588dff47cc7  .github/workflows/hold.yml
 1b9d72f72bc40ae6642792b5ab9ff1f00913e4533b3061cb02c6a969fc8ecba3  .github/workflows/merge.yml
 0ae7ca15de905c238276a17ff922614e3592e8c58c3ea7f3181febc283ad14cc  bench/budget.py
@@ -45,7 +46,7 @@ bd9f9ad19a6f34956bbe08e32dc2e7e9943c51b1b26c4952ab21716f0909fa6e  scripts/goal_g
 7178dba7fb4d3adbf3368273d17f567eae0e56b920079e82118c1bd07e5cc717  scripts/retro_due.py
 aa63f17739c4ca33f7f98958f78d1486bbcc30d7cd0bf83c90116b49cf2b8d75  tests/test_bench_frozen.py
 8d460b31fb7329ef6f8565a1e22ace34716309531ae03f43e6e8ec11a29ee848  tests/test_budget.py
-63169612bb89fc04101eed1382dc78a0b80e3964451dc1b1a17270e65ed71778  tests/test_ci_wiring.py
+84fffc5bf40e02f418d5135f93e0f1b6c2e7f91fdeacd4f865902d25a62d8d54  tests/test_ci_wiring.py
 00f8f15ae374358806735e9721f723add04b4b87b41a667e5c58f63d01de8b34  tests/test_conflict_guard.py
 2d9bfd8344dca69e1071c7d2e973110fa688a6f55bd1ab1b019f17b66a6a514c  tests/test_goal_gap.py
 bc3f0829d45b42bdae4b7e97570553556c92802ad6da2d94e85782dc8dc3a758  tests/test_guards_frozen.py

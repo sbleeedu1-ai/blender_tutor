@@ -145,7 +145,8 @@ def overlay(qapp, tmp_path, monkeypatch):
     frame = screen.blender_frame
     monkeypatch.setattr(screen, "blender_frame", lambda window, dpr=1.0, platform=None, screens=(): frame(window, dpr, "linux"))
     asked = []
-    ov = module.Overlay(Box(), asked.append, lambda: None, state_path=tmp_path / "overlay.json")
+    ov = module.Overlay(Box(), asked.append, lambda: None, state_path=tmp_path / "overlay.json",
+                        ime_check=lambda: False)
     ov.timer.stop()
     ov.asked = asked
     yield ov
@@ -176,18 +177,18 @@ def test_question_goes_to_the_engine_and_answer_shows_in_the_dialog(overlay):
     overlay.ask("왜 안 돼요?")
     assert overlay.mailbox.sent[-1] == {"do": "state"} and overlay.asked == ["왜 안 돼요?"]
     overlay.show_answer("포인터를 가운데로 옮기세요.\n1. 다시 누르기")
-    # 11-30 user: the conversation sits on a see-through strip right above the question box; the dialog keeps the step
+    # 11-30 user: the conversation sits as bubbles right above the question box; the dialog keeps the step
     log, ask = overlay.log.geometry(), overlay.ask_box.geometry()
     assert overlay.log.isVisible() and not overlay.dialog.answer.isVisible() and log.bottom() < ask.top()
-    assert "포인터를 가운데로" in overlay.log.text.text() and "왜 안 돼요?" in overlay.log.text.text()
+    assert "포인터를 가운데로" in overlay.log.visible_text() and "왜 안 돼요?" in overlay.log.visible_text()
     for i in range(3):
         overlay.ask(f"질문 {i}")
-        overlay.show_answer(f"답 {i}\n둘째 줄")
-    assert "질문 0" not in overlay.log.text.text() and overlay.log.more.isVisibleTo(overlay.log)  # the last 4 lines only
+        overlay.show_answer(f"답 {i}.\n둘째 줄.")
+    assert "질문 0" not in overlay.log.visible_text() and overlay.log.more.isVisibleTo(overlay.log)  # latest turn only
     overlay.press("more")
-    assert "왜 안 돼요?" in overlay.log.text.text() and overlay.card_kind is None  # opens in place, no other window
+    assert "왜 안 돼요?" in overlay.log.visible_text() and overlay.card_kind is None  # opens in place, no other window
     overlay.press("more")
-    assert "질문 0" not in overlay.log.text.text()
+    assert "질문 0" not in overlay.log.visible_text()
 
 
 def test_fold_unfold_and_hide_when_stale(overlay):
@@ -553,10 +554,11 @@ def test_drag_handle_moves_group_persists_survives_place_and_resets_on_double_cl
         overlay.place()
     assert {name: getattr(overlay, name).pos().toTuple() for name in ("dialog", "ask_box", "log", "card")} == after
 
-    # Persisted to overlay.json and restored on next launch
+    # Reloaded overlay respects saved position
     saved = module.load_offset(overlay.state_path)
     assert saved is not None
-    reloaded = module.Overlay(Box(), lambda _q: None, lambda: None, state_path=overlay.state_path)
+    reloaded = module.Overlay(Box(), lambda _q: None, lambda: None, state_path=overlay.state_path,
+                              ime_check=lambda: False)
     reloaded.timer.stop()
     try:
         reloaded.take_view(json.loads(json.dumps(VIEW)))
@@ -681,48 +683,67 @@ def test_keycap_renders_raised_orange_bottom_edge_and_preserves_text(overlay):
 
 
 def test_strip_opacity_shadow_summary_refs_hidden_and_bubble_toggle(overlay):
-    """Strip: 50-70% background opacity, text shadow, 1-2 line collapsed summary, '근거:' hidden from body,
-    right-bottom link chip (📖 N) toggles right-side speech bubble with all reference links."""
+    """Bubbles: no outer plate, right grey user bubble / left black answer bubble (50-70% opacity), text shadow,
+    complete-sentence summary (no '...'), '근거:' hidden from body, right-bottom chip toggles readable-title RefBubble."""
     from PySide6.QtWidgets import QGraphicsDropShadowEffect
 
     from app.hud import S
-    from app.overlay import split_answer_refs
+    from app.overlay import ref_title_and_path, split_answer_refs, summarize_answer
 
-    assert 0.5 <= S.LOG_BG[3] <= 0.7
-    effect = overlay.log.text.graphicsEffect()
-    assert isinstance(effect, QGraphicsDropShadowEffect) and effect.blurRadius() > 0
+    assert 0.5 <= S.LOG_BG[3] <= 0.7 and 0.5 <= S.LOG_Q_BG[3] <= 0.7
 
-    body, urls = split_answer_refs("첫째 줄\n둘째 줄\n셋째 줄\n근거: 없음")
-    assert body == ["첫째 줄", "둘째 줄", "셋째 줄"] and urls == []
+    body, urls = split_answer_refs("첫째 줄.\n둘째 줄.\n셋째 줄.\n근거: 없음")
+    assert body == ["첫째 줄.", "둘째 줄.", "셋째 줄."] and urls == []
+
+    # 8c: complete sentences only, never mid-sentence '...' truncation
+    long_second = "1. " + "가" * 160 + " 해 보세요."
+    summary, more = summarize_answer(["원점을 먼저 맞추세요.", long_second], max_sentences=2, max_chars=120)
+    assert summary == ["원점을 먼저 맞추세요."] and more is True
+    assert "..." not in "".join(summary) and "…" not in "".join(summary)
 
     overlay.take_view(json.loads(json.dumps(VIEW)))
     overlay.ask("왜 안 보이나요?")
-    overlay.show_answer("첫째 줄 요약\n둘째 줄 요약\n셋째 줄 본문\n넷째 줄 본문\n근거: 없음")
-    assert "첫째 줄 요약" in overlay.log.text.text() and "둘째 줄 요약" in overlay.log.text.text()
-    assert "셋째 줄 본문" not in overlay.log.text.text()
-    assert "근거" not in overlay.log.text.text()
+    overlay.show_answer("첫째 줄 요약입니다.\n둘째 줄 요약입니다.\n셋째 줄 본문입니다.\n넷째 줄 본문입니다.\n근거: 없음")
+    assert len(overlay.log.bubbles) == 2  # only latest Q + latest A
+    q_bub, a_bub = overlay.log.bubbles
+    assert q_bub.mine is True and a_bub.mine is False
+    assert q_bub.bg_color() == S.LOG_Q_BG and a_bub.bg_color() == S.LOG_BG
+    for bub in (q_bub, a_bub):
+        effect = bub.label.graphicsEffect()
+        assert isinstance(effect, QGraphicsDropShadowEffect) and effect.blurRadius() > 0
+    assert "첫째 줄 요약입니다." in overlay.log.visible_text() and "둘째 줄 요약입니다." in overlay.log.visible_text()
+    assert "셋째 줄 본문입니다." not in overlay.log.visible_text()
+    assert "근거" not in overlay.log.visible_text()
     assert overlay.log.more.isVisibleTo(overlay.log)
     assert not overlay.log.refs_btn.isVisibleTo(overlay.log)
     assert not overlay.ref_bubble.isVisible()
 
-    # Expanding shows full body, still without '근거:'
+    # Expanding shows full body with older turns dimmed and newest crisp, capped at half screen height
     overlay.press("more")
-    assert "넷째 줄 본문" in overlay.log.text.text() and "근거" not in overlay.log.text.text()
+    assert "넷째 줄 본문입니다." in overlay.log.visible_text() and "근거" not in overlay.log.visible_text()
+    assert overlay.log.height() <= VIEW["window"]["h"] * 0.5
     overlay.press("more")
 
-    # Answer with 2 reference links: hidden from body, shown in right-bottom chip (2) and right-side bubble
-    u1 = "https://docs.blender.org/manual/en/5.2/modeling/modifiers/generate/mirror.html"
+    # Answer with 2 reference links: hidden from body, shown in right-bottom chip (2) and right-side bubble with readable titles
+    u1 = "https://docs.blender.org/manual/en/5.2/scene_layout/object/editing/transform/control/axis_locking.html"
     u2 = "https://docs.blender.org/manual/en/5.2/modeling/meshes/editing/mesh/normals.html"
+    assert ref_title_and_path(u1)[0] == "축 고정 (Axis Locking)"
     overlay.ask("미러가 이상해요")
     overlay.show_answer(f"원점을 가운데로 맞추세요.\nClipping을 켜세요.\n세부 설명입니다.\n근거: <{u1}>, <{u2}>")
-    assert "근거" not in overlay.log.text.text() and u1 not in overlay.log.text.text()
+    assert "근거" not in overlay.log.visible_text() and u1 not in overlay.log.visible_text()
     assert overlay.log.refs_btn.isVisibleTo(overlay.log) and overlay.log.refs_btn.text() == "2"
     assert not overlay.ref_bubble.isVisible()
 
-    # Clicking chip opens right-side bubble with both links; clicking again closes it
+    # Expanded turns: earlier turn is dimmed (old=True), latest turn is crisp (old=False)
+    overlay.press("more")
+    assert overlay.log.bubbles[0].old is True and overlay.log.bubbles[-1].old is False
+    overlay.press("more")
+
+    # Clicking chip opens right-side bubble with readable titles linking to official 5.2 manual URLs
     overlay.log.refs_btn.click()
     assert overlay.ref_bubble.isVisible()
     assert overlay.ref_bubble.urls == [u1, u2]
+    assert "축 고정 (Axis Locking)" in overlay.ref_bubble.body.text()
     assert u1 in overlay.ref_bubble.body.text() and u2 in overlay.ref_bubble.body.text()
     assert overlay.ref_bubble.x() >= overlay.log.x() + overlay.log.width()
     overlay.log.refs_btn.click()
@@ -830,17 +851,272 @@ def test_point3d_targets_projection_and_hides_hint_when_unavailable(overlay):
 
 
 def test_dialog_shows_already_met_badge_when_revisiting(overlay):
-    """Going back to an already-satisfied step displays '이미 됐어요 ✓' in Dialog without changing dialog height."""
+    """Going back to an already-satisfied step displays '이미 됐어요 ✓' (or '됐어요 ✓' when redone) inside Dialog
+    without changing dialog height or overlapping outside panels."""
     from app.hud import S
     view = json.loads(json.dumps(VIEW))
     overlay.take_view(view)
     h_before = overlay.dialog.height()
     assert not overlay.dialog.done_badge.isVisible()
     view["practice"]["already_met"] = True
+    view["practice"]["revisit_state"] = "already"
     overlay.take_view(view)
     assert overlay.dialog.done_badge.isVisible() and overlay.dialog.done_badge.text() == S.ALREADY_MET
     assert overlay.dialog.height() == h_before
+    # Badge sits strictly inside the Dialog box
+    badge_r = overlay.dialog.done_badge.geometry()
+    assert 0 <= badge_r.left() and badge_r.right() <= overlay.dialog.width()
+    # After condition is cleared (e.g. Cmd+Z), badge hides; once redone, shows '됐어요 ✓'
     view["practice"]["already_met"] = False
+    view["practice"]["revisit_state"] = ""
     overlay.take_view(view)
     assert not overlay.dialog.done_badge.isVisible()
+    view["practice"]["already_met"] = True
+    view["practice"]["revisit_state"] = "done"
+    overlay.take_view(view)
+    assert overlay.dialog.done_badge.isVisible() and overlay.dialog.done_badge.text() == S.REVISIT_DONE
+
+
+def test_popup_menu_hides_orange_frame_and_submenu_moves_character(overlay):
+    """1 & 2c: opening a popup menu hides the orange highlight frame immediately and restores it when closed;
+    nested submenus shift the character beside the active submenu item."""
+    from PySide6.QtCore import QRectF
+
+    from app.overlay import menu_rects
+
+    view = json.loads(json.dumps(VIEW))
+    view["highlights"] = [[100, 850, 60, 24]]
+    view["practice"]["pointer"] = {
+        "box": [100, 850, 60, 24], "say": "여기를 눌러요", "menu": True,
+        "menu_open": True, "menu_wrong": False, "menu_row": 2, "menu_rows": 10, "menu_depth": 0,
+    }
+    overlay.take_view(view)
+    assert overlay.layer.boxes == []  # orange frame hidden while menu is open
+
+    bounds = QRectF(0, 0, 1600, 900)
+    btn = QRectF(100, 26, 60, 24)
+    m0, h0 = menu_rects(btn, 2, 10, bounds, depth=0)
+    m1, h1 = menu_rects(btn, 3, 8, bounds, depth=1)
+    assert m1.left() >= m0.right() and h1.left() >= m0.right()  # submenu shifts right for depth=1
+
+    view["practice"]["pointer"]["menu_open"] = False
+    overlay.take_view(view)
+    assert overlay.layer.boxes == [[100, 850, 60, 24]]  # orange frame restored when menu closes
+
+
+def test_wrong_menu_dodges_with_short_hop_and_updates_bubble_text(overlay):
+    """3: unrelated menu (e.g. Add while step expects Object) changes bubble text, dodges outside the menu with a
+    short 0.2s hop, and returns smoothly once the menu closes."""
+    from PySide6.QtCore import QPointF, QRectF
+
+    from app.overlay import BUDDY, DODGE_SECONDS, wrong_menu_say
+
+    assert wrong_menu_say("Object") == "이 메뉴가 아니에요, Object를 눌러요"
+    assert wrong_menu_say("File") == "이 메뉴가 아니에요, File을 눌러요"
+
+    view = json.loads(json.dumps(VIEW))
+    view["practice"]["pointer"] = {
+        "box": [160, 850, 60, 24], "say": "크기를 바꿔요", "menu": True,
+        "menu_open": False, "menu_wrong": False, "menu_expected": "Object",
+    }
+    overlay.take_view(view)
+    orig_at = overlay.layer.at
+    # Open an unrelated menu right where the character was standing
+    view["practice"]["pointer"].update(menu_open=True, menu_wrong=True, menu_rows=12, menu_expected="Object")
+    overlay.layer.set(
+        overlay._last_frame, [], view["practice"]["pointer"], view["host"],
+        cursor=QPointF(orig_at[0], orig_at[1]),
+    )
+    assert overlay.layer._say() == "이 메뉴가 아니에요, Object를 눌러요"
+    assert overlay.layer._dodge_at is not None  # 0.2s hop dodge started
+    # Advance through the dodge animation
+    overlay.layer._dodge_at = time.monotonic() - DODGE_SECONDS * 0.5
+    overlay.layer._step()
+    assert overlay.layer._dodge_hop > 0  # light upward hop mid-flight
+    overlay.layer._dodge_at = time.monotonic() - DODGE_SECONDS - 0.05
+    overlay.layer._step()
+    assert overlay.layer._dodge_at is None and overlay.layer._dodge_hop == 0.0
+    me = QRectF(overlay.layer.at[0], overlay.layer.at[1], BUDDY, BUDDY)
+    assert not me.intersects(overlay.layer._wrong_menu_rect)
+
+    # Closing the wrong menu returns smoothly to the original spot without hop
+    view["practice"]["pointer"].update(menu_open=False, menu_wrong=False)
+    overlay.take_view(view)
+    assert overlay.layer._dodge_at is None and overlay.layer._say() == "크기를 바꿔요"
+
+
+def test_character_avoids_top_right_gizmo_nav_and_bubble_avoids_header(qapp):
+    """4 & 5: character avoids 3D viewport top-right axis gizmo/navigation buttons; speech bubble never covers the
+    Blender header bar or orange target frame, dropping below when sides collide."""
+    from PySide6.QtCore import QRectF
+
+    from app.overlay import BUDDY, header_rect, place_buddy, view3d_reserved_rects
+
+    host = QRectF(0, 28, 1200, 772)
+    bounds = QRectF(0, 0, 1400, 850)
+    reserved = view3d_reserved_rects(host)
+    hdr = header_rect(host, bounds)
+
+    # Target near top-right corner of 3D view (right next to gizmo & nav buttons)
+    top_right_target = QRectF(1120, 60, 40, 24)
+    got = place_buddy(top_right_target, host, bounds, [], [], (140, 28))
+    me = QRectF(got["x"], got["y"], BUDDY, BUDDY)
+    talk = QRectF(got["bubble_x"], got["bubble_y"], 140, 28)
+    assert all(not me.intersects(r) and not talk.intersects(r) for r in reserved), (me, talk, reserved)
+
+    # Target in Blender header bar: bubble must not cover header bar or target frame
+    hdr_target = QRectF(200, 2, 60, 24)
+    got_h = place_buddy(hdr_target, host, bounds, [], [], (180, 28))
+    talk_h = QRectF(got_h["bubble_x"], got_h["bubble_y"], 180, 28)
+    assert not talk_h.intersects(hdr) and not talk_h.intersects(hdr_target), (talk_h, hdr, hdr_target)
+
+
+def test_chat_hide_button_persists_keeps_ask_box_and_shows_unread_dot(overlay):
+    """9: message-off button beside menu hides bubbles/refs while keeping Ask box, shows an orange dot on new answer
+    without auto-opening, and persists across restarts in overlay.json."""
+    from app import overlay as module
+
+    view = json.loads(json.dumps(VIEW))
+    overlay.take_view(view)
+    overlay.ask("질문 1")
+    overlay.show_answer("답변 1입니다.")
+    assert overlay.log.isVisible() and overlay.ask_box.isVisible()
+    assert overlay.dialog.chat_toggle.kind == "message-off"
+
+    # Click hide: bubbles hide, Ask box remains visible, persisted in overlay.json
+    overlay.dialog.chat_toggle.click()
+    assert overlay.chat_hidden is True
+    assert not overlay.log.isVisible() and overlay.ask_box.isVisible()
+    assert module.load_chat_hidden(overlay.state_path) is True
+    assert not overlay.dialog.chat_toggle.dot
+
+    # New answer arrives while hidden: stays hidden, shows orange dot
+    overlay.ask("질문 2")
+    overlay.show_answer("새 답변입니다.")
+    assert overlay.chat_hidden is True and not overlay.log.isVisible()
+    assert overlay.dialog.chat_toggle.dot is True
+
+    # Reloaded overlay remembers hidden state
+    reloaded = module.Overlay(Box(), lambda _q: None, lambda: None, state_path=overlay.state_path,
+                              ime_check=lambda: False)
+    reloaded.timer.stop()
+    try:
+        assert reloaded.chat_hidden is True
+    finally:
+        reloaded.hide_all()
+
+    # Click again: shows conversation and clears dot
+    overlay.dialog.chat_toggle.click()
+    assert overlay.chat_hidden is False and overlay.log.isVisible()
+    assert overlay.dialog.chat_toggle.dot is False
+    assert module.load_chat_hidden(overlay.state_path) is False
+
+
+def test_waiting_answer_shows_progress_stage_and_elapsed_seconds(overlay):
+    """10: while waiting for an answer, show stage + elapsed seconds instead of bare '…', connected from window.stage."""
+    from app import __main__ as main
+
+    view = json.loads(json.dumps(VIEW))
+    overlay.take_view(view)
+    overlay.ask("모디파이어가 안 보여요")
+    waiting = overlay.log.visible_text()
+    assert "…" in waiting and "초)" in waiting and waiting.strip() != "…"
+
+    # Stage update from app/window.py replaces the waiting text in the answer bubble
+    overlay.show_stage("설명서 찾는 중 → 답 쓰는 중… (2초)")
+    assert "설명서 찾는 중 → 답 쓰는 중… (2초)" in overlay.log.visible_text()
+
+    # Wire check through connect_overlay
+    from PySide6.QtCore import QObject, Signal
+
+    class FakeBridge(QObject):
+        view_received = Signal(object)
+        stage_changed = Signal(object, str)
+        piece = Signal(object, str)
+        finished = Signal(object)
+        failed = Signal(object, str)
+
+    class FakeWin:
+        def __init__(self):
+            self.bridge = FakeBridge()
+            self.icon = QtWidgets.QWidget()
+            self.blender_pid = None
+
+        def isVisible(self):
+            return False
+
+    w = FakeWin()
+    main.connect_overlay(w, overlay)
+    overlay.corner_timer.stop()
+    turn = type("T", (), {"from_overlay": True, "answer": "완료 답입니다."})()
+    w.bridge.stage_changed.emit(turn, "작업 상태 읽음 → 설명서 찾는 중… (3초)")
+    assert "작업 상태 읽음 → 설명서 찾는 중… (3초)" in overlay.log.visible_text()
+    w.bridge.finished.emit(turn)
+    assert "완료 답입니다." in overlay.log.visible_text() and not overlay.log.waiting
+
+
+def test_ask_korean_ime_composition_enter_does_not_drop_last_char(qapp):
+    """11: pressing Enter during macOS Korean IME composition commits the preedit text before sending so the last
+    syllable is never dropped."""
+    from PySide6.QtCore import QEvent, Qt
+    from PySide6.QtGui import QInputMethodEvent, QKeyEvent
+
+    from app.overlay import Ask
+
+    sent = []
+    ask = Ask(sent.append)
+    ask.edit.setText("안")
+    # Simulate active Korean IME preedit ("녕")
+    ask.edit.inputMethodEvent(QInputMethodEvent("녕", []))
+    assert ask.edit._composing is True
+
+    # Press Enter while composing: must NOT immediately send partial "안"
+    ask.edit.keyPressEvent(QKeyEvent(QEvent.KeyPress, Qt.Key_Return, Qt.NoModifier))
+    assert sent == []
+
+    # IME commits "녕" and clears preedit -> full "안녕" is sent once
+    commit_ev = QInputMethodEvent("", [])
+    commit_ev.setCommitString("녕")
+    ask.edit.inputMethodEvent(commit_ev)
+    qapp_process()
+    assert sent == ["안녕"] and ask.edit.text() == ""
+
+    # Fallback path when OS inputMethod().commit() emits no event: preedit is still preserved
+    sent.clear()
+    ask.edit.setText("한")
+    ask.edit.inputMethodEvent(QInputMethodEvent("글", []))
+    ask.edit.keyPressEvent(QKeyEvent(QEvent.KeyPress, Qt.Key_Return, Qt.NoModifier))
+    qapp_process()
+    assert sent == ["한글"] and ask.edit.text() == ""
+
+
+def test_manual_step_hint_ime_korean_hint_and_assign_check_note(overlay):
+    """14, 15, 16: manual step shows '다 되면 [>]를 눌러 주세요', Korean IME shows switch notice on shortcut steps
+    (and hides on English), and asking state displays Assign check_note."""
+    from app.hud import S
+
+    # 14: manual step without scene detection
+    view = json.loads(json.dumps(VIEW))
+    view["practice"]["manual"] = True
+    overlay.take_view(view)
+    assert overlay.dialog.manual_hint.isVisible() and overlay.dialog.manual_hint.text() == S.MANUAL_NEXT_HINT
+    view["practice"]["manual"] = False
+    overlay.take_view(view)
+    assert not overlay.dialog.manual_hint.isVisible()
+
+    # 15: Korean IME on shortcut step -> shows hint; switch to English -> clears hint
+    ko = [True]
+    overlay._ime_check = lambda: ko[0]
+    overlay.take_view(view)  # key="S"
+    assert overlay.dialog.ime_hint.isVisible() and overlay.dialog.ime_hint.text() == S.IME_KOREAN_HINT
+    ko[0] = False
+    overlay.place()
+    assert not overlay.dialog.ime_hint.isVisible()
+
+    # 16: Assign check_note shown under '됐나요?'
+    view["practice"]["asking"] = True
+    view["practice"]["check_note"] = "선택 주황색 때문에 색이 안 보이면 Tab으로 Object Mode로 나가서 확인하세요."
+    overlay.take_view(view)
+    assert "선택 주황색 때문에 색이 안 보이면" in overlay.dialog.body.text()
+
 

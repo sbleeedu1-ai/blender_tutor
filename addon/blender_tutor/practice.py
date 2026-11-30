@@ -299,17 +299,29 @@ def save(context) -> None:
 
 
 def restore(context) -> None:
-    """열린 파일에 적힌 진행을 되살린다(없으면 진행 없음)."""
+    """열린 파일에 적힌 진행을 되살린다(없으면 진행 없음). 깨진 JSON이면 예외 없이 처음부터 시작한다."""
     global _progress
     _progress = None
     text = context.scene.get(PROP)
     if not text:
         return
-    saved = json.loads(text)
-    if saved.get("course") not in course_mod.course_ids():
-        print(f"[도우미] 이 파일의 연습 과정 {saved.get('course')!r}을 찾지 못했어요.")
+    try:
+        saved = json.loads(text) if isinstance(text, str) else None
+    except (ValueError, TypeError):
+        print("[도우미] 저장된 진행 기록이 깨져 있어 처음부터 시작해요.")
         return
-    _progress = course_mod.Progress(course_mod.load_course(saved["course"]), saved)
+    if not isinstance(saved, dict):
+        print("[도우미] 저장된 진행 기록 형식이 잘못되어 처음부터 시작해요.")
+        return
+    cid = saved.get("course")
+    if not isinstance(cid, str) or cid not in course_mod.course_ids():
+        print(f"[도우미] 이 파일의 연습 과정 {cid!r}을 찾지 못했어요.")
+        return
+    try:
+        _progress = course_mod.Progress(course_mod.load_course(cid), saved)
+    except (OSError, ValueError, TypeError, KeyError):
+        print("[도우미] 진행 기록을 불러오지 못해 처음부터 시작해요.")
+        _progress = None
 
 
 def state() -> dict | None:
@@ -529,10 +541,27 @@ MENU_FINAL = {
     "Add > Mesh > Plane": "mesh.primitive_plane_add", "Add > Mesh > Cone": "mesh.primitive_cone_add",
     "View > Frame Selected": "view3d.view_selected", "View > Cameras > Active Camera": "view3d.view_camera",
     "View > Align View > Align Active Camera to View": "view3d.camera_to_view",
+    "View > Viewpoint > Front": "view3d.view_axis",
+    "View > Viewpoint > Right": "view3d.view_axis",
+    "View > Viewpoint > Top": "view3d.view_axis",
+    "View > Perspective/Orthographic": "view3d.view_persportho",
 }
+# Mac(넘버패드 없음)에서 넘버패드 단축키 단계를 메뉴 경로로 함께 안내·강조할 때 쓰는 대응표
+NUMPAD_MENUS = {
+    "ctrl+alt+0": "View > Align View > Align Active Camera to View",
+    "0": "View > Cameras > Active Camera",
+    "1": "View > Viewpoint > Front",
+    "3": "View > Viewpoint > Right",
+    "7": "View > Viewpoint > Top",
+    "5": "View > Perspective/Orthographic",
+    ".": "View > Frame Selected",
+}
+NUMPAD_KEY_RE = re.compile(r"(?:(?:Ctrl|⌘)\s*\+\s*Alt\s*\+\s*)?(?:넘버패드|숫자패드)\s*([01357.])")
 # 이름표에 넣지 않는 것: Navigation의 Orbit·Pan 줄은 operator_enum이 그려 spotlight가 표시하지 못하고(Orbit은 다른 줄이
 # 밝혀짐), Zoom In·Out은 같은 view3d.zoom이라 두 줄이 같이 밝혀진다(따로 리뷰 11-30, space_view3d.py 5.2.5).
 SELECT_ORDER = ("점", "선", "면")
+SELECT_KEYS = {"1": 0, "2": 1, "3": 2}
+SELECT_TEXT_HINTS = (("1", "점 고르기", 0), ("2", "선 고르기", 1), ("3", "면 고르기", 2))
 SELECT_GAP = 0.35
 TAB_SAY = {"MODIFIER": "먼저 이 렌치 탭", "MATERIAL": "먼저 이 빨간 공 탭", "DATA": "먼저 이 초록 전구 탭"}  # 대화창이 무엇을 말하니 대상만
 # 속성 창 탭 줄의 차례(Blender 5.2.5 buttons_context.cc). None은 묶음 사이 틈. 없는 탭은 빠지고, 빈 묶음의 틈도 빠진다.
@@ -541,22 +570,74 @@ TAB_ORDER = ("TOOL", None, "RENDER", "OUTPUT", "VIEW_LAYER", "SCENE", "WORLD", N
              "MATERIAL", None, "TEXTURE")
 TAB_PITCH, TAB_GAP, TAB_TOP = 1.4, 0.35, 0.38  # 탭 한 칸·묶음 틈·위 여백(UI 단위 20×ui_scale). Xvfb 5.2.5 화면에서 잼(11-30)
 RELOCATE_SECONDS = 3.0  # 표적을 못 찾았으면(아직 안 그려졌거나 접힌 패널) 이만큼마다 다시 찾는다(찾을 때마다 화면을 세 번 다시 그림)
-_point = {"want": None, "since": 0.0}  # want: None | ("tab", 탭) | ("target", 메뉴 길)
+_point = {"want": None, "since": 0.0, "menu_was_open": False}  # want: None | ("tab", 탭) | ("target", 메뉴 길)
 
 
-def point_for(op: dict | None) -> tuple[str | None, dict] | None:
-    """조작 하나의 (먼저 열 탭, 표적). 메뉴 길이 POINT의 앞부분과 맞거나, 메뉴 없이 Tab으로 모드를 바꿀 때."""
+def numpad_menu_for(keys: str | None, menu: str | None = None) -> str | None:
+    """넘버패드 단축키 조작이면 대응하는 Blender 메뉴 경로를 돌려준다(이미 메뉴가 있으면 그것을 우선)."""
+    if not keys:
+        return None
+    m = NUMPAD_KEY_RE.search(keys)
+    if not m:
+        return None
+    if menu and menu != "없음" and any(menu.startswith(k) for k in POINT):
+        return menu
+    token = m.group(1)
+    if token == "0" and ("Alt" in keys or "alt" in keys):
+        return NUMPAD_MENUS["ctrl+alt+0"]
+    return NUMPAD_MENUS.get(token)
+
+
+def mac_numpad_note(op: dict | None, platform: str | None = None) -> str | None:
+    """Mac(넘버패드 없음)에서 넘버패드 단축키 단계이면 메뉴 경로 안내 한 줄을 만든다."""
+    if not op or (platform or sys.platform) != "darwin":
+        return None
+    menu = numpad_menu_for(op.get("keys"), op.get("menu"))
+    if not menu:
+        return None
+    return f"Mac(넘버패드 없음): {shown_text(f'[[{menu}]]')} 메뉴로 할 수 있어요."
+
+
+def _select_index_for(op: dict, current_select_mode: str | None = None) -> int | None:
+    """단계에 선택 모드 전환(1·2·3 키)이 있으면 왼쪽 위 해당 선택 모드 버튼 번호(0=점, 1=선, 2=면)."""
+    mode = next((v for kind, v in op.get("detect") or () if kind == "고르기 방식"), None)
+    if mode in SELECT_ORDER:
+        return SELECT_ORDER.index(mode)
+    keys = (op.get("keys") or "").strip()
+    if keys in SELECT_KEYS:
+        return SELECT_KEYS[keys]
+    text = f"{op.get('short') or ''} {op.get('what') or ''}"
+    for key_ch, phrase, idx in SELECT_TEXT_HINTS:
+        if phrase in text and key_ch in text and current_select_mode != SELECT_ORDER[idx]:
+            return idx
+    return None
+
+
+def point_for(op: dict | None, select_mode: str | None = None) -> tuple[str | None, dict] | None:
+    """조작 하나의 (먼저 열 탭, 표적). 메뉴 길이 POINT의 앞부분과 맞거나, Tab/1·2·3/넘버패드 조작일 때."""
     if not op:
         return None
-    found = next((v for k, v in POINT.items() if op.get("menu", "").startswith(k)), None)
+    menu = op.get("menu") or ""
+    if not menu or menu == "없음":
+        menu = numpad_menu_for(op.get("keys")) or ""
+    found = next((v for k, v in POINT.items() if menu.startswith(k)), None)
     if found is None and (op.get("keys") or "").strip() == "Tab":
         return MODE_POINT
-    mode = next((v for kind, v in op.get("detect") or () if kind == "고르기 방식"), None)
-    if found is None and mode in SELECT_ORDER:
-        return None, {**MODE_POINT[1], "select": SELECT_ORDER.index(mode)}
-    last = next((v for kind, v in op.get("detect") or () if kind == "방금 조작"), None) or MENU_FINAL.get(op.get("menu", ""))
-    if found and found[0] is None and "menu" in found[1] and last:  # 펼친 메뉴 안에서는 마지막 항목을 밝힌다
-        found = (None, {**found[1], "operator": last if isinstance(last, str) else last[0]})
+    sel_idx = _select_index_for(op, select_mode)
+    if found is None and sel_idx is not None:
+        return None, {**MODE_POINT[1], "select": sel_idx}
+    # 메뉴 단계라도 먼저 선택 모드 전환(1·2·3)이 필요하고 아직 그 모드가 아니면 선택 모드 버튼을 먼저 가리킨다
+    if sel_idx is not None and select_mode is not None and select_mode != SELECT_ORDER[sel_idx]:
+        return None, {**MODE_POINT[1], "select": sel_idx}
+    last = next((v for kind, v in op.get("detect") or () if kind == "방금 조작"), None) or MENU_FINAL.get(menu)
+    if found and found[0] is None and "menu" in found[1]:
+        target = dict(found[1])
+        parts = [part.strip() for part in menu.split(">") if part.strip()]
+        if len(parts) >= 2:
+            target["menu_path"] = parts
+        if last:  # 펼친 메뉴 안에서는 마지막 항목을 밝힌다
+            target["operator"] = last if isinstance(last, str) else last[0]
+        found = (None, target)
     return found
 
 
@@ -611,19 +692,35 @@ def _properties(context):
     return next((a for w in context.window_manager.windows for a in w.screen.areas if a.type == "PROPERTIES"), None)
 
 
+def _current_select_mode(context) -> str | None:
+    if getattr(context, "mode", None) != "EDIT_MESH":
+        return None
+    ts = getattr(context, "tool_settings", None)
+    flags = getattr(ts, "mesh_select_mode", None)
+    if not flags:
+        return None
+    on = [name for name, flag in zip(SELECT_ORDER, flags, strict=True) if flag]
+    return on[0] if len(on) == 1 else None
+
+
 def update_pointing(context) -> None:
-    """지금 조작에 맞춰 가리킬 것을 고른다(tick에서). 바뀔 때만 spotlight를 다시 켠다."""
+    """지금 조작에 맞춰 가리킬 것을 고른다(tick에서). 바뀔 때나 팝업 메뉴가 닫힌 직후 spotlight를 다시 켠다."""
     op = None if _progress is None or _progress.asking or _ui["folded"] else _progress.operation
-    point, props = point_for(op), _properties(context)
+    sel_mode = _current_select_mode(context)
+    point, props = point_for(op, sel_mode), _properties(context)
     if point is None or (point[0] and props is None):
         want = None
     elif point[0] and props.spaces.active.context != point[0]:
         want = ("tab", point[0])
     else:
-        want = ("target", op.get("menu") or op.get("keys") or "")
+        sel_tag = f":sel{point[1]['select']}" if "select" in point[1] else ""
+        want = ("target", (op.get("menu") or op.get("keys") or "") + sel_tag)
     if want and want[0] == "tab":
         _available_tabs(props.spaces.active)  # read here, in the tick: the frame is drawn where writing is not allowed
     now = time.monotonic()
+    menu_open = bool(spotlight.menu_status(now))
+    menu_just_closed = _point["menu_was_open"] and not menu_open
+    _point["menu_was_open"] = menu_open
     if want != _point["want"]:
         _point.update(want=want, since=now)
         if want and want[0] == "target":
@@ -633,7 +730,11 @@ def update_pointing(context) -> None:
         redraw(context)
         if props:
             props.tag_redraw()
-    elif want and want[0] == "target" and not spotlight.found() and now - _point["since"] > RELOCATE_SECONDS:
+    elif menu_just_closed and want and want[0] == "target":
+        # 팝업 메뉴가 닫히면 이전 주황 테두리 위치를 다시 계산한다
+        _point["since"] = now
+        spotlight.show(point[1])
+    elif want and want[0] == "target" and not menu_open and not spotlight.found() and now - _point["since"] > RELOCATE_SECONDS:
         _point["since"] = now
         spotlight.show(point[1])
 
@@ -648,7 +749,8 @@ def _pointer_anchor(context):
     want = _point["want"]
     if want is None:
         return None
-    point = point_for(_progress.operation if _progress else None)
+    sel_mode = _current_select_mode(context)
+    point = point_for(_progress.operation if _progress else None, sel_mode)
     if want[0] == "target" and (point is None or spotlight.status()["target"] != point[1]):
         return None  # 도우미 창이 다른 곳을 가리키는 동안은 캐릭터가 그 곁에 서지 않는다
     if want[0] == "tab":
@@ -656,7 +758,13 @@ def _pointer_anchor(context):
         box = tab_box(props, want[1])
         return (*box, TAB_SAY[want[1]]) if box else None
     boxes = list(spotlight.found().values())
-    return (*boxes[0], _progress.operation.get("why") or "") if boxes and _progress and _progress.operation else None
+    if not (boxes and _progress and _progress.operation):
+        return None
+    box = boxes[0]
+    target = spotlight.status().get("target") or {}
+    if "select" in target:
+        box = select_box(box, target["select"], spotlight._widget_height())
+    return (*box, _progress.operation.get("why") or "")
 
 
 def _draw_pointer(context, region, left, right, bottom, scale):
@@ -773,6 +881,10 @@ def dialog_view() -> dict:
     op = p.operation
     # 대화창에는 두 줄 안에 끝나는 짧은 지시(과정 파일의 '지시')만. 긴 안내는 [자세히] 카드 맨 위에 그대로(UX 2차 평가 4)
     lines = [shown_text(op["short"])] if op is not None and not p.asking and op.get("short") else list(body)
+    if op is not None and not p.asking and not p.complete:
+        note = mac_numpad_note(op)
+        if note and note not in lines:
+            lines = [*lines, note]
     return {"name": p.step["name"], "lines": lines, "buttons": buttons, "section": p.step["section"],
             "count": f"{p.index + 1} / {len(p.steps)}",
             "bar": progress_cells()}

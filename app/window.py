@@ -3,6 +3,7 @@ Under an answer, one button per screen place it names (app/targets.py): pressing
 
 from __future__ import annotations
 
+import time
 from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
@@ -43,12 +44,14 @@ class Turn:
         self.point_row: QHBoxLayout | None = None
         self.seen = None  # engine.latest when asked: the previous answer's trace
         self.from_overlay = False  # asked from the question box over Blender
+        self.started_at = time.monotonic()
 
 
 class Bridge(QObject):
     """Signals from the receiver/worker threads to the window (Qt queues them onto the GUI thread)."""
 
     state_received = Signal(object)
+    stage_changed = Signal(object, str)
     piece = Signal(object, str)
     finished = Signal(object)
     failed = Signal(object, str)
@@ -232,6 +235,7 @@ class Window(QWidget):
             self.ask(question)
             if self.pending is not None and self.pending.question == question:
                 self.pending.from_overlay = True  # its answer also shows in the overlay's dialog
+                self._show_stage()
 
     # -- asking -----------------------------------------------------------------------
     def ask(self, question: str) -> None:
@@ -293,7 +297,10 @@ class Window(QWidget):
         last = getattr(self.engine, "latest", None)
         if last is turn.seen:
             last = None
-        turn.bubble.set_text("_" + stage(last.marks if last else None, turn.state is not None) + "_")
+        elapsed = max(0, int(time.monotonic() - turn.started_at))
+        text = f"{stage(last.marks if last else None, turn.state is not None)} ({elapsed}초)"
+        turn.bubble.set_text("_" + text + "_")
+        self.bridge.stage_changed.emit(turn, text)
 
     def _show_piece(self, turn: Turn, text: str) -> None:
         if text.strip():

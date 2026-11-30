@@ -256,6 +256,25 @@ def course_ids(folder: Path | None = None) -> list[str]:
 
 # --- 진행 ----------------------------------------------------------------------------------
 
+def _safe_int(value, default: int = 0) -> int:
+    if isinstance(value, bool):
+        return default
+    try:
+        return int(value)
+    except (TypeError, ValueError):
+        return default
+
+
+def _met_revisit(conditions: list, snap: dict, orig_base: dict | None, now_base: dict) -> bool:
+    """뒤로 간 단계에서 실제 장면 조건이 충족되었는지 검사한다.
+    상태/변화량 조건은 원래 단계 시작 기준(orig_base)과 견주고, 일회성 '방금 조작'은 뒤로 온 뒤 새로 했는지(now_base) 본다."""
+    for kind, value in conditions:
+        base = now_base if kind == "방금 조작" else (orig_base or now_base)
+        if not CONDITIONS[kind](value, snap, base):
+            return False
+    return True
+
+
 class Progress:
     """한 .blend 파일에서 한 과정을 따라 하는 진행.
 
@@ -267,18 +286,37 @@ class Progress:
     def __init__(self, course: dict, saved: dict | None = None):
         self.course = course
         self.steps = course["steps"]
-        saved = saved or {}
-        self.index = min(int(saved.get("step", 0)), len(self.steps) - 1)
-        self.op = int(saved.get("op", 0))
-        self.finished: list[str] = list(saved.get("finished", []))
-        self.complete = bool(saved.get("complete", False))
-        self.helped: list[str] = list(saved.get("helped", []))  # '대신 해 주기'를 쓴 단계 이름표(도움 3단의 셋째)
+        saved = saved if isinstance(saved, dict) else {}
+        raw_step = max(0, _safe_int(saved.get("step", 0), 0))
+        step_label = saved.get("step_label")
+        step_changed = False
+        if isinstance(step_label, str) and step_label:
+            matched = next((i for i, s in enumerate(self.steps) if s["label"] == step_label), None)
+            if matched is not None:
+                self.index = matched
+            else:
+                self.index = min(raw_step, len(self.steps) - 1)
+                step_changed = True
+        else:
+            self.index = min(raw_step, len(self.steps) - 1)
+        max_op = len(self.steps[self.index]["ops"])
+        raw_op = 0 if step_changed else max(0, _safe_int(saved.get("op", 0), 0))
+        self.op = min(raw_op, max_op)
+        finished = saved.get("finished", [])
+        self.finished: list[str] = list(finished) if isinstance(finished, list) else []
+        self.complete = bool(saved.get("complete", False)) and not step_changed
+        helped = saved.get("helped", [])
+        self.helped: list[str] = list(helped) if isinstance(helped, list) else []  # '대신 해 주기'를 쓴 단계 이름표(도움 3단의 셋째)
         self.asking = False
-        self.revisiting = False   # [◀]로 뒤로 간 상태: 자동 넘김 없이 '이미 됐어요 ✓'만 표시, [▶]로 넘어감
-        self.already_met = False  # revisiting 동안 조건이 이미 충족되었는지
+        self.revisiting = False   # [◀]로 뒤로 간 상태: 자동 넘김 없이 '이미 됐어요 ✓' / '됐어요 ✓'만 표시, [▶]로 넘어감
+        self.already_met = False  # revisiting 동안 조건이 충족되었는지
+        self.revisit_state = ""   # "" | "already"(이미 됐어요 ✓) | "done"(풀렸다가 다시 해냄: 됐어요 ✓)
+        self._revisit_unmet = False
         self._furthest: tuple[int, int] = (self.index, self.op)  # 처음 밟는 새 단계/조작인지 판정용
         self.step_base: dict | None = None
         self.op_base: dict | None = None
+        self._step_bases: dict[int, dict] = {}
+        self._saved_bases: dict[tuple[int, int], dict] = {}
         self.latest: dict | None = None
         self._declined_at: dict | None = None
         self._recheck = False  # [다음]·단계 고르기로 옮긴 뒤 첫 상태: 이미 해 둔 것도 친다
@@ -295,8 +333,8 @@ class Progress:
         return ops[self.op] if self.op < len(ops) else None
 
     def saved(self) -> dict:
-        return {"course": self.course["id"], "step": self.index, "op": self.op, "finished": self.finished,
-                "complete": self.complete, "helped": self.helped}
+        return {"course": self.course["id"], "step": self.index, "step_label": self.step["label"],
+                "op": self.op, "finished": self.finished, "complete": self.complete, "helped": self.helped}
 
     def mark_helped(self) -> None:
         """지금 단계를 도우미가 대신 해 주었다고 적는다. 감지 없는 조작이면 다음으로 넘긴다(감지가 있으면 결과로 넘어감)."""
@@ -307,26 +345,70 @@ class Progress:
         if op is not None and not op.get("detect"):
             self.next()
 
+    def _asking_still_met(self, snap: dict) -> bool:
+        """단계 끝 물음('됐나요?') 중에 Cmd+Z 등으로 장면 조건이 깨졌는지 재검사한다."""
+        done = self.step.get("done") or []
+        state_done = [c for c in done if c[0] != "방금 조작"]
+        if state_done:
+            return met(state_done, snap, self.step_base)
+        if not done and self.step["ops"]:
+            last_idx = len(self.step["ops"]) - 1
+            last_detect = [c for c in (self.step["ops"][last_idx].get("detect") or []) if c[0] != "방금 조작"]
+            if last_detect:
+                base = self._saved_bases.get((self.index, last_idx), self.step_base)
+                return met(last_detect, snap, base)
+        return True
+
+    def _rewind_for_unask(self, snap: dict) -> None:
+        """조건이 깨져 물음을 거둘 때, 깨진 첫 감지 조작(없으면 마지막 조작) 안내로 되돌린다."""
+        ops = self.step["ops"]
+        for i, op in enumerate(ops):
+            detect = [c for c in (op.get("detect") or []) if c[0] != "방금 조작"]
+            if detect:
+                base = self._saved_bases.get((self.index, i), self.step_base)
+                if not met(detect, snap, base):
+                    self.op = i
+                    self.op_base = base
+                    return
+        self.op = max(0, len(ops) - 1)
+        self.op_base = self._saved_bases.get((self.index, self.op), self.step_base)
+
     # 상태 받기
     def on_state(self, snap: dict) -> bool:
         """새 작업 상태. 화면에 보일 것이 바뀌었으면 참."""
         self.latest = snap
         if self.step_base is None:  # 막 켰거나 파일을 열었음: 지금 상태를 기준으로 삼는다
             self.step_base = self.op_base = snap
+            self._step_bases.setdefault(self.index, snap)
+            self._saved_bases.setdefault((self.index, self.op), snap)
             return True
-        if snap.get("busy") or self.asking or self.complete:
+        if snap.get("busy") or self.complete:
+            return False
+        if self.asking:
+            if not self._asking_still_met(snap):
+                self.asking = False
+                self._declined_at = None
+                self._rewind_for_unask(snap)
+                self.events.append(f"unask {self.index}")
+                return True
             return False
         op = self.operation
         if self.revisiting:
-            # [◀]로 뒤로 간 단계·조작은 자동 넘김 금지: 충족 시 '이미 됐어요 ✓'만 표시하고 [▶]를 기다린다
+            # [◀]로 뒤로 간 단계·조작은 자동 넘김 금지: 실제 장면 조건을 재검사해 충족 시에만 표시하고 [▶]를 기다린다
             if op is not None and op.get("detect"):
-                now_met = met(op["detect"], snap, self.op_base) or self.step["label"] in self.finished
+                now_met = _met_revisit(op["detect"], snap, self._saved_bases.get((self.index, self.op)), self.op_base)
             elif self.step.get("done"):
-                now_met = met(self.step["done"], snap, self.step_base) or self.step["label"] in self.finished
+                now_met = _met_revisit(self.step["done"], snap, self._step_bases.get(self.index), self.step_base)
             else:
-                now_met = self.step["label"] in self.finished
-            if now_met != self.already_met:
-                self.already_met = now_met
+                now_met = False
+            if not now_met:
+                self._revisit_unmet = True
+                new_state = ""
+            else:
+                new_state = "done" if self._revisit_unmet else "already"
+            if new_state != self.revisit_state:
+                self.revisit_state = new_state
+                self.already_met = bool(new_state)
                 return True
             return False
         changed = False
@@ -335,12 +417,14 @@ class Progress:
             self._recheck = False
             if not fresh:
                 return False
+            self._saved_bases.setdefault((self.index, self.op), self.op_base)
             if op.get("detect"):
                 if not met(op["detect"], snap, self.op_base):
                     return False
                 self.op += 1
                 self._furthest = max(self._furthest, (self.index, self.op))
                 self.op_base = snap
+                self._saved_bases.setdefault((self.index, self.op), snap)
                 self.events.append(f"op {self.index}.{self.op}")
                 changed = True
             elif not (self.step.get("done") and self._ends(snap)):
@@ -378,9 +462,13 @@ class Progress:
             return
         self.asking = False
         self.already_met = False
+        self.revisit_state = ""
+        self._revisit_unmet = False
         if self.op < len(self.step["ops"]) - 1:
             self.op += 1
             self.op_base = self.latest
+            if self.latest is not None:
+                self._saved_bases.setdefault((self.index, self.op), self.latest)
             if (self.index, self.op) >= self._furthest:
                 self._furthest = (self.index, self.op)
                 self.revisiting = False
@@ -395,6 +483,8 @@ class Progress:
         self.asking = False
         self.complete = False
         self.already_met = False
+        self.revisit_state = ""
+        self._revisit_unmet = False
         if self.op > 0:
             self.op -= 1
             self.revisiting = True
@@ -415,8 +505,13 @@ class Progress:
         self.asking = False
         self.complete = False
         self.already_met = False
+        self.revisit_state = ""
+        self._revisit_unmet = False
         self._declined_at = None
         self.step_base = self.op_base = self.latest
+        if self.latest is not None:
+            self._step_bases.setdefault(self.index, self.latest)
+            self._saved_bases.setdefault((self.index, 0), self.latest)
         self.revisiting = revisit
         if not revisit:
             self._furthest = max(self._furthest, (self.index, self.op))
@@ -432,6 +527,8 @@ class Progress:
             self.complete = True
             self.revisiting = False
             self.already_met = False
+            self.revisit_state = ""
+            self._revisit_unmet = False
             self.events.append("complete")
             return
         nxt = self.index + 1

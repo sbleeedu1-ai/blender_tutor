@@ -32,6 +32,8 @@ def connect_overlay(window, overlay):
     from PySide6.QtCore import QTimer
 
     window.bridge.view_received.connect(overlay.take_view)
+    if hasattr(window.bridge, "stage_changed"):
+        window.bridge.stage_changed.connect(lambda turn, text: turn.from_overlay and overlay.show_stage(text))
     window.bridge.piece.connect(lambda turn, text: turn.from_overlay and overlay.show_answer(text))
     window.bridge.finished.connect(lambda turn: turn.from_overlay and overlay.show_answer(turn.answer))
     window.bridge.failed.connect(lambda turn, message: turn.from_overlay and overlay.show_answer(f"답을 만들지 못했어요. {message}"))

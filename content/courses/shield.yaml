@@ -371,7 +371,7 @@
             메뉴: Properties > Material > Assign
             단축키: 없음
             왜: "고른 면만 지금 칸의 재질로 바뀌어요"
-            안내: "[[Material]] 목록에서 회색 칸을 누른 채 그 아래 [[Assign]]을 누르면 장식만 회색이 돼요. [[Assign]] 버튼은 [[Edit Mode]]에서만 보여요."
+            안내: "[[Material]] 목록에서 회색 칸을 누른 채 그 아래 [[Assign]]을 누르면 장식만 회색이 돼요. [[Assign]] 버튼은 [[Edit Mode]]에서만 보여요.\n선택 주황색 때문에 색이 안 보이면 Tab으로 [[Object Mode]]로 나가서 확인하세요."
             지시: "[[Material]] 목록에서 회색 칸을 누른 채 [[Assign]]을 눌러 보세요."
             감지:
               - 면 재질 바뀜: 1
@@ -386,14 +386,17 @@
             메뉴: Properties > Material > Assign
             단축키: 없음
             왜: "고른 면만 지금 칸의 재질로 바뀌어요"
-            안내: "회색 칸이 골라진 채 다시 [[Assign]]을 눌러 보세요. 테두리도 회색이 돼요."
+            안내: "회색 칸이 골라진 채 다시 [[Assign]]을 눌러 보세요. 테두리도 회색이 돼요.\n선택 주황색 때문에 색이 안 보이면 Tab으로 [[Object Mode]]로 나가서 확인하세요."
+            지시: "회색 칸이 골라진 채 다시 [[Assign]]을 눌러 보세요."
             감지:
               - 면 재질 바뀜: 1
+        확인 안내: "선택 주황색 때문에 색이 안 보이면 Tab으로 [[Object Mode]]로 나가서 확인하세요."
         먼저 볼 소제목:
           - render/materials/assignment.html#material-slots
           - render/materials/assignment.html#edit-mode
           - modeling/meshes/selecting/loops.html#select-face-loops
         자주 막히는 곳:
+          - 선택 주황색 때문에 색이 안 보이면 Tab으로 [[Object Mode]]로 나가서 확인하세요.
           - 색을 바꿨는데 화면이 회색 그대로다. 기본 화면(솔리드)은 재질 색을 보이지 않아서다. Z를 누르고 [[Material Preview]]를 고른다.
           - Ctrl + L을 눌렀더니 판까지 골라졌다. 장식이 아니라 판 면을 눌렀다. 빈 곳을 눌러 풀고 장식 면을 눌러 다시 한다.
           - Alt + 왼쪽 버튼으로 눌렀더니 테두리 한 바퀴가 아니라 바깥쪽으로 면 두세 개만 골라졌다. 띠를 가로지르는 방향으로 고른 것이다. 띠 한가운데, 이웃 면과 나뉘는 짧은 선 가까이를 다시 Alt + 왼쪽 버튼으로 누른다.

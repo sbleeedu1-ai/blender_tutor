@@ -858,7 +858,7 @@
        "menu": "Properties > Material > Assign",
        "keys": "없음",
        "why": "고른 면만 지금 칸의 재질로 바뀌어요",
-       "say": "[[Material]] 목록에서 갈색 칸을 누른 채 그 아래 [[Assign]]을 누르면 손잡이만 갈색이 돼요. [[Assign]] 버튼은 [[Edit Mode]]에서만 보여요.",
+       "say": "[[Material]] 목록에서 갈색 칸을 누른 채 그 아래 [[Assign]]을 누르면 손잡이만 갈색이 돼요. [[Assign]] 버튼은 [[Edit Mode]]에서만 보여요.\n선택 주황색 때문에 색이 안 보이면 Tab으로 [[Object Mode]]로 나가서 확인하세요.",
        "short": "[[Material]] 목록에서 갈색 칸을 누른 채 [[Assign]]을 눌러 보세요.",
        "detect": [
         [
@@ -868,12 +868,14 @@
        ]
       }
      ],
+     "check_note": "선택 주황색 때문에 색이 안 보이면 Tab으로 [[Object Mode]]로 나가서 확인하세요.",
      "links": [
       "render/materials/assignment.html#material-slots",
       "render/materials/assignment.html#edit-mode",
       "editors/3dview/display/shading.html#material-preview"
      ],
      "hints": [
+      "선택 주황색 때문에 색이 안 보이면 Tab으로 [[Object Mode]]로 나가서 확인하세요.",
       "색을 바꿨는데 화면이 회색 그대로다. 기본 화면(솔리드)은 재질 색을 보이지 않아서다. Z를 누르고 [[Material Preview]]를 고른다.",
       "칼날만 다른 색이 된다. 부품을 합칠 때 생긴 빈 칸을 지우지 않아, 칼날 말고 나머지 부품이 빈 칸을 쓰고 있어서다. 빈 칸을 골라 − 버튼으로 지운다.",
       "빈 칸에 [[New]] 버튼을 눌러 칸이 세 개가 됐다. 칼날과 나머지 부품이 서로 다른 칸을 쓰고 있다. [[Edit Mode]]에서 A로 모두 고르고 회색 칸을 누른 채 [[Assign]]을 누르면 모두 회색이 된다."

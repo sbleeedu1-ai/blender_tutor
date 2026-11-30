@@ -287,3 +287,179 @@ def test_back_revisiting_does_not_auto_advance_and_marks_already_met():
     # Fresh step s1 auto-advances when condition is met
     p.on_state(snap(mode="OBJECT"))
     assert p.asking
+
+
+def test_revisiting_rechecks_scene_clears_on_undo_and_shows_done_without_auto_advance():
+    """12: revisiting checks real scene condition (not just finished list). Cmd+Z clears the badge back to normal
+    guidance; redoing it shows 'done' ('됐어요 ✓') without auto-advancing until [>]."""
+    steps = [
+        {"label": "s0", "name": "s0", "goal": "", "section": "s",
+         "ops": [{"what": "stretch", "say": "stretch", "detect": [["배율 늘어남", "Z"]]}],
+         "done": [["배율 늘어남", "Z"]]},
+        {"label": "s1", "name": "s1", "goal": "", "section": "s",
+         "ops": [{"what": "obj", "say": "obj", "detect": [["모드", "OBJECT"]]}],
+         "done": []},
+    ]
+    p = course.Progress({"id": "t", "name": "t", "steps": steps})
+    p.on_state(snap(active={"scale": [1, 1, 1]}))
+    p.on_state(snap(active={"scale": [1, 1, 3]}))
+    assert p.asking
+    p.answer(True)
+    assert p.index == 1 and "s0" in p.finished
+
+    # Go back to s0 while scale is still [1, 1, 3] -> 'already' ('이미 됐어요 ✓')
+    p.back()
+    assert p.index == 0 and p.revisiting
+    p.on_state(snap(active={"scale": [1, 1, 3]}))
+    assert p.already_met and p.revisit_state == "already" and not p.asking
+
+    # Cmd+Z reverts scale to [1, 1, 1] -> even though s0 is in finished, badge must clear
+    assert p.on_state(snap(active={"scale": [1, 1, 1]})) is True
+    assert not p.already_met and p.revisit_state == ""
+
+    # User stretches Z again -> shows 'done' ('됐어요 ✓') and waits for [>], no auto-advance
+    assert p.on_state(snap(active={"scale": [1, 1, 4]})) is True
+    assert p.index == 0 and p.op == 0 and not p.asking
+    assert p.already_met and p.revisit_state == "done"
+
+
+def test_asking_rechecks_condition_and_withdraws_on_undo():
+    """13: if Cmd+Z breaks the step's done condition while '됐나요?' is shown, asking turns off and returns to guidance."""
+    steps = [
+        {"label": "bevel", "name": "bevel", "goal": "", "section": "s",
+         "ops": [{"what": "add bevel", "say": "add bevel", "detect": [["모디파이어", "BEVEL"]]}],
+         "done": [["모디파이어", "BEVEL"]]},
+    ]
+    p = course.Progress({"id": "t", "name": "t", "steps": steps})
+    p.on_state(snap(active={"modifiers": []}))
+    p.on_state(snap(active={"modifiers": ["BEVEL"]}))
+    assert p.asking is True
+
+    # Cmd+Z removes BEVEL modifier -> withdraws asking and returns to op 0 guidance
+    assert p.on_state(snap(active={"modifiers": []})) is True
+    assert p.asking is False and p.op == 0 and "unask 0" in p.events
+
+    # Re-adding BEVEL brings asking back
+    assert p.on_state(snap(active={"modifiers": ["BEVEL"]})) is True
+    assert p.asking is True
+
+
+def test_restore_broken_json_and_changed_course_steps():
+    """17: broken JSON starts from scratch without raising; removed step label resumes at the nearest step."""
+    c = course.load_course("sword")
+    # Missing/renamed step label resumes at nearest step index with op=0
+    p = course.Progress(c, {"course": "sword", "step": 2, "step_label": "removed-step", "op": 3})
+    assert p.index == 2 and p.op == 0
+    # Out-of-bounds step clamps to last step
+    p2 = course.Progress(c, {"course": "sword", "step": 999, "step_label": "gone", "op": 5})
+    assert p2.index == len(c["steps"]) - 1 and p2.op == 0
+    # Shifted step order still finds the matching label
+    lbl = c["steps"][4]["label"]
+    p3 = course.Progress(c, {"course": "sword", "step": 1, "step_label": lbl, "op": 1})
+    assert p3.index == 4 and p3.op == 1
+    # Garbage types inside saved dict never raise
+    p4 = course.Progress(c, {"step": "bad", "op": -3, "finished": "nope", "helped": None})
+    assert p4.index == 0 and p4.op == 0 and p4.finished == [] and p4.helped == []
+
+    # practice.restore handles broken JSON without raising (using stubbed bpy)
+    import importlib
+    import types
+    fake_bpy = types.ModuleType("bpy")
+    fake_app = types.ModuleType("bpy.app")
+    fake_handlers = types.ModuleType("bpy.app.handlers")
+    fake_handlers.persistent = lambda f: f
+    fake_trans = types.ModuleType("bpy.app.translations")
+    fake_trans.pgettext_iface = lambda s, *_a: s
+    fake_app.handlers = fake_handlers
+    fake_app.translations = fake_trans
+    fake_bpy.app = fake_app
+    fake_bpy.types = types.SimpleNamespace(
+        Operator=object, Menu=object, Panel=object, Header=object, UILayout=object,
+        SpaceView3D=object, SpaceProperties=object, SpaceOutliner=object, SpaceNodeEditor=object, SpaceImageEditor=object,
+    )
+    fake_bpy.props = types.SimpleNamespace(EnumProperty=lambda **k: None, StringProperty=lambda **k: None, IntProperty=lambda **k: None)
+    stub_names = ("bpy", "bpy.app", "bpy.app.handlers", "bpy.app.translations",
+                  "blf", "bmesh", "gpu", "gpu_extras", "gpu_extras.batch", "mathutils")
+    saved_mods = {k: sys.modules.get(k) for k in stub_names}
+    try:
+        sys.modules["bpy"] = fake_bpy
+        sys.modules["bpy.app"] = fake_app
+        sys.modules["bpy.app.handlers"] = fake_handlers
+        sys.modules["bpy.app.translations"] = fake_trans
+        for mod_name in ("blf", "bmesh", "gpu", "gpu_extras", "gpu_extras.batch", "mathutils"):
+            m = types.ModuleType(mod_name)
+            m.batch_for_shader = lambda *a, **k: None
+            m.Vector = lambda *a, **k: a
+            sys.modules[mod_name] = m
+        scene_broken = {"blender_tutor_practice": "{broken json"}
+        ctx = types.SimpleNamespace(scene=scene_broken)
+        pkg = types.ModuleType("blender_tutor")
+        pkg.__path__ = [str(ROOT / "addon/blender_tutor")]
+        sys.modules["blender_tutor"] = pkg
+        practice_mod = importlib.import_module("blender_tutor.practice")
+        practice_mod.restore(ctx)
+        assert practice_mod._progress is None
+        ctx_valid = types.SimpleNamespace(scene={"blender_tutor_practice": json.dumps({"course": "sword", "step": 99, "step_label": "missing", "op": 2})})
+        practice_mod.restore(ctx_valid)
+        assert practice_mod._progress is not None and practice_mod._progress.index == len(c["steps"]) - 1 and practice_mod._progress.op == 0
+
+        # 6: select mode steps (1/2/3 keys) point at the top-left select mode button
+        assert practice_mod.point_for({"menu": "없음", "keys": "3", "detect": [["고른 면 수", 1]]}) == (
+            None, {"operator": "object.mode_set", "select": 2})
+        assert practice_mod.point_for({"menu": "없음", "keys": "1", "detect": []}) == (
+            None, {"operator": "object.mode_set", "select": 0})
+        assert practice_mod.point_for({"menu": "없음", "keys": "2", "detect": []}) == (
+            None, {"operator": "object.mode_set", "select": 1})
+
+        # 7: Mac numpad steps include menu path guidance and build menu_path spotlight target
+        op0 = {"menu": "View > Cameras > Active Camera", "keys": "넘버패드 0", "detect": []}
+        assert "View > Cameras > Active Camera" in (practice_mod.mac_numpad_note(op0, platform="darwin") or "")
+        assert practice_mod.mac_numpad_note(op0, platform="win32") is None
+        for key, expect_path in (("넘버패드 0", ["View", "Cameras", "Active Camera"]),
+                                 ("넘버패드 1", ["View", "Viewpoint", "Front"]),
+                                 ("넘버패드 3", ["View", "Viewpoint", "Right"]),
+                                 ("넘버패드 7", ["View", "Viewpoint", "Top"]),
+                                 ("넘버패드 5", ["View", "Perspective/Orthographic"]),
+                                 ("숫자패드 .", ["View", "Frame Selected"])):
+            pt = practice_mod.point_for({"menu": "없음", "keys": key, "detect": []})
+            assert pt is not None and pt[1]["menu_path"] == expect_path, (key, pt)
+
+        # 2a & 2b: spotlight exact label matching and step-by-step menu_path highlighting (no substring match!)
+        sp_mod = importlib.import_module("blender_tutor.spotlight")
+        sp_mod._state.update(
+            target={"menu": "VIEW3D_MT_object", "menu_path": ["Object", "Transform", "Scale"], "operator": "transform.resize"},
+            phase="shown", hits=0, menu_chain={}, menu_hit=None,
+        )
+        # Step 1: inside Object menu (depth=0), Transform submenu matches and registers its class
+        ctx_obj = {"rows": 0, "hit_row": None, "menu": "VIEW3D_MT_object", "depth": 0}
+        assert sp_mod._is_menu_step_target("menu", ("VIEW3D_MT_transform_object",), {"text": "Transform"}, ctx_obj) is True
+        assert sp_mod._state["menu_chain"]["VIEW3D_MT_transform_object"] == 1
+        assert sp_mod._is_menu_step_target("operator", ("transform.resize",), {"text": "Scale"}, ctx_obj) is False
+        # Step 2: inside Transform submenu (depth=1), "Scale Texture Space" must NOT match; only exact "Scale" matches
+        ctx_tr = {"rows": 0, "hit_row": None, "menu": "VIEW3D_MT_transform_object", "depth": 1}
+        assert sp_mod._is_menu_step_target("operator", ("transform.resize",), {"text": "Scale Texture Space"}, ctx_tr) is False
+        assert sp_mod._is_menu_step_target("operator", ("transform.resize",), {"text": "Scale"}, ctx_tr) is True
+        # Only one item may match per menu
+        ctx_tr["hit_row"] = 2
+        assert sp_mod._is_menu_step_target("operator", ("transform.resize",), {"text": "Scale"}, ctx_tr) is False
+    finally:
+        for k in list(sys.modules):
+            if k == "blender_tutor" or k.startswith("blender_tutor."):
+                sys.modules.pop(k, None)
+        for k, v in saved_mods.items():
+            if v is None:
+                sys.modules.pop(k, None)
+            else:
+                sys.modules[k] = v
+
+
+def test_assign_steps_include_edit_mode_orange_selection_note():
+    """16: Edit Mode material Assign steps include the one-line Tab/Object Mode check note in sword & shield courses."""
+    expected = "선택 주황색 때문에 색이 안 보이면 Tab으로"
+    for cid in ("sword", "shield"):
+        c = course.load_course(cid)
+        color_step = next(s for s in c["steps"] if s["label"] == "color-parts")
+        assert expected in color_step.get("check_note", "")
+        assign_ops = [op for op in color_step["ops"] if op.get("menu") == "Properties > Material > Assign"]
+        assert assign_ops and all(expected in op["say"] for op in assign_ops)
+

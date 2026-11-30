@@ -420,19 +420,19 @@ def card_lines() -> tuple[str, list[str], str]:
     if p.complete:
         result = p.course.get("result", "")
         did = "파일로 내보냈어요" if result.endswith(".glb") else "파일로 저장했어요"
-        return head, [f"완성했어요! {result} {did}. 수고하셨어요."], "다른 과정은 머리줄의 [따라 하기]에서 고를 수 있어요."
+        return head, [f"완성했어요! {result} {did}. 수고하셨어요."], "다른 과정은 ☰(과정·커리큘럼)에서 고를 수 있어요."
     op = p.operation
     if p.asking:
         nxt = p.steps[p.index + 1]["name"] if p.index + 1 < len(p.steps) else None
         ask = "목표 모양이 됐는지 보고 골라 주세요."
         ask += " 맞으면 다음 단계로 가요." if nxt else " 맞으면 과정을 마쳐요."
-        return head, [ask], f"머리줄의 [{S.YES}] 또는 [{STAY}]를 눌러 주세요."
+        return head, [ask], "엄지 버튼(됐어요)이나 손바닥 버튼(조금 더)을 눌러 주세요."
     if op is None:
         return head, [f"이 단계에서 할 조작은 다 했어요. 목표: {shown_text(step['goal'])}"], \
-            "모양이 이렇게 되었으면 머리줄의 [다음 ▶]을 눌러 주세요."
+            "모양이 이렇게 되었으면 주황 ▶ 버튼을 눌러 주세요."
     foot = f"조작 {p.op + 1}/{len(step['ops'])}"
     if not op.get("detect"):
-        foot += " · 다 되면 머리줄의 [다음 ▶]을 눌러 주세요."
+        foot += " · 다 되면 주황 ▶ 버튼을 눌러 주세요."
     return head, [shown_text(op["say"])], foot
 
 

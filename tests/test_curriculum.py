@@ -47,10 +47,9 @@ def test_words_follow_design_terms():
         assert bad not in text, f"'{bad}' 대신 '{hud_style.TERMS[bad]}'"
 
 
-def test_path_is_base_then_branch_without_repeats():
-    path = cm.path_for(CUR, "D9")
-    assert path[:12] == [f"F{i:02d}" for i in range(12)]
-    assert path[12:] == ["C01", "C02", "D8a", "D8b"]
+def test_path_is_basics_alone_or_branch_alone_without_repeats():
+    assert cm.path_for(CUR, "basic") == [f"F{i:02d}" for i in range(12)]
+    assert cm.path_for(CUR, "D9") == ["C01", "C02", "D8a", "D8b"]  # 갈래를 고르면 기초는 길에 없다
     # 애니메이션 길은 키 포즈(D4a)를 리깅(C07)보다 먼저: 리깅이 무엇을 위한 것인지 알고 들어가게(CG Cookie CORE V2, Ball State)
     d4 = cm.path_for(CUR, "D4")
     assert d4.index("D4a") < d4.index("C07")
@@ -246,6 +245,10 @@ def test_branches_open_after_basics_and_practice_comes_last():
     basics, then its own advanced units, then its own practice units."""
     assert not cm.unlocked(CUR, {"goal": "basic"})
     assert cm.unlocked(CUR, {"goal": "basic", "unlocked": True})
+    skipped = {"goal": "D1", "unlocked": True}  # [기초 건너뛰기] 뒤 갈래를 고르면 [다음]·진도 막대에 기초가 없다
+    assert cm.next_unit(CUR, skipped)["track"] != "F"
+    assert cm.counts(CUR, skipped)["path"] == (0, len(cm.path_for(CUR, "D1")))
+    assert not any(u.startswith("F") for u in cm.path_for(CUR, "D1"))
     units = cm.units_by_id(CUR)
     for b in CUR["branches"][1:]:
         tracks = [units[u]["track"] for u in cm.path_for(CUR, b["id"])]

@@ -85,15 +85,18 @@ def start_receiver(port: int, token: str, on_state: Callable[[dict], None], poin
             self.reply(200, (pointer if url.path == "/target" else mailbox).wait(int(after)))
 
         def do_POST(self):
+            length = int(self.headers.get("Content-Length") or 0)
+            # read the body before any refusal: answering while the sender is still writing makes Windows abort the
+            # connection (WinError 10053, CI 11-30) instead of handing the sender the refusal
+            raw = self.rfile.read(length) if 0 < length <= MAX_BODY else None
             if self.path not in ("/state", "/pointed", "/view"):
                 return self.reply(404, {"error": "not found"})
             if not self.token_ok():
                 return self.reply(403, {"error": "bad token"})
-            length = int(self.headers.get("Content-Length") or 0)
-            if not 0 < length <= MAX_BODY:
+            if raw is None:
                 return self.reply(400, {"error": "bad length"})
             try:
-                body = json.loads(self.rfile.read(length))
+                body = json.loads(raw)
             except ValueError:
                 return self.reply(400, {"error": "not json"})
             if not isinstance(body, dict):

@@ -24,7 +24,7 @@ uv run pytest -m blender        # Blender를 실제로 띄우는 시험
 
 ## 설치와 사용 (Mac·Windows)
 
-준비: Blender 5.2, [uv](https://docs.astral.sh/uv/), 이 저장소. 키는 저장소 맨 위 `.env`에 `BT_ANTHROPIC_API_KEY=...`, `OPENAI_API_KEY=...`로 둔다(도우미 창이 켜질 때 읽음).
+준비: Blender 5.2, [uv](https://docs.astral.sh/uv/), 이 저장소. API 키는 **내 컴퓨터에서 직접 만드는** `.env` 파일에 둔다. 저장소 맨 위 폴더에 `.env`를 새로 만들고 `BT_ANTHROPIC_API_KEY=...`, `OPENAI_API_KEY=...` 두 줄을 적는다(도우미 창이 켜질 때 읽음). 이 파일은 `.gitignore`에 들어 있어 GitHub에 올라가지 않고, 저장소에도 들어 있지 않다.
 
 ```sh
 uv sync
@@ -37,15 +37,15 @@ uv run python -m app.install --blender "C:\Program Files\Blender Foundation\Blen
 
 쓰기:
 
-1. Blender를 켜고 막히면 **F10**. 도우미 창이 없으면 켜지고(처음은 몇 초), 지금 작업 상태가 함께 간다.
-2. 질문을 쓰고 **Enter**(줄 바꿈은 Shift+Enter). 답 아래 설명서 주소는 눌러서 연다.
-3. 따라 해 보고 **해결됐어요 / 안 됐어요**를 누른다. 기록은 Mac `~/Library/Application Support/BlenderTutor/feedback.jsonl`, Windows `%APPDATA%\BlenderTutor\feedback.jsonl`.
-4. **Esc**로 창을 숨기면 화면 오른쪽 아래 파란 ? 아이콘이 남는다. 누르면 다시 뜬다. 끝내기는 아이콘 오른쪽 클릭.
+1. Blender를 켜면 3D 화면 위에 도우미가 겹쳐 뜬다. 가운데 아래 대화창, 그 위 질문 칸이다. 도우미 앱이 켜져 있으면 Blender 안에는 그리지 않는다(앱이 꺼져 있으면 예비로 Blender 안에 카드를 그린다).
+2. 막히면 질문 칸에 쓰고 **Enter**. **F10**을 누르면 키보드가 질문 칸으로 가고, 지금 작업 상태가 함께 간다. 답은 대화창에 첫 문장이 뜨고 **[전체 ▸]**로 다 본다. 답 아래 설명서 주소는 눌러서 연다.
+3. **☰**에서 과정·커리큘럼을 고른다. 처음엔 기초만 보이고, 기초를 끝내거나 **기초 건너뛰기**를 누르면 분야별 갈래가 열린다. 전체 지도의 단원을 누르면 그 단원으로 건너뛴다.
+4. **⌄**로 대화창을 접으면 동그라미만 남고, 누르면 다시 펼친다.
 
-이어서 묻는 질문은 앞 3개 문답을 함께 보고, 다른 .blend 파일을 열고 F10을 누르면 대화를 새로 시작한다. 도우미 창 기록은 임시 폴더의 `blender_tutor_app.log`.
+예전 채팅 창(`app/window.py`)을 쓸 때만 답 아래 **해결됐어요 / 안 됐어요**가 있고, 누른 기록은 내 컴퓨터에만 남는다(Mac `~/Library/Application Support/BlenderTutor/feedback.jsonl`, Windows `%APPDATA%\BlenderTutor\feedback.jsonl`). 어떤 답이 통했는지 나중에 보려는 기록이며 어디로도 보내지 않는다. 도우미 기록은 임시 폴더의 `blender_tutor_app.log`.
 
 ## 따라 하기(연습 과정)
 
-3D 화면 머리줄 오른쪽 **따라 하기 ▼**에서 과정(단순한 검·둥근 방패)을 고른다. 지금 할 조작이 3D 화면 아래 카드에 뜨고, 그 조작을 하면 저절로 다음 안내로 넘어간다. 감지할 수 없는 조작(색 고르기 등)은 머리줄 **다음**을 누른다. 단계가 끝나면 카드가 주황색으로 바뀌고 머리줄에 **네, 다음 단계로 / 아직**이 뜬다. 진행은 .blend 파일에 저장되어 다시 열면 이어 한다. 자세한 설명·자주 막히는 곳·설명서 링크는 머리줄의 ? 단추나 사이드바(N) '도우미' 탭.
+**☰** 커리큘럼의 기초 단원에서 **▶**를 누르면 과정(단순한 검·둥근 방패·사진)이 시작된다. 지금 할 조작이 대화창에 뜨고, 누를 곳은 주황 테두리와 캐릭터가 가리키며, 그 조작을 하면 저절로 다음 안내로 넘어간다. 감지할 수 없는 조작(색 고르기 등)은 주황 **▶**를 누르고, 앞 조작으로 돌아가려면 **◀**. 단계가 끝나면 "됐나요?"에 **엄지**(다음 단계로)나 **손바닥**(조금 더)을 누른다. 진행은 .blend 파일에 저장되어 다시 열면 이어 한다. 자세한 설명·자주 막히는 곳·설명서 링크·단계 목록은 대화창의 **전구** 버튼.
 
 과정 원본은 `content/courses/*.yaml`. 고친 뒤 `uv run python scripts/build_courses.py`로 애드온이 읽는 JSON을 만들고, `uv run python scripts/practice_walk.py sword`로 가상 화면 Blender에서 맞는 절차·틀린 절차를 따라 해 본다(과정 하나 약 10분, API 비용 없음).

@@ -42,11 +42,13 @@ def branch(cur: dict, goal: str) -> dict:
 
 
 def path_for(cur: dict, goal: str) -> list[str]:
-    """기초 전체 → 고른 갈래의 심화 → 그 갈래의 실무(겹치면 한 번만). 실무 단원은 갈래마다 골라 둔 것만 쓴다
-    (11-30 사용자 "실무 적용이 갈래마다 갈려야 한다면 그것도 다 따로")."""
-    out = [u["id"] for u in cur["units"] if u["track"] == "F"]
+    """기초만 고르면 기초 전체. 갈래를 고르면 그 갈래의 심화 → 그 갈래의 실무(겹치면 한 번만), 기초는 넣지 않는다
+    (11-30 사용자 "VFX 선택 상태에서는 기초가 보일 필요가 없다", "모든 심화과정에서"). 그래서 [다음]·진도 막대도 기초를 세지 않는다.
+    실무 단원은 갈래마다 골라 둔 것만 쓴다(11-30 사용자 "실무 적용이 갈래마다 갈려야 한다면 그것도 다 따로")."""
+    chosen = branch(cur, goal)
+    out = [u["id"] for u in cur["units"] if u["track"] == "F"] if chosen["id"] == "basic" else []
     units = units_by_id(cur)
-    picked = branch(cur, goal)["path"]
+    picked = chosen["path"]
     for uid in [u for u in picked if units.get(u, {}).get("track") != "P"] + [u for u in picked if units.get(u, {}).get("track") == "P"]:
         if uid not in out:
             out.append(uid)

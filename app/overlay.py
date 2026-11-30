@@ -842,8 +842,7 @@ class Card(Box):
         whole = self._section(col, "전체 지도", "list", False)
         track = None
         units = cur.get("map", [])
-        base = [u for u in units if u.get("base")]
-        branch = cur.get("goal") != "basic" and base
+        branch = cur.get("goal", "basic") != "basic"
         if branch:  # 갈래를 고르면 그 갈래만, 단원마다 목표·점검 문장까지(11-30 사용자 "VFX 선택 상태에서는 기초가 보일 필요가 없다")
             units = [u for u in units if not u.get("base")]
         for u in units:

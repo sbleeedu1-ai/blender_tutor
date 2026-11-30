@@ -375,3 +375,22 @@ def test_character_spot_avoids_the_dialog_other_frames_and_edges(qapp):
     assert got["why"] == [] and got["score"] < 150
     edge = place_buddy(QRectF(1010, 40, 60, 30), host, bounds, [], [dialog], (160, 30))  # a button right of the 3D view
     assert host.contains(QRectF(edge["x"], edge["y"], BUDDY, BUDDY))  # it stands inside the 3D view, not on buttons
+
+
+def test_surfaces_stay_out_of_mission_control(monkeypatch):
+    """Mac recording 11-30: Mission Control laid the question box and dialog out as loose windows beside Blender."""
+    from app import macapi
+
+    class Win:
+        behavior = (1 << 2) | (1 << 5) | (1 << 7)  # Managed, ParticipatesInCycle, FullScreenPrimary, as Qt may leave it
+
+        def collectionBehavior(self):
+            return self.behavior
+
+        def setCollectionBehavior_(self, b):
+            self.behavior = b
+
+    win = Win()
+    monkeypatch.setattr(macapi, "_own", lambda n: win)
+    macapi.stay_with_blender(7)
+    assert win.behavior == (1 << 3) | (1 << 6) | (1 << 8)  # Transient, IgnoresCycle, FullScreenAuxiliary only

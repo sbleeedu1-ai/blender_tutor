@@ -109,6 +109,13 @@ def hide_from_dock() -> None:
 
 
 NON_ACTIVATING = 1 << 7  # NSWindowStyleMaskNonactivatingPanel: a click on the panel does not make the helper the front app
+# NSWindowCollectionBehavior Transient | IgnoresCycle | FullScreenAuxiliary: Mission Control and Expose hide the
+# surfaces instead of laying them out as loose windows beside Blender (Mac recording 11-30), Cmd-` skips them,
+# and they may sit over a full-screen Blender.
+OVERLAY_BEHAVIOR = (1 << 3) | (1 << 6) | (1 << 8)
+# the groups AppKit wants at most one of (Managed/Transient/Stationary, cycle, full screen): cleared first so Qt's own
+# bits cannot make an invalid mix, which AppKit rejects with an exception
+BEHAVIOR_GROUPS = sum(1 << b for b in (2, 3, 4, 5, 6, 7, 8, 9))
 
 
 def no_activate(window: int) -> None:
@@ -117,6 +124,13 @@ def no_activate(window: int) -> None:
     own = _own(window)
     if own is not None and isinstance(own, AppKit.NSPanel):
         own.setStyleMask_(own.styleMask() | NON_ACTIVATING)
+
+
+def stay_with_blender(window: int) -> None:
+    """Mission Control and Expose leave this surface out instead of laying it out as a loose window (Mac recording 11-30)."""
+    own = _own(window)
+    if own is not None and hasattr(own, "setCollectionBehavior_"):
+        own.setCollectionBehavior_((own.collectionBehavior() & ~BEHAVIOR_GROUPS) | OVERLAY_BEHAVIOR)
 
 
 def give_focus(pid: int) -> bool:

@@ -1004,6 +1004,8 @@ class Overlay:
         shown = tuple(w for w in (self.layer, self.card, self.ask_box, self.dialog, self.circle) if w.isVisible())
         numbers = [macapi.native_window(int(w.winId())) for w in shown]
         for w, n in zip(shown, numbers, strict=True):  # clicks on these leave Blender in front (the question box still takes typing)
+            if n:
+                macapi.stay_with_blender(n)
             if w is not self.ask_box and n:
                 macapi.no_activate(n)  # every time: Qt resets the style mask when it redraws a window (Mac check 11-30)
         fresh = [n for n in numbers if n and n not in self.quiet]

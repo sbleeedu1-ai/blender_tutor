@@ -92,7 +92,7 @@ def view() -> dict:
            "just_done": _course_name(_cache["just_done"]) if _cache["just_done"] else None,
            "review": _cache["review"], "next": None,
            "map": [{"id": uid, "name": units[uid]["name"], "track": names[units[uid]["track"]],
-                    "mark": _mark(uid, done, nxt)} for uid in cm.path_for(cur, prog.get("goal", "basic"))]}
+                    "mark": _mark(uid, done, nxt), "base": units[uid]["track"] == "F"} for uid in cm.path_for(cur, prog.get("goal", "basic"))]}
     if nxt is not None:
         kind, value = cm.action_for(nxt, prog, course_mod.course_ids())
         out["next"] = {"id": nxt["id"], "name": nxt["name"], "goal": nxt.get("goal", ""), "check": nxt.get("check", []),
@@ -155,6 +155,19 @@ class TUTOR_OT_curriculum_goal(bpy.types.Operator):
 
     def execute(self, context):
         progress()["goal"] = self.goal
+        save()
+        _redraw()
+        return {"FINISHED"}
+
+
+class TUTOR_OT_curriculum_pick(bpy.types.Operator):
+    """전체 지도에서 이 단원으로 건너뛴다(앞 단원은 끝낸 것으로 치지 않아요)"""
+    bl_idname = "tutor.curriculum_pick"
+    bl_label = "이 단원으로"
+    unit: bpy.props.StringProperty()
+
+    def execute(self, context):
+        progress()["pick"] = self.unit
         save()
         _redraw()
         return {"FINISHED"}
@@ -384,7 +397,7 @@ class TUTOR_PT_curriculum_map(bpy.types.Panel):
             box.label(text=cur.get("final_note", ""), icon="INFO")
 
 
-CLASSES = (TUTOR_OT_curriculum_goal, TUTOR_OT_curriculum_done, TUTOR_OT_curriculum_review, TUTOR_OT_curriculum_learner, TUTOR_OT_curriculum_export,
+CLASSES = (TUTOR_OT_curriculum_goal, TUTOR_OT_curriculum_pick, TUTOR_OT_curriculum_done, TUTOR_OT_curriculum_review, TUTOR_OT_curriculum_learner, TUTOR_OT_curriculum_export,
            TUTOR_PT_curriculum, TUTOR_PT_curriculum_map)
 
 

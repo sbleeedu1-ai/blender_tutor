@@ -34,6 +34,7 @@ from PySide6.QtWidgets import (
     QHBoxLayout,
     QLabel,
     QLineEdit,
+    QPlainTextEdit,
     QPushButton,
     QScrollArea,
     QSizePolicy,
@@ -748,24 +749,24 @@ class Card(Box):
         cur = view.get("curriculum") or {}
         if cur:
             self._curriculum(col, cur)
-        courses = self._section(col, S.COURSES, "play", not cur.get("next"))
-        stage = None
-        for c in sorted(view.get("courses", []), key=lambda c: (c["stage"], c["level"] == "영상")):
-            if c["stage"] != stage:
-                stage = c["stage"]
-                if stage:
-                    courses.addWidget(label(stage, "head"))
+        # 따라 하기와 커리큘럼을 하나로(11-30 사용자 "왜 따로냐"): 들어 있는 과정은 모두 커리큘럼 단원이 부르니, 따로 둘 것은
+        # 영상으로 만든 내 과정뿐이다. 커리큘럼이 없을 때만 예전처럼 과정 목록 전체를 보인다.
+        mine = [c for c in view.get("courses", []) if c["level"] == "영상"] if cur else view.get("courses", [])
+        video = self._section(col, S.VIDEO_MAKE, "play", not cur)
+        for c in sorted(mine, key=lambda c: (c["stage"], c["level"] == "영상")):
             b = IconButton("play", c["summary"], c["name"])
             b.clicked.connect(lambda _=False, cid=c["id"]: self.send({"do": "start", "course": cid}))
-            courses.addWidget(b)
-        video = self._section(col, S.VIDEO_MAKE, "play", False)
+            video.addWidget(b)
         video.addWidget(label(S.VIDEO_HOWTO_SHORT, "help"))
         url = QLineEdit()  # the learner brings the video; no list is built into the app (11-30 user)
         url.setPlaceholderText(S.VIDEO_URL_HOLDER)
+        script = QPlainTextEdit()  # the transcript is pasted here (11-30 user: the help said "copy" with no place to put it)
+        script.setPlaceholderText(S.VIDEO_SCRIPT_HOLDER)
+        script.setFixedHeight(70)
         make = QPushButton(S.VIDEO_MAKE)
         make.clicked.connect(lambda: self.send({"do": "video_course", "url": url.text().strip(), "title": "",
-                                                "transcript": QGuiApplication.clipboard().text()}))
-        for w in (url, make):
+                                                "transcript": script.toPlainText().strip()}))
+        for w in (url, script, make):
             video.addWidget(w)
         col.addStretch(1)
 
@@ -817,6 +818,7 @@ class Card(Box):
         row = QHBoxLayout()
         name = QLineEdit(cur.get("learner", ""))
         name.setPlaceholderText("내 이름")
+        name.hide()  # 발표 동안 숨김(11-30 사용자). 반 보고서용으로 발표 뒤 다시 켤 수 있게 코드는 둔다
         name.editingFinished.connect(lambda: self.send({"do": "learner", "name": name.text().strip()}))
         out = IconButton("export", "진도 파일 저장")
         out.clicked.connect(lambda: self.send({"do": "export"}))
@@ -825,11 +827,20 @@ class Card(Box):
         sec.addLayout(row)
         whole = self._section(col, "전체 지도", "list", False)
         track = None
-        for u in cur.get("map", []):
+        units = cur.get("map", [])
+        base = [u for u in units if u.get("base")]
+        if cur.get("goal") != "basic" and base:  # 고른 갈래가 보이게: 기초는 한 줄로 접는다(11-30 사용자 "VFX인데 기초만 보임")
+            whole.addWidget(label(f"{base[0]['track']} {sum(u['mark'] == '✓' for u in base)}/{len(base)}", "head"))
+            units = [u for u in units if not u.get("base")]
+        for u in units:
             if u["track"] != track:
                 track = u["track"]
                 whole.addWidget(label(track, "head"))
-            whole.addWidget(label(f"{u['mark']} {u['id']} {u['name']}", "done" if u["mark"] == "✓" else "card"))
+            row = QPushButton(f"{u['mark']} {u['id']} {u['name']}")  # 누르면 그 단원으로 건너뛴다(11-30 사용자)
+            row.setObjectName("unit_done" if u["mark"] == "✓" else "unit")
+            row.setCursor(Qt.PointingHandCursor)
+            row.clicked.connect(lambda _=False, uid=u["id"]: self.send({"do": "pick", "unit": uid}))
+            whole.addWidget(row)
 
 
 def _paint_icon(widget: QWidget, kind: str) -> None:
@@ -1004,6 +1015,8 @@ class Overlay:
         shown = tuple(w for w in (self.layer, self.card, self.ask_box, self.dialog, self.circle) if w.isVisible())
         numbers = [macapi.native_window(int(w.winId())) for w in shown]
         for w, n in zip(shown, numbers, strict=True):  # clicks on these leave Blender in front (the question box still takes typing)
+            if n:
+                macapi.stay_with_blender(n)
             if w is not self.ask_box and n:
                 macapi.no_activate(n)  # every time: Qt resets the style mask when it redraws a window (Mac check 11-30)
         fresh = [n for n in numbers if n and n not in self.quiet]

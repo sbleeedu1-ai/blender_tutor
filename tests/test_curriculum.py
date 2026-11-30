@@ -229,3 +229,13 @@ def test_do_for_me_actions_are_declarative():
     assert course.do_problem({"op": "__import__('os')"}) and course.do_problem({"times": 2, "prop": "__class__.x"})
     assert course.do_problem({"exec": "x"}) and course.do_problem({"select_type": "ARMATURE"})
     assert course.do_problem({"op": "object.join", "props": {}}) is None
+
+
+def test_picking_a_unit_jumps_there_without_ticking_the_ones_before():
+    """11-30 user: pressing a unit on the whole map goes straight to it; the skipped units stay undone."""
+    cur = cm.load()
+    path = cm.path_for(cur, "basic")
+    prog = {"goal": "basic", "pick": path[2]}
+    assert cm.next_unit(cur, prog)["id"] == path[2]
+    assert not cm.done_units(cur, prog)
+    assert cm.next_unit(cur, {"goal": "basic", "pick": "NOPE"})["id"] == path[0]

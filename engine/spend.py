@@ -9,6 +9,7 @@ from __future__ import annotations
 import datetime as dt
 import json
 import os
+import sys
 import threading
 from pathlib import Path
 
@@ -98,14 +99,29 @@ def priced(model: str) -> None:
                          "and the daily cap would not see what this call costs")
 
 
+# 11-30 user: "API 는 이거에만 쓰게끔" (the product's answer path). A paid call is made only from engine/ code (the
+# answer, its search terms); translating, grading, menu reading and proxy answers go to subscription workers.
+PRODUCT = ROOT / "engine"
+
+
+def product_caller(depth: int = 2) -> None:
+    """Stop a paid call whose caller is not in engine/ (11-30: nine bench runs graded on the API spent $2.68)."""
+    path = Path(sys._getframe(depth).f_code.co_filename).resolve()
+    if PRODUCT not in path.parents:
+        raise PermissionError(f"paid API call from {path}: the API is for the product's answer path (engine/) only; "
+                              "use a subscription worker (bench.evaluate --offline)")
+
+
 def anthropic_client(guard=None) -> anthropic.Anthropic:
-    """The only way this project makes an Anthropic client: create and stream calls log their cost.
-    `guard`, when given, runs before every call and raises to stop it (bench.budget.client: the daily cap)."""
+    """The only way this project makes an Anthropic client: create and stream calls log their cost and must come
+    from engine/ (product_caller). `guard`, when given, runs before every call and raises to stop it
+    (bench.budget.client: the daily cap)."""
     key = os.environ.get("BT_ANTHROPIC_API_KEY") or os.environ.get("ANTHROPIC_API_KEY")
     client = anthropic.Anthropic(api_key=key)
     create, stream = client.messages.create, client.messages.stream
 
     def logged_create(**kw):
+        product_caller()
         priced(kw["model"])
         if guard:
             guard()
@@ -114,6 +130,7 @@ def anthropic_client(guard=None) -> anthropic.Anthropic:
         return r
 
     def logged_stream(**kw):
+        product_caller()
         priced(kw["model"])
         if guard:
             guard()

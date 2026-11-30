@@ -33,7 +33,7 @@ LAUNCH_AGAIN = 60.0   # 앱을 켠 뒤 이만큼은 다시 켜지 않는다
 COMMAND_TIMEOUT = 25.0  # longer than app/receiver.py WAIT
 
 _link = {"cv": threading.Condition(), "outbox": None, "sent_key": None, "sent_at": 0.0, "ok_at": -1e9,
-         "launched_at": -1e9, "full_at": -1e9, "threads": [], "commands": queue.Queue(), "catalog": None}
+         "launched_at": -1e9, "full_at": -1e9, "threads": [], "commands": queue.Queue()}
 
 
 # --- 켜짐 ---------------------------------------------------------------------------------------
@@ -45,8 +45,13 @@ def wanted() -> bool:
         return False
 
 
+SHEET_ENV = "BLENDER_TUTOR_SHEET"  # scripts/pointer_sheet.py: act as if the app draws (clean captures), never launch it
+
+
 def active() -> bool:
     """지금 바깥 앱이 그리는 중인가(앱이 최근에 받았을 때만)."""
+    if os.environ.get(SHEET_ENV):
+        return True
     return wanted() and time.monotonic() - _link["ok_at"] < ALIVE_SECONDS
 
 
@@ -143,14 +148,13 @@ def host_rect(window) -> list[int] | None:
 
 
 def highlights() -> list[list[int]]:
-    """누를 곳 네모들(창 픽셀). spotlight가 찾은 것 + 속성 창 탭 줄(먼저 탭을 눌러야 할 때)."""
+    """누를 곳 네모들(창 픽셀). spotlight가 찾은 것 + 속성 창 탭 하나(먼저 탭을 눌러야 할 때)."""
     boxes = [_rect(*b) for b in spotlight.found().values()]
     want = practice._point["want"]
     if want and want[0] == "tab":
-        props = practice._properties(bpy.context)
-        nav = props and next((r for r in props.regions if r.type == "NAVIGATION_BAR" and r.width > 1), None)
-        if nav:
-            boxes.append(_rect(nav.x, nav.y, nav.width, nav.height))
+        box = practice.tab_box(practice._properties(bpy.context), want[1])
+        if box:
+            boxes.append(_rect(*box))
     return boxes
 
 
@@ -172,18 +176,16 @@ def practice_view() -> dict | None:
         "result": p.course.get("result", ""),
         "steps": [{"name": s["name"], "section": s["section"], "done": s["label"] in p.finished} for s in p.steps],
         "pointer": None if anchor is None else {"box": _rect(*anchor[:4]), "say": anchor[4]},
-    }
+    } | ({} if anchor is not None else {"pointer": auto_pointer(op)})
 
 
-def catalog_view() -> list[dict]:
-    if _link["catalog"] is None:
-        try:
-            data = practice.catalog()
-            _link["catalog"] = [{k: v.get(k) for k in ("n", "title", "field", "length", "stage", "url")}
-                                for v in data["videos"] if not v.get("playlist")]
-        except (OSError, ValueError, KeyError):
-            _link["catalog"] = []
-    return _link["catalog"]
+def auto_pointer(op: dict | None) -> dict | None:
+    """Every step with an orange frame: the character goes beside it and says the step's why (11-30 user: "가리켜서
+    보여 줄 필요가 있을 때 … 모든 과정에 있으면 더 좋고"). The frames come from spotlight, so no step needs its own."""
+    boxes = list(spotlight.found().values())
+    if not boxes or not op:
+        return None
+    return {"box": _rect(*boxes[0]), "say": op.get("why") or ""}
 
 
 def window_pixels(window) -> tuple[float, float]:
@@ -209,7 +211,6 @@ def view() -> dict | None:
         "practice": practice_view(),
         "courses": [{"id": cid, "name": c["name"], "summary": c.get("summary", ""), "stage": c.get("stage") or "",
                      "level": c.get("level", "")} for cid, c in practice.courses().items()],
-        "videos": catalog_view(),
         "curriculum": curriculum.view(),
         "file": os.path.basename(bpy.data.filepath),
     }
@@ -256,6 +257,10 @@ def run(command: dict) -> str | None:
                                               transcript=str(command["transcript"]))
         elif do == "goal":
             bpy.ops.tutor.curriculum_goal(goal=str(command["goal"]))
+        elif do == "unlock":
+            bpy.ops.tutor.curriculum_unlock()
+        elif do == "pick":
+            bpy.ops.tutor.curriculum_pick(unit=str(command["unit"]))
         elif do == "unit_done":
             bpy.ops.tutor.curriculum_done("EXEC_DEFAULT", unit=str(command["unit"]))
         elif do == "review":
@@ -298,6 +303,8 @@ def _take_commands() -> int:
 
 
 def _launch(config: dict) -> None:
+    if os.environ.get(SHEET_ENV):
+        return
     if time.monotonic() - _link["launched_at"] < LAUNCH_AGAIN:
         return
     _link["launched_at"] = time.monotonic()
@@ -338,6 +345,19 @@ def tick():
     return FAST if shown else INTERVAL
 
 
+class TUTOR_OT_dump_view(bpy.types.Operator):
+    """Write what the app would get now (view()) to a file: scripts/pointer_sheet.py renders the overlay from it."""
+    bl_idname = "tutor.dump_view"
+    bl_label = "도우미 화면 정보 저장"
+    bl_options = {"INTERNAL"}
+
+    filepath: bpy.props.StringProperty()
+
+    def execute(self, context):
+        Path(self.filepath).write_text(json.dumps(view(), ensure_ascii=False), encoding="utf-8")
+        return {"FINISHED"}
+
+
 class TUTOR_AP_prefs(bpy.types.AddonPreferences):
     bl_idname = __package__
 
@@ -352,6 +372,7 @@ class TUTOR_AP_prefs(bpy.types.AddonPreferences):
 
 def register():
     bpy.utils.register_class(TUTOR_AP_prefs)
+    bpy.utils.register_class(TUTOR_OT_dump_view)
     bpy.app.timers.register(tick, first_interval=1.0, persistent=True)
 
 
@@ -360,4 +381,5 @@ def unregister():
         bpy.app.timers.unregister(tick)
     practice.OUTSIDE["on"] = False
     spotlight.DRAW["frame"] = True
+    bpy.utils.unregister_class(TUTOR_OT_dump_view)
     bpy.utils.unregister_class(TUTOR_AP_prefs)

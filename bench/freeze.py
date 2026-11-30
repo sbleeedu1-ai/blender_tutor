@@ -38,7 +38,7 @@ GUARD_PATTERNS = ["bench/budget.py", "bench/freeze.py", "bench/ledger.py", "engi
                   "tests/test_bench_frozen.py", "tests/test_guards_frozen.py", "tests/test_ledger.py",
                   "tests/test_pr_split.py", "tests/test_conflict_guard.py", "tests/test_spend_paths.py",
                   "tests/test_budget.py", "tests/test_goal_gap.py", "tests/test_hourly_check.py", "tests/test_no_secrets.py",
-                  "tests/test_decisions.py", "scripts/review_packet.py"]
+                  "tests/test_api_product_only.py", "tests/test_decisions.py", "scripts/review_packet.py"]
 
 
 def _digest(p: Path) -> str:

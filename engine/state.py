@@ -100,3 +100,26 @@ def state_text(s: dict) -> str:
     if s.get("recent_ops"):
         lines.append("Recent operations: " + ", ".join(s["recent_ops"]))
     return "\n".join(lines)
+
+
+def search_hints(s: dict | None) -> list[str]:
+    """Manual names for scene facts a beginner's question rarely names but the cause often is. The search terms
+    come from the question alone, so a question about "blue lines" found sculpt pages while the scene held an
+    annotation layer (11-30: dev D08 got no annotation page in 37 runs, E21 no UV page in 38). Each fact is a
+    general Blender one, not a dev question's answer."""
+    if not s:
+        return []
+    objs = s.get("objects", [])
+    health = [o.get("health") or {} for o in objs]
+    views = s.get("views", [])[:1]
+    facts = [
+        (any(o.get("no_uv_map") for o in objs), "The mesh has no UV map, so an image texture reads one pixel: UV Maps, Unwrap, Smart UV Project"),
+        (bool(s.get("annotations")), "Annotation strokes drawn in the viewport: Annotate tool, Annotate Eraser, Annotations layers"),
+        (any(v.get("persp") == "ORTHO" for v in views), "The 3D View is orthographic: Perspective/Orthographic toggle, Camera View, focal length"),
+        (any(v.get("local_view") for v in views), "The 3D View is in Local View: only some objects are shown"),
+        (any(h.get("faces_flipped_vs_recalc_outside") for h in health), "Some faces point inward (flipped normals): Face Orientation overlay, Recalculate Outside"),
+        (any(h.get("duplicate_verts") for h in health), "The mesh has overlapping duplicate vertices: Merge by Distance"),
+        (any(o.get("hidden") for o in objs) or any(h.get("hidden_faces") for h in health), "Something is hidden: Hide, Reveal Hidden"),
+        (any(h.get("sculpt_mask_masked_share") for h in health), "Part of the mesh is masked in Sculpt Mode: Mask, Clear Mask"),
+    ]
+    return [names for on, names in facts if on]

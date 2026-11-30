@@ -14,6 +14,7 @@
 | 값 | 사는 곳 | 지키는 것 |
 |---|---|---|
 | API 하루 상한 | `bench/budget.py` | `tests/test_budget.py`, `tests/test_spend_paths.py` |
+| API는 제품 답 경로에만 | `engine/spend.py` `product_caller` | `tests/test_api_product_only.py` |
 | 목표 숫자, '다 됐다' 판정 | `goals.json`, `scripts/goal_gap.py` | `tests/test_goal_gap.py` |
 | 검수대(문항·검사·채점) | `bench/FROZEN` | `tests/test_bench_frozen.py`, `tests/test_pr_split.py` |
 | 측정 기록 | `bench/ledger.jsonl` | `tests/test_ledger.py` |
@@ -55,6 +56,7 @@
 ## 돈 (6·7)
 
 - Anthropic API는 하루 상한까지만 쓴다. 값은 `bench/budget.py` 한 곳에 있고 여기에 숫자를 옮겨 적지 않는다. 넘기려면 사용자 허락(`--over-cap`)이 있어야 한다. 돈 드는 호출은 모두 `engine/spend.py`를 거쳐 지출 기록에 남는다.
+- API는 제품 답 경로(`engine/`의 답·검색어·임베딩)에만 쓴다. 번역·채점·메뉴 그림 읽기·대리 답·분석은 모두 구독 일꾼이 하고, API로 돌리는 옵션은 없다(2026-11-30 사용자 "API 는 이거에만 쓰게끔"). `engine/spend.py` `product_caller`가 `engine/` 밖에서 온 유료 호출을 막는다(`tests/test_api_product_only.py`).
 - Google·OpenAI API는 제품 검색용 임베딩에만 쓴다. 답·검토·채점에는 쓰지 않는다(`tests/test_spend_paths.py`).
 
 ## 측정 (9-13)

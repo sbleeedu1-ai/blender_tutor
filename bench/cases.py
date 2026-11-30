@@ -31,7 +31,7 @@ import time
 from pathlib import Path
 
 from bench import private
-from bench.run import ROOT, jobs, passed, run_job
+from bench.run import ROOT, MenuPending, jobs, passed, run_job
 
 CONTENT = ROOT / "content" / "bench"
 SCENES = CONTENT / "scenes"
@@ -87,6 +87,8 @@ def job_for(case: dict, actions: list[dict], **extra) -> dict:
 
 def play(case: dict, actions: list[dict], out_dir: Path, **extra) -> dict:
     result = run_job(job_for(case, actions, **extra), out_dir)
+    if result.get("pending"):  # a menu picture no worker has read yet: neither a pass nor a fail
+        raise MenuPending(result["pending"])
     result["passed"] = passed(result)
     return result
 

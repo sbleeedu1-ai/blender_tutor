@@ -6,6 +6,7 @@
 
 from __future__ import annotations
 
+import os
 from datetime import date
 from pathlib import Path
 
@@ -33,6 +34,9 @@ def _on_load(*_):
     _cache["rendered"] = False
 
 
+PROGRESS_ENV = "BLENDER_TUTOR_PROGRESS"
+
+
 def curriculum() -> dict:
     if _cache["cur"] is None:
         _cache["cur"] = cm.load()
@@ -40,6 +44,10 @@ def curriculum() -> dict:
 
 
 def progress_file() -> Path:
+    """The learner's progress. Checks that drive Blender set BLENDER_TUTOR_PROGRESS to a temp file, so a scripted run
+    never ticks units in the learner's own map (11-30: F00·F01·F04 were ticked by a Mac check)."""
+    if os.environ.get(PROGRESS_ENV):
+        return Path(os.environ[PROGRESS_ENV])
     try:
         return Path(bpy.utils.extension_path_user(__package__, path="", create=True)) / "progress.json"
     except (ValueError, AttributeError, OSError):
@@ -79,12 +87,15 @@ def view() -> dict:
     done, units = cm.done_units(cur, prog), cm.units_by_id(cur)
     names = {t["id"]: t["name"] for t in cur["tracks"]}
     out = {"goal": goal["id"], "goal_name": goal["name"], "who": goal.get("who", ""),
-           "goals": [{"id": b["id"], "name": b["name"]} for b in cur["branches"]],
+           "goals": [{"id": b["id"], "name": b["name"]} for b in cur["branches"]
+                     if b["id"] == "basic" or cm.unlocked(cur, prog)],
+           "locked": not cm.unlocked(cur, prog),
            "base": list(c["F"]), "path": list(c["path"]), "learner": prog.get("learner", ""),
            "just_done": _course_name(_cache["just_done"]) if _cache["just_done"] else None,
            "review": _cache["review"], "next": None,
            "map": [{"id": uid, "name": units[uid]["name"], "track": names[units[uid]["track"]],
-                    "mark": _mark(uid, done, nxt)} for uid in cm.path_for(cur, prog.get("goal", "basic"))]}
+                    "mark": _mark(uid, done, nxt), "base": units[uid]["track"] == "F",
+                    "goal": units[uid].get("goal", ""), "check": units[uid].get("check", [])} for uid in cm.path_for(cur, prog.get("goal", "basic"))]}
     if nxt is not None:
         kind, value = cm.action_for(nxt, prog, course_mod.course_ids())
         out["next"] = {"id": nxt["id"], "name": nxt["name"], "goal": nxt.get("goal", ""), "check": nxt.get("check", []),
@@ -101,7 +112,7 @@ def _announce(course_id: str) -> None:
 
     def draw(menu, _context):
         menu.layout.label(text=text)
-        menu.layout.label(text="사이드바(N) 도우미 탭 > 커리큘럼에서 이어서 해요.")
+        menu.layout.label(text="☰(과정·커리큘럼)에서 이어서 해요.")
 
     wm = bpy.context.window_manager
     if not wm.windows:
@@ -147,6 +158,31 @@ class TUTOR_OT_curriculum_goal(bpy.types.Operator):
 
     def execute(self, context):
         progress()["goal"] = self.goal
+        save()
+        _redraw()
+        return {"FINISHED"}
+
+
+class TUTOR_OT_curriculum_unlock(bpy.types.Operator):
+    """기초를 건너뛰고 심화 갈래를 고를 수 있게 해요(기초 단원은 끝낸 것으로 치지 않아요)"""
+    bl_idname = "tutor.curriculum_unlock"
+    bl_label = "기초 건너뛰기"
+
+    def execute(self, context):
+        progress()["unlocked"] = True
+        save()
+        _redraw()
+        return {"FINISHED"}
+
+
+class TUTOR_OT_curriculum_pick(bpy.types.Operator):
+    """전체 지도에서 이 단원으로 건너뛴다(앞 단원은 끝낸 것으로 치지 않아요)"""
+    bl_idname = "tutor.curriculum_pick"
+    bl_label = "이 단원으로"
+    unit: bpy.props.StringProperty()
+
+    def execute(self, context):
+        progress()["pick"] = self.unit
         save()
         _redraw()
         return {"FINISHED"}
@@ -376,7 +412,7 @@ class TUTOR_PT_curriculum_map(bpy.types.Panel):
             box.label(text=cur.get("final_note", ""), icon="INFO")
 
 
-CLASSES = (TUTOR_OT_curriculum_goal, TUTOR_OT_curriculum_done, TUTOR_OT_curriculum_review, TUTOR_OT_curriculum_learner, TUTOR_OT_curriculum_export,
+CLASSES = (TUTOR_OT_curriculum_goal, TUTOR_OT_curriculum_unlock, TUTOR_OT_curriculum_pick, TUTOR_OT_curriculum_done, TUTOR_OT_curriculum_review, TUTOR_OT_curriculum_learner, TUTOR_OT_curriculum_export,
            TUTOR_PT_curriculum, TUTOR_PT_curriculum_map)
 
 

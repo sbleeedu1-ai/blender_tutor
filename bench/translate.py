@@ -8,13 +8,10 @@ written, so the bench can catch it.
 from __future__ import annotations
 
 import json
-import os
 
-from bench import budget
-from engine.answer import cost
 from engine.state import state_text
 
-MODEL = os.environ.get("BT_TRANSLATE_MODEL", "claude-opus-5-5")
+MODEL = "claude-opus-5-5"  # the subscription worker that answers these requests (bench.evaluate --offline)
 
 SYSTEM = """You turn a Blender helper's answer (Korean) into the exact UI actions a careful beginner would perform, \
 for a test bench that replays them in a real Blender 5.2 window. You are NOT the expert: you follow the answer literally.
@@ -179,15 +176,4 @@ def parse(text: str) -> dict:
     if start < 0:
         raise ValueError(f"translator gave no JSON: {text[:300]}")
     out, _ = json.JSONDecoder().raw_decode(text[start:])
-    return out
-
-
-def translate(question: str, answer: str, state: dict, client=None, model: str = MODEL,
-              files: list[str] | None = None) -> dict:
-    """`files`: names in the run folder (the open .blend, files the case expects to be written or read)."""
-    client = client or budget.client()
-    r = client.messages.create(model=model, max_tokens=8000, output_config={"effort": "low"}, system=SYSTEM,
-                               messages=[{"role": "user", "content": request(question, answer, state, files)}])
-    out = parse(next((b.text for b in r.content if b.type == "text"), ""))
-    out["dollars"] = cost(model, r.usage)
     return out

@@ -10,9 +10,8 @@ on:
         description: also run the windows and blender jobs
         type: boolean
         default: false
-# 11-29: the month's free Actions minutes were 90% used (Windows minutes count double). A newer push to the same PR
-# cancels the older run; windows and blender run only once a PR carries 'merge' (scripts/merge_pr.py still requires
-# them to pass on the PR's head, so nothing merges without them) or on a manual run with 'full'.
+# 11-30: the repository is public, so Actions minutes are free and unlimited: windows and blender run on every PR push
+# again (11-29 they had waited for the 'merge' label to save minutes). A newer push to the same PR cancels the older run.
 concurrency:
   group: ci-${{ github.event.pull_request.number || github.ref }}
   # a label other than 'merge' runs no job here, so it must not cancel a running push run either
@@ -44,10 +43,7 @@ jobs:
       - run: uv run ruff check .
       - run: uv run pytest -q
   windows:  # learners run the product on Windows too: same lint and tests there, without Blender
-    if: >-
-      inputs.full ||
-      (github.event_name == 'pull_request' && contains(github.event.pull_request.labels.*.name, 'merge') &&
-       (github.event.action != 'labeled' || github.event.label.name == 'merge'))
+    if: github.event.action != 'labeled' || github.event.label.name == 'merge'
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
@@ -58,10 +54,7 @@ jobs:
       - run: uv run ruff check .
       - run: uv run pytest -q
   blender:
-    if: >-
-      inputs.full ||
-      (github.event_name == 'pull_request' && contains(github.event.pull_request.labels.*.name, 'merge') &&
-       (github.event.action != 'labeled' || github.event.label.name == 'merge'))
+    if: github.event.action != 'labeled' || github.event.label.name == 'merge'
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4

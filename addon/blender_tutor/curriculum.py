@@ -109,7 +109,7 @@ def _announce(course_id: str) -> None:
 
     def draw(menu, _context):
         menu.layout.label(text=text)
-        menu.layout.label(text="사이드바(N) 도우미 탭 > 커리큘럼에서 이어서 해요.")
+        menu.layout.label(text="☰(과정·커리큘럼)에서 이어서 해요.")
 
     wm = bpy.context.window_manager
     if not wm.windows:

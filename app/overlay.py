@@ -57,7 +57,7 @@ from PySide6.QtWidgets import (
 )
 
 from app import macapi, screen
-from app.chat import data_dir
+from app.chat import append_recommendation, data_dir, recommend_course
 from app.hud import FRAME, S, css, qcolor
 from app.window_rules import Place, Screen, needs_move
 from app.window_rules import place as where_to
@@ -451,9 +451,9 @@ def _covered(r: QRectF, others) -> float:
     return min(1.0, sum(_area(r.intersected(o)) for o in others) / whole)
 
 
-MENU_W, MENU_H = 360, 520  # room an opened header menu takes under its button (points, Object menu on the Mac 11-30)
-SUBMENU_W = 240            # approximate width of a nested submenu in points
-MENU_ROW_H = 22            # approximate height of one Blender menu row in points
+MENU_W, MENU_H = 210, 520  # room an opened header menu takes under its button (points, Blender 5.2.4 Mac measured ~190-210pt)
+SUBMENU_W = 210            # approximate width of a nested submenu in points
+MENU_ROW_H = 21            # approximate height of one Blender menu row in points
 HEADER_H = 28              # approximate Blender header (menu bar) height in points
 GIZMO_W, GIZMO_H = 120, 120    # 3D Viewport top-right axis gizmo zone (design_system.md 8절: 110 + pad)
 NAV_W, NAV_H = 56, 260         # 3D Viewport top-right navigation buttons (zoom/pan/camera/grid: 52 + pad)
@@ -470,8 +470,9 @@ def _eul_reul(name: str) -> str:
     code = ord(last)
     if 0xAC00 <= code <= 0xD7A3:
         return s + ("을" if (code - 0xAC00) % 28 else "를")
-    # English menu names ending in a spoken final consonant sound in Korean loanword pronunciation (File=파일, Render=렌더→를)
-    if s.lower().endswith(("file", "tool", "panel", "all")):
+    low = s.lower()
+    # English menu names ending in a spoken final consonant sound in Korean loanword pronunciation
+    if low.endswith(("file", "scale", "tool", "panel", "all", "transform", "origin", "join", "snap", "mirror", "bevel", "inset", "align", "selection", "navigation", "collection")):
         return s + "을"
     return s + "를"
 
@@ -481,6 +482,13 @@ def wrong_menu_say(expected: str) -> str:
     if expected:
         return S.WRONG_MENU_SAY.format(target=_eul_reul(expected))
     return "이 메뉴가 아니에요"
+
+
+def menu_next_say(next_label: str) -> str:
+    """Bubble message while pointing beside the highlighted item inside an open target menu."""
+    if next_label:
+        return S.MENU_NEXT_SAY.format(target=_eul_reul(next_label))
+    return S.POINT_SAY
 
 
 def view3d_reserved_rects(host: QRectF) -> list[QRectF]:
@@ -498,9 +506,9 @@ def view3d_reserved_rects(host: QRectF) -> list[QRectF]:
 
 
 def header_rect(host: QRectF, bounds: QRectF) -> QRectF:
-    """Blender header bar strip along the top of the 3D view / window so bubbles never cover menu labels."""
-    top_gap = host.top() - bounds.top()
-    h = top_gap if top_gap >= 12 else float(HEADER_H)
+    """Blender topbar + 3D Viewport header bar strip so the character and bubble never cover menu labels."""
+    top_gap = max(0.0, host.top() - bounds.top())
+    h = top_gap + float(HEADER_H)
     return QRectF(bounds.left(), bounds.top(), bounds.width(), h)
 
 
@@ -545,8 +553,9 @@ def wrong_menu_rect(
     mh = min(MENU_H, max(120.0, menu_rows * MENU_ROW_H + 16.0)) if menu_rows > 0 else float(MENU_H)
     mw = min(float(MENU_W), max(140.0, bounds.width() - 2 * MARGIN))
     if cursor is not None and bounds.contains(cursor):
-        mx = min(max(cursor.x() - 40.0, bounds.left()), max(bounds.left(), bounds.right() - mw))
-        my = min(max(cursor.y(), bounds.top() + HEADER_H), max(bounds.top(), bounds.bottom() - mh))
+        mx = min(max(cursor.x() - 28.0, bounds.left()), max(bounds.left(), bounds.right() - mw))
+        top_min = target.bottom() if cursor.y() <= target.bottom() + 8.0 else bounds.top() + HEADER_H
+        my = min(max(cursor.y(), top_min), max(bounds.top(), bounds.bottom() - mh))
     else:
         mx = min(max(target.left(), bounds.left()), max(bounds.left(), bounds.right() - mw))
         my = target.bottom()
@@ -642,20 +651,24 @@ def place_buddy(
         return best
 
     raw = [(cx - BUDDY / 2, target.bottom() + GAP), (cx - BUDDY / 2, target.top() - GAP - BUDDY),
-           (target.left() - GAP - BUDDY, cy - BUDDY / 2), (target.right() + GAP, cy - BUDDY / 2)]
+           (target.left() - GAP - BUDDY, cy - BUDDY / 2), (target.right() + GAP, cy - BUDDY / 2),
+           (cx - BUDDY / 2, hdr.bottom() + GAP),
+           (target.left() - GAP - BUDDY, hdr.bottom() + GAP),
+           (target.right() + GAP, hdr.bottom() + GAP)]
     if reserved:  # extra clear spots beside/below the top-right gizmo & nav strip when target sits near the right edge
         raw += [
-            (host.right() - GIZMO_W - GAP - BUDDY, max(host.top() + HEADER_H + GAP, cy - BUDDY / 2)),
+            (host.right() - GIZMO_W - GAP - BUDDY, max(hdr.bottom() + GAP, cy - BUDDY / 2)),
             (host.right() - NAV_W - GAP - BUDDY, min(host.bottom() - GAP - BUDDY, host.top() + NAV_H + GAP)),
         ]
     if wrong_menu and menu_rect is not None:
-        # Dodge candidates strictly outside the unrelated open menu (above, right, left, below)
+        # Dodge candidates strictly outside the unrelated open menu and below the header bar
+        dodge_y = max(hdr.bottom() + GAP, min(menu_rect.top() + GAP, bounds.bottom() - GAP - BUDDY))
         raw += [
+            (menu_rect.right() + GAP, dodge_y),
+            (menu_rect.left() - GAP - BUDDY, dodge_y),
+            (min(max(cx - BUDDY / 2, bounds.left() + GAP), bounds.right() - GAP - BUDDY), menu_rect.bottom() + GAP),
             (min(max(cx - BUDDY / 2, bounds.left() + GAP), bounds.right() - GAP - BUDDY),
              max(bounds.top() + GAP, menu_rect.top() - GAP - BUDDY)),
-            (menu_rect.right() + GAP, max(bounds.top() + HEADER_H + GAP, min(cy - BUDDY / 2, bounds.bottom() - GAP - BUDDY))),
-            (menu_rect.left() - GAP - BUDDY, max(bounds.top() + HEADER_H + GAP, min(cy - BUDDY / 2, bounds.bottom() - GAP - BUDDY))),
-            (min(max(cx - BUDDY / 2, bounds.left() + GAP), bounds.right() - GAP - BUDDY), menu_rect.bottom() + GAP),
         ]
     inner = host.adjusted(GAP, GAP, -GAP - BUDDY, -GAP - BUDDY)
     spots = raw + [(min(max(x, inner.left()), inner.right()), min(max(y, inner.top()), inner.bottom())) for x, y in raw]
@@ -675,8 +688,9 @@ def place_buddy(
             if hit:
                 score += 2000 * hit
                 why.append("테두리 가림")
-            if tw and _covered(talk, [hdr]) > 0.01:
-                score += 1800 * _covered(talk, [hdr])
+            hdr_hit = max(_covered(q, [hdr]) for q in parts)
+            if hdr_hit > 0.01:
+                score += 1800 * hdr_hit
                 why.append("헤더 가림")
             giz = max(_covered(q, reserved) for q in parts) if reserved else 0.0
             if giz > 0.01:
@@ -721,6 +735,7 @@ class Layer(QWidget):
         self._dodge_at: float | None = None
         self._dodge_hop: float = 0.0
         self._wrong_menu_rect: QRectF | None = None
+        self._wrong_menu_name: str = ""
         self._was_wrong_menu = False
         self.walk = QTimer(interval=16, timeout=self._step)
 
@@ -730,7 +745,9 @@ class Layer(QWidget):
         self.host = self._local(host) if host else QRectF(0, 0, frame.w, frame.h)
         self.avoid = [QRectF(r).translated(-frame.x, -frame.y) for r in avoid]
         is_wrong = bool(pointer and pointer.get("menu_open") and pointer.get("menu_wrong"))
-        if is_wrong and not self._was_wrong_menu:
+        wrong_name = (pointer.get("menu_name") or "") if is_wrong else ""
+        wrong_changed = is_wrong and (not self._was_wrong_menu or wrong_name != self._wrong_menu_name)
+        if wrong_changed:
             bounds = QRectF(0, 0, frame.w, frame.h)
             target = self._local(pointer["box"])
             cur = cursor
@@ -738,8 +755,10 @@ class Layer(QWidget):
                 gp = QCursor.pos()
                 cur = QPointF(gp.x() - frame.x, gp.y() - frame.y)
             self._wrong_menu_rect = wrong_menu_rect(target, cur, pointer.get("menu_rows", 0), bounds)
+            self._wrong_menu_name = wrong_name
         elif not is_wrong:
             self._wrong_menu_rect = None
+            self._wrong_menu_name = ""
         self.choice = None
         rect = (round(frame.x), round(frame.y), round(frame.w), round(frame.h))
         if self.geometry().getRect() != rect:  # only on a change (setting it every tick made the overlay jump)
@@ -753,7 +772,7 @@ class Layer(QWidget):
         else:
             goal = self._goal()
             if goal != self.at:
-                if is_wrong and not self._was_wrong_menu:
+                if wrong_changed:
                     # Short 0.2s light hop out of the unrelated menu's area
                     self._dodge_from = self.at
                     self._dodge_to = goal
@@ -768,8 +787,11 @@ class Layer(QWidget):
     def _say(self) -> str:
         if not self.pointer:
             return ""
-        if self.pointer.get("menu_open") and self.pointer.get("menu_wrong"):
-            return wrong_menu_say(self.pointer.get("menu_expected") or "")
+        if self.pointer.get("menu_open"):
+            if self.pointer.get("menu_wrong"):
+                return wrong_menu_say(self.pointer.get("menu_expected") or "")
+            if self.pointer.get("menu_next_label"):
+                return menu_next_say(self.pointer["menu_next_label"])
         return self.pointer.get("say") or ""
 
     def _bubble(self) -> tuple[float, float]:
@@ -1708,11 +1730,14 @@ class Log(QWidget):
 
     SUMMARY_SENTENCES = 2
 
-    def __init__(self):
+    def __init__(self, on_start_course: Callable[[dict], None] | None = None):
         super().__init__()
         _top(self)
+        self.on_start_course = on_start_course
         self.turns: list[tuple[str, str]] = []
+        self.recs: list[dict | None] = []
         self.bubbles: list[ChatBubble] = []
+        self.start_buttons: list[QPushButton] = []
         self.open = False
         self.to_end = False  # jump to the newest bubble on the next fit: only when it opens or a message arrives
         self.waiting = False
@@ -1761,6 +1786,7 @@ class Log(QWidget):
         self.wait_started = time.monotonic()
         self.wait_stage = "작업 상태 읽는 중…"
         self.turns.append((question, self._waiting_text()))
+        self.recs.append(None)
         self.to_end = True
 
     def set_stage(self, text: str) -> None:
@@ -1774,10 +1800,14 @@ class Log(QWidget):
             if self.turns[-1][1] != updated:
                 self.turns[-1] = (self.turns[-1][0], updated)
 
-    def answer(self, text: str) -> None:
+    def answer(self, text: str, rec: dict | None = None) -> None:
         if self.turns:
             self.waiting = False
             self.turns[-1] = (self.turns[-1][0], text)
+            if rec is not None or len(self.recs) < len(self.turns):
+                while len(self.recs) < len(self.turns):
+                    self.recs.append(None)
+                self.recs[-1] = rec
             self.to_end = True
 
     def toggle(self) -> None:
@@ -1803,6 +1833,7 @@ class Log(QWidget):
 
     def _clear_rows(self) -> None:
         self.bubbles.clear()
+        self.start_buttons.clear()
         while self.rows.count():
             item = self.rows.takeAt(0)
             if item.widget():
@@ -1816,12 +1847,13 @@ class Log(QWidget):
                         child.widget().hide()
                         child.widget().deleteLater()
 
-    def _rebuild_bubbles(self, items: list[tuple[bool, bool, str]], width: int) -> int:
+    def _rebuild_bubbles(self, items: list[tuple[bool, bool, str, dict | None]], width: int) -> int:
         self._clear_rows()
         q_max = max(140, round(width * 0.72))
         a_max = max(180, round(width * 0.88))
         total_h = 4  # top + bottom margins
-        for idx, (mine, old, html_text) in enumerate(items):
+        row_count = 0
+        for mine, old, html_text, rec in items:
             bubble = ChatBubble(html_text, mine=mine, old=old)
             _bw, bh = bubble.fit_width(q_max if mine else a_max)
             row = QHBoxLayout()
@@ -1835,7 +1867,21 @@ class Log(QWidget):
                 row.addStretch(1)
             self.rows.addLayout(row)
             self.bubbles.append(bubble)
-            total_h += bh + (4 if idx > 0 else 0)
+            total_h += bh + (4 if row_count > 0 else 0)
+            row_count += 1
+            if rec and not mine:
+                btn = IconButton("play", rec.get("name") or S.START_RECOMMENDED, S.START_RECOMMENDED, primary=True)
+                if self.on_start_course is not None:
+                    btn.clicked.connect(lambda _=False, r=rec: self.on_start_course(r))
+                brow = QHBoxLayout()
+                brow.setContentsMargins(0, 0, 0, 0)
+                brow.setSpacing(0)
+                brow.addWidget(btn)
+                brow.addStretch(1)
+                self.rows.addLayout(brow)
+                self.start_buttons.append(btn)
+                total_h += max(S.BUTTON_H, btn.sizeHint().height()) + 4
+                row_count += 1
         return total_h
 
     def fit(self, width: int, room: float, refs_open: bool = False) -> int:
@@ -1843,30 +1889,34 @@ class Log(QWidget):
         if not self.turns:
             return 0
         self.refresh_waiting()
-        items: list[tuple[bool, bool, str]] = []
+        items: list[tuple[bool, bool, str, dict | None]] = []
         if self.open:
             last_idx = len(self.turns) - 1
             for i, (q, a) in enumerate(self.turns):
                 old = i < last_idx
-                items.append((True, old, html.escape(q)))
+                rec = self.recs[i] if i < len(self.recs) else None
+                items.append((True, old, html.escape(q), None))
                 body, _ = split_answer_refs(a)
                 a_html = "<br>".join(_links(ln) for ln in body) if body else html.escape(a)
-                items.append((False, old, a_html))
+                items.append((False, old, a_html, rec))
             has_more = True
         else:
             q, a = self.turns[-1]
+            rec = self.recs[-1] if self.recs else None
             body, _ = split_answer_refs(a)
             if self.waiting:
                 summary, truncated = [a], False
             else:
                 summary, truncated = summarize_answer(body, self.SUMMARY_SENTENCES)
-            items.append((True, False, html.escape(q)))
+                if rec and rec.get("line") and all(rec["line"] not in s for s in summary):
+                    summary = [*summary, rec["line"]]
+            items.append((True, False, html.escape(q), None))
             a_html = "<br>".join(_links(ln) for ln in summary) if summary else html.escape(a)
-            items.append((False, False, a_html))
+            items.append((False, False, a_html, rec))
             has_more = len(self.turns) > 1 or truncated
 
         inner_w = max(120, width - 6 - (12 if self.open else 0))
-        rkey = (self.open, inner_w, tuple(items))
+        rkey = (self.open, inner_w, tuple((m, o, t, tuple(sorted(r.items())) if r else None) for m, o, t, r in items))
         if rkey != self._render_key:
             self._render_key = rkey
             self._inner_h = self._rebuild_bubbles(items, inner_w)
@@ -2169,7 +2219,7 @@ class Overlay:
         self.dialog = Dialog(self.press, self._drag_start, self._drag_move, self._drag_end, self._drag_reset)
         self.dialog.set_chat_state(self.chat_hidden, self.chat_unread)
         self.ask_box = Ask(self.ask)
-        self.log = Log()
+        self.log = Log(self._start_recommended)
         self.log.more.clicked.connect(self.place)
         self.ref_bubble = RefBubble()
         self.refs_open = False
@@ -2340,10 +2390,32 @@ class Overlay:
         self.ask_box.activateWindow()
         self.ask_box.edit.setFocus()
 
-    def show_answer(self, text: str) -> None:
+    def _start_recommended(self, rec: dict) -> None:
+        """Start the recommended curriculum course or open the recommended branch unit."""
+        if rec.get("action") == "start" and rec.get("course"):
+            self.send({"do": "start", "course": rec["course"], "step": rec.get("step", "")})
+        elif rec.get("action") == "branch":
+            if rec.get("goal"):
+                self.send({"do": "goal", "goal": rec["goal"]})
+            if rec.get("unit"):
+                self.send({"do": "pick", "unit": rec["unit"]})
+            self.card_kind = "menu"
+            self.shown_key = None
+            if self.view:
+                self.take_view(self.view)
+        self.place()
+
+    def show_answer(self, text: str, final: bool = False) -> None:
         if self.question is not None:
+            rec = None
+            if final:
+                cur = self.view.get("curriculum") if self.view else None
+                courses = self.view.get("courses") if self.view else None
+                rec = recommend_course(self.question, cur, courses)
+                if rec:
+                    text = append_recommendation(text, rec)
             self.answer = text
-            self.log.answer(text)
+            self.log.answer(text, rec=rec)
             if self.chat_hidden:
                 self.chat_unread = True
                 self.dialog.set_chat_state(self.chat_hidden, self.chat_unread)

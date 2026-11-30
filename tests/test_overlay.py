@@ -1146,3 +1146,47 @@ def test_manual_step_hint_ime_korean_hint_and_assign_check_note(overlay):
     assert "선택 주황색 때문에 색이 안 보이면" in overlay.dialog.body.text()
 
 
+def test_learning_direction_answer_attaches_start_course_button(overlay):
+    """Mac fix 7: learning-direction question appends a curriculum recommendation and [이 과정 시작] button that starts
+    the recommended course in Blender without any extra API call."""
+    from app.hud import S
+
+    view = json.loads(json.dumps(VIEW))
+    view["curriculum"] = {"base": [0, 12], "locked": True, "goal": "basic"}
+    overlay.take_view(view)
+    overlay.ask("뭐부터 하면 좋을까요?")
+    overlay.show_answer("처음이라면 화면 조작부터 익히는 게 좋아요.\n\n근거: 없음", final=True)
+
+    assert len(overlay.log.start_buttons) == 1
+    btn = overlay.log.start_buttons[0]
+    assert btn.text() == S.START_RECOMMENDED
+    assert "추천 과정" in overlay.log.visible_text()
+    btn.click()
+    assert any(cmd.get("do") == "start" and cmd.get("course") == "sword" for cmd in overlay.mailbox.sent)
+
+
+def test_app_quits_using_parent_pid_and_window_accepts_close(qapp, overlay, monkeypatch):
+    """Mac fix 4: helper app exits when parent Blender PID dies even before any view arrives, and Window.closeEvent
+    accepts closure during shutdown."""
+    from PySide6.QtGui import QCloseEvent
+
+    from app import __main__ as main
+    from app import screen
+    from app.window import Window
+
+    win = Window(lambda: None, overlay.state_path.with_name("log.jsonl"))
+    quits = []
+    monkeypatch.setattr(QtWidgets.QApplication, "quit", lambda: quits.append(1))
+    monkeypatch.setattr(screen, "alive", lambda pid, platform=None: False)
+    main.connect_overlay(win, overlay, parent_pid=999999)
+    overlay.corner_timer.stop()
+    # Even with overlay.view == None, dead parent_pid triggers shutdown
+    overlay.corner_timer.timeout.emit()
+    assert quits == [1] and win._quitting is True
+    ev = QCloseEvent()
+    win.closeEvent(ev)
+    assert ev.isAccepted()
+    win.icon.hide()
+    win.hide()
+
+

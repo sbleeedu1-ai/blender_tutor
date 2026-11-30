@@ -287,6 +287,14 @@ def alive(pid: int, platform: str = sys.platform) -> bool:
         return False
     except PermissionError:
         return True
+    if platform == "darwin":
+        try:
+            cls = _lib_mac()["objc"].objc_getClass(b"NSRunningApplication")
+            app = _send(cls, "runningApplicationWithProcessIdentifier:", pid, argtypes=(ctypes.c_int,))
+            if app and bool(_send(app, "isTerminated", restype=ctypes.c_bool)):
+                return False
+        except (OSError, AttributeError, ValueError):
+            pass
     return True
 
 

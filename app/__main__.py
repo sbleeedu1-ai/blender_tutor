@@ -27,25 +27,41 @@ def make_engine():
     return Engine()
 
 
-def connect_overlay(window, overlay):
+def connect_overlay(window, overlay, on_quit=None, parent_pid: int | None = None):
     """The overlay draws the add-on's views and shows the chat window's answers in its dialog (two lines + [전체 ▸])."""
     from PySide6.QtCore import QTimer
 
     window.bridge.view_received.connect(overlay.take_view)
     if hasattr(window.bridge, "stage_changed"):
         window.bridge.stage_changed.connect(lambda turn, text: turn.from_overlay and overlay.show_stage(text))
-    window.bridge.piece.connect(lambda turn, text: turn.from_overlay and overlay.show_answer(text))
-    window.bridge.finished.connect(lambda turn: turn.from_overlay and overlay.show_answer(turn.answer))
-    window.bridge.failed.connect(lambda turn, message: turn.from_overlay and overlay.show_answer(f"답을 만들지 못했어요. {message}"))
+    window.bridge.piece.connect(lambda turn, text: turn.from_overlay and overlay.show_answer(text, final=False))
+    window.bridge.finished.connect(lambda turn: turn.from_overlay and overlay.show_answer(turn.answer, final=True))
+    window.bridge.failed.connect(lambda turn, message: turn.from_overlay and overlay.show_answer(f"답을 만들지 못했어요. {message}", final=False))
 
     from PySide6.QtWidgets import QApplication
 
     from app import screen
 
+    watched = {"pid": parent_pid}
+
     def corner():  # one circle: the overlay's over Blender, else the chat window's corner icon
-        pid = overlay.view["window"]["pid"] if overlay.view else window.blender_pid
+        pid = (overlay.view["window"]["pid"] if overlay.view else None) or window.blender_pid or watched["pid"]
+        if pid:
+            watched["pid"] = pid
         if pid and not screen.alive(pid):
-            QApplication.quit()  # the Blender it drew over has closed: the helper goes with it (11-30 user)
+            overlay.corner_timer.stop()
+            overlay.timer.stop()
+            window._quitting = True
+            overlay.hide_all()
+            window.icon.hide()
+            if hasattr(window, "hide"):
+                window.hide()
+            if hasattr(window, "pool"):
+                window.pool.shutdown(wait=False, cancel_futures=True)
+            if on_quit is not None:
+                on_quit()
+            else:
+                QApplication.quit()  # the Blender it drew over has closed: the helper goes with it (11-30 user)
             return
         if overlay.active:
             window.icon.hide()
@@ -81,7 +97,19 @@ def main() -> int:
     app.setStyleSheet(hud.style_sheet(hud.load_fonts()))
     pointer, mailbox = Pointer(), Mailbox()
     window = Window(make_engine, data_dir() / LOG_NAME, pointer)
-    window.overlay = connect_overlay(window, Overlay(mailbox, window.ask_soon, window.summon))
+    raw_pid = os.environ.get("BLENDER_TUTOR_PARENT_PID", "").strip()
+    parent_pid = int(raw_pid) if raw_pid.isdigit() and int(raw_pid) > 0 else None
+
+    def _quit_now() -> None:
+        import threading
+        # Daemon fallback in case a Qt/ObjC hook blocks event-loop exit after Blender terminates
+        fallback = threading.Timer(1.5, os._exit, args=(0,))
+        fallback.daemon = True
+        fallback.start()
+        QApplication.quit()
+
+    window.overlay = connect_overlay(window, Overlay(mailbox, window.ask_soon, window.summon),
+                                     on_quit=_quit_now, parent_pid=parent_pid)
     try:
         start_receiver(config["port"], config["token"], window.bridge.state_received.emit, pointer,
                        window.bridge.pointed.emit, mailbox, window.bridge.view_received.emit)

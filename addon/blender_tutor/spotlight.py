@@ -69,7 +69,8 @@ PROP_METHODS = {"prop", "prop_menu_enum", "prop_enum", "prop_search", "prop_with
 OPERATOR_METHODS = {"operator", "operator_menu_enum", "operator_menu_hold"}
 MENU_METHODS = {"menu", "popover"}
 
-MENU_OPEN_SECONDS = 1.0  # a Blender menu that drew within this window is treated as open
+MENU_OPEN_SECONDS = 6.0  # fallback timeout while a Blender popup menu stays open (cleared earlier on modal events)
+MENU_SETTLE_SECONDS = 0.25  # ignore events right after menu open while Blender finishes opening the popup
 
 _state = {
     "target": None,    # dict, see show()
@@ -83,9 +84,10 @@ _state = {
     "menu_name": "",
     "menu_wrong": False,     # True when an unrelated popup menu drew instead of the target path
     "menu_depth": 0,         # 0 for top header dropdown, 1+ for nested submenus along menu_path
-    "menu_expected": "",     # expected top-level menu label (e.g. "Object")
+    "menu_expected": "",     # expected menu label (e.g. "Object" or "Transform")
     "menu_next_label": "",   # item label to press next inside the open menu (e.g. "Transform" or "Scale")
     "menu_chain": {},        # submenu class name -> depth (learned dynamically when parent menu draws)
+    "menu_siblings": {},     # non-target submenu class name inside a right parent menu -> expected sibling label
     "menu_hit": None,        # {"at", "row", "rows", "menu", "depth", "wrong", "expected", "next_label"}
 }
 _handlers = []
@@ -232,12 +234,32 @@ class _Layout:
                     real = self._real
                     before = real.active_default
                     real.active_default = True
-                    result = attr(*args, **kwargs)
+                    call_args, call_kwargs = args, kwargs
+                    if name == "menu":
+                        # Blender 5.2 ignores active_default/alert on layout.menu() submenu rows; mark visibly with icon + arrow
+                        sub_cls = args[0] if args else kwargs.get("menu")
+                        path = (_state["target"] or {}).get("menu_path") or []
+                        step_idx = (ctx.get("depth") or 0) + 1
+                        want = path[step_idx] if step_idx < len(path) else ""
+                        label = _explicit_text(args, kwargs) or _menu_bl_label(sub_cls) or want
+                        if label and not label.startswith("▶"):
+                            call_kwargs = dict(kwargs)
+                            call_args = args[:1] if len(args) > 1 else args
+                            call_kwargs["text"] = f"▶ {label}"
+                            if not call_kwargs.get("icon_value") and call_kwargs.get("icon") in (None, "NONE"):
+                                call_kwargs["icon"] = "FORWARD"
+                    result = attr(*call_args, **call_kwargs)
                     real.active_default = before
                     _state["hits"] += _state["phase"] == "on"
                     if row_idx is not None:
                         ctx["hit_row"] = row_idx
                     return _wrap(result, True, ctx)
+                if name in MENU_METHODS and ctx.get("depth") is not None:
+                    sub_cls = args[0] if args else kwargs.get("menu", kwargs.get("panel"))
+                    path = (_state["target"] or {}).get("menu_path") or []
+                    step_idx = ctx["depth"] + 1
+                    if isinstance(sub_cls, str) and sub_cls and step_idx < len(path):
+                        _state["menu_siblings"][sub_cls] = path[step_idx]
                 return _wrap(attr(*args, **kwargs), True, ctx)
             if not _is_target(name, args, kwargs):
                 return _wrap(attr(*args, **kwargs), self._in_menu, ctx)
@@ -335,8 +357,8 @@ def _make_draw(cls, original, in_menu):
         if target and target.get("panel") == cls.__name__ and _state["phase"] == "on":
             self.layout.active = False
             _state["hits"] += 1
-        region_type = getattr(getattr(context, "region", None), "type", None)
-        is_popup_menu = in_menu and region_type not in ("HEADER", "TOOL_HEADER") and not cls.__name__.endswith("_editor_menus")
+        # Header dropdown menus in Blender 5.2 draw with region.type == 'HEADER'; only *_editor_menus are the static header bar.
+        is_popup_menu = in_menu and not cls.__name__.endswith("_editor_menus")
         depth = _menu_depth(cls, target) if is_popup_menu else None
         menu_ctx = {"rows": 0, "hit_row": None, "menu": cls.__name__, "depth": depth} if is_popup_menu else None
         out = original(_Owner(self, _Layout(self.layout, in_menu, menu_ctx)), context)
@@ -346,6 +368,8 @@ def _make_draw(cls, original, in_menu):
             expected = path[0] if path else ""
             has_menu_target = bool(target and "menu" in target and path)
             wrong = has_menu_target and depth is None and not _is_pie_menu(cls.__name__)
+            if wrong and cls.__name__ in _state["menu_siblings"]:
+                expected = _state["menu_siblings"][cls.__name__]
             next_label = path[depth + 1] if (depth is not None and depth + 1 < len(path)) else ""
             _state["menu_at"] = now
             _state["menu_rows"] = menu_ctx["rows"]
@@ -514,11 +538,27 @@ def _step():
 
 # --- public ----------------------------------------------------------------------------------
 
+def clear_menu() -> None:
+    """Clear open-popup tracking immediately (e.g. when a modal watcher sees events resume after menu close)."""
+    _state.update(menu_at=0.0, menu_rows=0, menu_name="", menu_wrong=False, menu_depth=0,
+                  menu_expected="", menu_next_label="", menu_hit=None)
+
+
+def note_viewport_event(now: float | None = None) -> bool:
+    """Called when a window modal operator receives an input event. While any Blender popup menu is open, Blender's
+    C popup handler consumes mouse/key events first; the first event reaching the modal operator means the menu closed."""
+    now = time.monotonic() if now is None else now
+    if _state.get("menu_at") and now - _state["menu_at"] >= MENU_SETTLE_SECONDS:
+        clear_menu()
+        return True
+    return False
+
+
 def show(target: dict) -> None:
     """Start pointing at target: one of prop (+ rna), operator, menu, panel. Found after about 0.5 s."""
     _state.update(target=dict(target), phase="base", pixels={}, found={}, keep_sub=False, hits=0,
                   menu_at=0.0, menu_rows=0, menu_name="", menu_wrong=False, menu_depth=0,
-                  menu_expected="", menu_next_label="", menu_chain={}, menu_hit=None)
+                  menu_expected="", menu_next_label="", menu_chain={}, menu_siblings={}, menu_hit=None)
     _wrap_classes()
     _add_handlers()
     _redraw_all()
@@ -529,7 +569,7 @@ def show(target: dict) -> None:
 def hide() -> None:
     _state.update(target=None, phase="idle", pixels={}, found={}, keep_sub=False,
                   menu_at=0.0, menu_rows=0, menu_name="", menu_wrong=False, menu_depth=0,
-                  menu_expected="", menu_next_label="", menu_chain={}, menu_hit=None)
+                  menu_expected="", menu_next_label="", menu_chain={}, menu_siblings={}, menu_hit=None)
     _unwrap_classes()
     _remove_handlers()
     _redraw_all()

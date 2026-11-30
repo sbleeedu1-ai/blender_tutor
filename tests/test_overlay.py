@@ -135,16 +135,17 @@ class Box:
 
 
 @pytest.fixture
-def overlay(qapp, monkeypatch):
+def overlay(qapp, tmp_path, monkeypatch):
+    from app import macapi, screen
     from app import overlay as module
-    from app import screen
+    monkeypatch.setattr(macapi, "READY", False)  # offscreen Qt winId is not a Cocoa NSView on Mac
     monkeypatch.setattr(screen, "front_pid", lambda platform=None: None)
     monkeypatch.setattr(screen, "activate", lambda pid, platform=None: None)
     # the fake Blender window is this test process, which has no window on Windows/Mac: map it the X11 way everywhere
     frame = screen.blender_frame
     monkeypatch.setattr(screen, "blender_frame", lambda window, dpr=1.0, platform=None, screens=(): frame(window, dpr, "linux"))
     asked = []
-    ov = module.Overlay(Box(), asked.append, lambda: None)
+    ov = module.Overlay(Box(), asked.append, lambda: None, state_path=tmp_path / "overlay.json")
     ov.timer.stop()
     ov.asked = asked
     yield ov
@@ -474,4 +475,207 @@ def test_menu_card_shows_only_the_current_units_review(overlay):
     overlay.card.show_menu({**json.loads(json.dumps(VIEW)), "curriculum": cur})
     texts = [w.text() for w in overlay.card.findChildren(QLabel)]
     assert not any("UV가 있다" in t for t in texts) and any("D2a 로우폴리 작품 검사 통과" in t for t in texts)
+
+
+def test_dialog_spot_maps_ratio_and_clamps_to_bounds():
+    """Pure position math (no Qt widget needed): ratio -> point, window move/resize, and clamping inside bounds."""
+    from app.overlay import MARGIN, dialog_ratio, dialog_spot
+    host = (60.0, 27.0, 1253.0, 786.0)
+    bounds = (0.0, 0.0, 1600.0, 900.0)
+    size = (760.0, 130.0)
+    # Default (None): bottom centre of host
+    assert dialog_spot(host, None, size, bounds, above=38.0) == (round(60 + (1253 - 760) / 2), round(27 + 786 - 130 - MARGIN))
+    # Round-trip from arbitrary spot inside host
+    ratio = dialog_ratio(host, (180.0, 260.0), size)
+    assert dialog_spot(host, ratio, size, bounds, above=38.0) == (180, 260)
+    # Moving Blender window shifts dialog by the exact same delta
+    shifted_host = (260.0, 127.0, 1253.0, 786.0)
+    shifted_bounds = (200.0, 100.0, 1600.0, 900.0)
+    assert dialog_spot(shifted_host, ratio, size, shifted_bounds, above=38.0) == (380, 360)
+    # Clamps inside Blender bounds (including room above for the question box)
+    assert dialog_spot(host, (-5.0, -5.0), size, bounds, above=38.0) == (MARGIN, MARGIN + 38)
+    assert dialog_spot(host, (5.0, 5.0), size, bounds, above=38.0) == (1600 - 760 - MARGIN, 900 - 130 - MARGIN)
+
+
+def test_offset_save_and_load_round_trip(tmp_path):
+    from app.overlay import load_offset, save_offset
+    path = tmp_path / "overlay.json"
+    assert load_offset(path) is None
+    path.write_text("not json", encoding="utf-8")
+    assert load_offset(path) is None
+    path.write_text(json.dumps({"other": 1}), encoding="utf-8")
+    save_offset(path, (0.3125, 0.625))
+    assert load_offset(path) == (0.3125, 0.625)
+    assert json.loads(path.read_text(encoding="utf-8"))["other"] == 1
+    save_offset(path, None)
+    assert load_offset(path) is None
+
+
+def test_drag_handle_moves_group_persists_survives_place_and_resets_on_double_click(overlay, tmp_path, monkeypatch):
+    """Dragging the top-left grip moves dialog + ask_box + log + card together, stays put across repeated place() ticks,
+    hands keyboard focus back to Blender, persists to overlay.json, and resets on double-click."""
+    from PySide6.QtCore import QEvent, QPointF, Qt
+    from PySide6.QtGui import QMouseEvent
+
+    from app import overlay as module
+    from app import screen
+
+    given = []
+    monkeypatch.setattr(screen, "activate", lambda pid, platform=None: given.append(pid))
+    view = json.loads(json.dumps(VIEW))
+    overlay.take_view(view)
+    overlay.ask("질문")
+    overlay.show_answer("답변 한 줄")
+    overlay.press("menu")
+    qapp_process()
+    given.clear()
+
+    before = {name: getattr(overlay, name).pos().toTuple() for name in ("dialog", "ask_box", "log", "card")}
+    grip = overlay.dialog.grip
+    start = QPointF(400.0, 600.0)
+    moved = QPointF(280.0, 540.0)  # dx = -120, dy = -60 (keeps room for dialog + ask + log + card)
+
+    grip.mousePressEvent(QMouseEvent(QEvent.MouseButtonPress, QPointF(10, 10), start, Qt.LeftButton, Qt.LeftButton, Qt.NoModifier))
+    grip.mouseMoveEvent(QMouseEvent(QEvent.MouseMove, QPointF(10, 10), moved, Qt.NoButton, Qt.LeftButton, Qt.NoModifier))
+    qapp_process()
+    assert len(given) >= 1  # give_back() called while dragging
+    after_move = len(given)
+    grip.mouseReleaseEvent(QMouseEvent(QEvent.MouseButtonRelease, QPointF(10, 10), moved, Qt.LeftButton, Qt.NoButton, Qt.NoModifier))
+    qapp_process()
+    assert len(given) > after_move  # give_back() called after dragging
+
+    after = {name: getattr(overlay, name).pos().toTuple() for name in ("dialog", "ask_box", "log", "card")}
+    for name in ("dialog", "ask_box", "log", "card"):
+        assert after[name] == (before[name][0] - 120, before[name][1] - 60), (name, before[name], after[name])
+
+    # Repeated 150ms place() ticks must not snap back
+    for _ in range(5):
+        overlay.place()
+    assert {name: getattr(overlay, name).pos().toTuple() for name in ("dialog", "ask_box", "log", "card")} == after
+
+    # Persisted to overlay.json and restored on next launch
+    saved = module.load_offset(overlay.state_path)
+    assert saved is not None
+    reloaded = module.Overlay(Box(), lambda _q: None, lambda: None, state_path=overlay.state_path)
+    reloaded.timer.stop()
+    try:
+        reloaded.take_view(json.loads(json.dumps(VIEW)))
+        assert reloaded.dialog.pos().toTuple() == after["dialog"]
+    finally:
+        reloaded.hide_all()
+
+    # Double-click resets to default bottom centre and clears overlay.json
+    grip.mouseDoubleClickEvent(QMouseEvent(QEvent.MouseButtonDblClick, QPointF(10, 10), moved, Qt.LeftButton, Qt.LeftButton, Qt.NoModifier))
+    assert overlay.dialog_offset is None
+    assert module.load_offset(overlay.state_path) is None
+    assert overlay.dialog.pos().toTuple() == before["dialog"]
+
+
+def test_drag_to_top_keeps_log_and_card_inside_blender_window(overlay):
+    """Dragging dialog to the top edge flips log/card below instead of hanging past the top of Blender's window."""
+    from PySide6.QtCore import QEvent, QPointF, Qt
+    from PySide6.QtGui import QMouseEvent
+
+    view = json.loads(json.dumps(VIEW))
+    overlay.take_view(view)
+    overlay.ask("질문")
+    overlay.show_answer("답변")
+    overlay.press("menu")
+    grip = overlay.dialog.grip
+    start = QPointF(500.0, 700.0)
+    far_top = QPointF(500.0, -500.0)
+    grip.mousePressEvent(QMouseEvent(QEvent.MouseButtonPress, QPointF(10, 10), start, Qt.LeftButton, Qt.LeftButton, Qt.NoModifier))
+    grip.mouseMoveEvent(QMouseEvent(QEvent.MouseMove, QPointF(10, 10), far_top, Qt.NoButton, Qt.LeftButton, Qt.NoModifier))
+    grip.mouseReleaseEvent(QMouseEvent(QEvent.MouseButtonRelease, QPointF(10, 10), far_top, Qt.LeftButton, Qt.NoButton, Qt.NoModifier))
+    for w in (overlay.dialog, overlay.ask_box, overlay.log, overlay.card):
+        r = w.geometry()
+        assert 0 <= r.left() and r.right() <= 1600 and 0 <= r.top() and r.bottom() <= 900, (w, r)
+
+
+def test_folded_circle_ring_timer_start_stop_and_click(overlay):
+    """Collapsed circle: 3px orange ring, <=15fps idle timer starts on show and stops on hide/unfold/pause,
+    ring pulses on appear then settles, and clicking still expands."""
+    from PySide6.QtCore import QEvent, QPointF, Qt
+    from PySide6.QtGui import QImage, QMouseEvent
+
+    # First launch with no course: circle appears and timer starts
+    overlay.take_view({**json.loads(json.dumps(VIEW)), "practice": None})
+    circle = overlay.circle
+    assert circle.isVisible() and circle.anim.isActive()
+    assert circle.anim.interval() >= 66  # 15 fps or less (100 ms = 10 fps)
+
+    # Ring pulse is active on appear, then settles to (1.0, 0.0)
+    appeared = circle._appeared_at
+    assert appeared is not None
+    alpha_mid, expand_mid = circle._pulse_state(appeared + circle.PULSE_PERIOD * 0.5)
+    assert alpha_mid == pytest.approx(1.0) and expand_mid > 0.0
+    assert circle._pulse_state(appeared + circle.PULSE_COUNT * circle.PULSE_PERIOD + 0.1) == (1.0, 0.0)
+
+    # Bob is subtle (~2px) and pausable (pause stops timer)
+    assert abs(circle._bob_offset(circle.BOB_PERIOD * 0.5)) == pytest.approx(circle.BOB_PX)
+    circle.set_paused(True)
+    assert not circle.anim.isActive() and circle._bob_offset(circle.BOB_PERIOD * 0.5) == 0.0
+    circle.set_paused(False)
+    assert circle.anim.isActive()
+
+    # Orange ring (#FFA63D) surrounds top, bottom, left and right of the circle
+    img = QImage(circle.size(), QImage.Format_ARGB32_Premultiplied)
+    img.fill(Qt.transparent)
+    circle.render(img)
+    cx = circle.width() - circle.D // 2 - circle.PAD
+    cy = circle.PAD + circle.D // 2
+    r = circle.D // 2
+    for px, py in ((cx, cy - r), (cx, cy + r), (cx - r, cy), (cx + r, cy)):
+        samples = [img.pixelColor(px + dx, py + dy) for dx in range(-2, 3) for dy in range(-2, 3)
+                   if 0 <= px + dx < img.width() and 0 <= py + dy < img.height()]
+        assert any(c.red() > 200 and 120 < c.green() < 200 and c.blue() < 100 and c.alpha() > 100 for c in samples), (px, py)
+
+    # Clicking the circle expands the overlay and stops the circle timer
+    click_x = circle.width() - circle.D / 2 - circle.PAD
+    circle.mousePressEvent(QMouseEvent(QEvent.MouseButtonPress, QPointF(click_x, cy), QPointF(click_x, cy),
+                                       Qt.LeftButton, Qt.LeftButton, Qt.NoModifier))
+    assert not circle.isVisible() and not circle.anim.isActive() and overlay.dialog.isVisible()
+
+    # Collapsing restarts the timer; hiding the overlay stops it
+    overlay.press("fold")
+    assert circle.isVisible() and circle.anim.isActive()
+    overlay.hide_all()
+    assert not circle.isVisible() and not circle.anim.isActive()
+
+
+def test_keycap_renders_raised_orange_bottom_edge_and_preserves_text(overlay):
+    """Shortcut keys render as raised keycaps (rounded dark box, light border, orange bottom edge) in dialog and detail card."""
+    import base64
+    import re
+
+    from PySide6.QtGui import QImage
+
+    from app.overlay import Keycap, keycap_html
+
+    for line, key in (("S를 눌러 크기를 맞춰요", "S"), ("⌘ + R을 눌러 루프를 잘라요", "⌘ + R")):
+        rendered = keycap_html(line, key)
+        assert f'alt="{key}"' in rendered
+        assert line.replace(key, "") in re.sub(r"<img [^>]+>", "", rendered)
+        m = re.search(r'src="data:image/png;base64,([^"]+)"', rendered)
+        assert m, rendered
+        img = QImage()
+        assert img.loadFromData(base64.b64decode(m.group(1)), "PNG")
+        # Bottom edge rows contain orange (#FFA63D)
+        mid_x = img.width() // 2
+        bottom_px = [img.pixelColor(mid_x, y) for y in range(img.height() - 6, img.height())]
+        assert any(c.red() > 220 and 140 < c.green() < 190 and c.blue() < 90 and c.alpha() > 200 for c in bottom_px)
+        # Top edge has no orange bleed
+        top_px = img.pixelColor(mid_x, 0)
+        assert not (top_px.red() > 200 and top_px.blue() < 100)
+
+    # Detail card shows Keycap widgets for ops and rich keycap for "지금 할 일"
+    view = json.loads(json.dumps(VIEW))
+    view["practice"]["detail"] = [
+        ["지금 할 일", [["text", "S를 눌러 크기를 맞춰요"]]],
+        ["이 단계의 조작", [["op", "now", "크기 조절", "S"], ["op", "next", "루프 자르기", "⌘ + R"]]],
+    ]
+    overlay.take_view(view)
+    overlay.press("detail")
+    caps = overlay.card.findChildren(Keycap)
+    assert [(c.key, c.active) for c in caps] == [("S", True), ("⌘ + R", False)]
 

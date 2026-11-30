@@ -1,0 +1,1 @@
+["Object", "Object (Keep Transform)", "Object (Without Inverse)", "Object (Keep Transform Without Inverse)", "Vertex", "Vertex (Triangle)"]

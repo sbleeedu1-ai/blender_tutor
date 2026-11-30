@@ -12,7 +12,8 @@ CAP = 1.0  # dollars per KST day unless DAY_CAPS names that day
 # 11-28 17:39 KST user topped up $5 (balance $11.44) and said "오늘 상한 $6.3으로" for three real runs; demo/final kept apart
 # 11-29 19:56 KST user: "추가 필요예산은 0.5달러로도 충분하다는거지?" (coordinator: Sun +$0.5 allowed) for the Haiku pick real run
 # 11-30 08:29 KST user: "지금 4.5 달러 남았으니 3.5 달러 빼면 괜찮긴 하겠네 상한 올릴게 0.5로" (Mon, for the first-character test)
-DAY_CAPS = {"2026-11-28": 6.3, "2026-11-29": 3.0, "2026-11-30": 0.5}
+# 11-30 11:21 KST user topped up $5 (balance $9.25): "오늘 한도 5달러 증액이니까" "남기려하지 말고"; demo/final kept apart
+DAY_CAPS = {"2026-11-28": 6.3, "2026-11-29": 3.0, "2026-11-30": 5.5}
 KST = dt.timezone(dt.timedelta(hours=9))
 
 
@@ -23,7 +24,7 @@ def cap_today(now: dt.datetime | None = None) -> float:
 # one line per paying run, read hourly by the project's self-maintenance check (outside the repo)
 from engine.spend import LOG as SPEND_LOG  # noqa: E402
 
-PER_QUESTION = {"answer": 0.03, "judge": 0.006, "translate": 0.02, "strict": 0.03}
+PER_QUESTION = {"answer": 0.03}
 OVER_CAP = False  # set only by `bench.evaluate --over-cap` (the user's yes)
 IN_FLIGHT = 0.05  # dollars kept free under the cap: a call is logged only when it returns, so up to MAX_JOBS calls
 # already on their way are not in `spent` yet (11-28: the day ended at $2.31 against a $2.30 cap)
@@ -80,11 +81,9 @@ def spent_today(now: dt.datetime | None = None) -> float | None:
     return spend.spent(day)
 
 
-def estimate(n: int, *, engine_answers: bool, offline: bool, strict: bool) -> float:
-    per = PER_QUESTION["answer"] if engine_answers else 0.0
-    if not offline:
-        per += PER_QUESTION["judge"] + PER_QUESTION["translate"] + (PER_QUESTION["strict"] if strict else 0)
-    return n * per
+def estimate(n: int, *, engine_answers: bool) -> float:
+    """Only the engine's answers are paid: translating and grading are on the subscription (bench.evaluate)."""
+    return n * PER_QUESTION["answer"] if engine_answers else 0.0
 
 
 def check(n: int, **kw) -> str | None:

@@ -9,10 +9,9 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-from engine.answer import cost
 from engine.state import state_text
 
-MODEL = "claude-opus-5-5"  # the grader the 11-26 audit used, so numbers stay comparable
+MODEL = "claude-opus-5-5"  # the subscription worker that grades (the 11-26 audit's grader, so numbers stay comparable)
 RUBRIC = (Path(__file__).resolve().parent / "strict_rubric.md").read_text(encoding="utf-8")
 SYSTEM = ("너는 Blender 5.2 초보자 도우미의 답을 채점한다. 아래 채점 체크리스트(사용자가 정한 엄격 기준)를 그대로 "
           "적용한다. 애매하면 낮은 쪽을 적는다.\n4절의 청크 파일 검색·Blender 실행은 할 수 없으니 네 Blender 5.2 "
@@ -45,13 +44,4 @@ def parse(text: str, require_claims: bool = True) -> dict:
                          "(a reply from before 11-26's claims rule must be graded again)")
     if out.get("verdict") == "맞음" and any(not c["true"] for c in claims):
         out = {**out, "verdict": "부분", "adjusted": "false claim under 맞음"}
-    return out
-
-
-def grade(case: dict, answer: str, state: dict | None, client) -> dict:
-    r = client.messages.create(model=MODEL, max_tokens=3000, output_config={"effort": "medium"},
-                               system=[{"type": "text", "text": SYSTEM, "cache_control": {"type": "ephemeral"}}],
-                               messages=[{"role": "user", "content": request(case, answer, state)}])
-    out = parse(next((b.text for b in r.content if b.type == "text"), "{}"))
-    out["dollars"] = cost(MODEL, r.usage)
     return out

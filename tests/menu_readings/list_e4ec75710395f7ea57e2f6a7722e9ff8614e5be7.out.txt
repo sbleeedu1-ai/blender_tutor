@@ -1,0 +1,1 @@
+["Object > Apply > Rotation & Scale", "Object > Apply > Rotation", "Object > Apply > Rotation to Deltas"]

@@ -131,8 +131,8 @@ def _basics_finished(curriculum_view: dict | None) -> bool:
     return False
 
 
-def _first_basic_course(data: dict, courses: list[dict] | None) -> tuple[str, str, str, str]:
-    """Return (course_id, step_label, course_name, unit_label) for the first basic course in curriculum.json."""
+def _first_basic_course(data: dict, courses: list[dict] | None) -> tuple[str, str, str, str, str]:
+    """Return (course_id, step_label, course_name, unit_id, unit_name) for the first basic course in curriculum.json."""
     names = dict(COURSE_NAMES)
     for c in courses or ():
         if c.get("id") and c.get("name"):
@@ -141,8 +141,8 @@ def _first_basic_course(data: dict, courses: list[dict] | None) -> tuple[str, st
         if unit.get("track") == "F" and unit.get("courses"):
             cid, steps = next(iter(unit["courses"].items()))
             step = steps[0] if steps else ""
-            return cid, step, names.get(cid, cid), f"{unit['id']} {unit['name']}"
-    return "sword", "view-navigate", names.get("sword", "검 만들기"), "F00 화면과 작업 대상"
+            return cid, step, names.get(cid, cid), unit["id"], unit["name"]
+    return "sword", "view-navigate", names.get("sword", "검 만들기"), "F00", "화면과 작업 대상"
 
 
 def recommend_course(
@@ -163,14 +163,14 @@ def recommend_course(
     units_by_id = {u["id"]: u for u in data.get("units", [])}
 
     if not _basics_finished(curriculum_view):
-        cid, step, cname, ulabel = _first_basic_course(data, courses)
+        cid, step, cname, uid, uname = _first_basic_course(data, courses)
         if branch and branch["id"] != "basic":
-            line = f"추천 과정: 기초 첫 과정 「{cname} ({ulabel})」 — {branch['name']} 갈래 전에 기본 조작부터 익혀 보세요."
+            line = f"추천 과정: 기초 첫 과정 「{cname} ({uname})」 — {branch['name']} 갈래 전에 기본 조작부터 익혀 보세요."
         else:
-            line = f"추천 과정: 기초 첫 과정 「{cname} ({ulabel})」 — 화면 조작부터 첫 작품 완성까지 따라 해 보세요."
+            line = f"추천 과정: 기초 첫 과정 「{cname} ({uname})」 — 화면 조작부터 첫 작품 완성까지 따라 해 보세요."
         return {
             "action": "start", "course": cid, "step": step,
-            "name": cname, "unit": ulabel.split(" ", 1)[0], "line": line,
+            "name": cname, "unit": uid, "line": line,
         }
 
     # Basics are finished: pick the matching branch's first unit, or the curriculum's next unit
@@ -184,12 +184,12 @@ def recommend_course(
                 return {
                     "action": "start", "course": cid, "step": steps[0] if steps else "",
                     "name": cname, "unit": first_uid,
-                    "line": f"추천 과정: {branch['name']} · 「{first_uid} {unit['name']}」({cname})부터 시작해 보세요.",
+                    "line": f"추천 과정: {branch['name']} · 「{unit['name']}」({cname})부터 시작해 보세요.",
                 }
             return {
                 "action": "branch", "goal": branch["id"], "unit": first_uid,
-                "name": f"{first_uid} {unit['name']}",
-                "line": f"추천 과정: {branch['name']} 갈래 첫 단원 「{first_uid} {unit['name']}」부터 시작해 보세요.",
+                "name": unit["name"],
+                "line": f"추천 과정: {branch['name']} 갈래 첫 단원 「{unit['name']}」부터 시작해 보세요.",
             }
 
     nxt = (curriculum_view or {}).get("next")
@@ -198,13 +198,13 @@ def recommend_course(
         return {
             "action": "start", "course": nxt["value"], "step": nxt.get("step", ""),
             "name": cname, "unit": nxt.get("id", ""),
-            "line": f"추천 과정: 다음 단원 「{nxt.get('id', '')} {nxt.get('name', '')}」({cname})를 이어서 해 보세요.",
+            "line": f"추천 과정: 다음 단원 「{nxt.get('name', '')}」({cname})를 이어서 해 보세요.",
         }
-    cid, step, cname, ulabel = _first_basic_course(data, courses)
+    cid, step, cname, uid, uname = _first_basic_course(data, courses)
     return {
         "action": "start", "course": cid, "step": step,
-        "name": cname, "unit": ulabel.split(" ", 1)[0],
-        "line": f"추천 과정: 「{cname} ({ulabel})」로 연습을 시작해 보세요.",
+        "name": cname, "unit": uid,
+        "line": f"추천 과정: 「{cname} ({uname})」로 연습을 시작해 보세요.",
     }
 
 

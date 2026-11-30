@@ -224,6 +224,66 @@ class Bar(QWidget):
 # --- the click-through layer ------------------------------------------------------------------------
 
 BUDDY_PX = 3  # one cell of the pixel character
+BUDDY = 14 * BUDDY_PX  # the character is a square this wide
+GAP = 8
+
+
+def _area(a: QRectF) -> float:
+    return max(0.0, a.width()) * max(0.0, a.height())
+
+
+def _covered(r: QRectF, others) -> float:
+    """Share of r (0-1) that lies on any of the others."""
+    whole = _area(r) or 1.0
+    return min(1.0, sum(_area(r.intersected(o)) for o in others) / whole)
+
+
+def place_buddy(target: QRectF, host: QRectF, bounds: QRectF, blocks=(), avoid=(), bubble=(0.0, 0.0)) -> dict:
+    """Where the character stands beside an orange frame, chosen by score (lower is better; 11-30 user: it got stuck
+    on edges and its bubble hid values). Candidates: under, over, left of and right of the frame, each also pulled
+    into the 3D view; the bubble goes right or left of the character. Costs: covering another frame or the frame
+    itself, covering the dialog/question box/card, standing outside the 3D view (that covers Blender's buttons),
+    leaving the window, hugging the 3D view's edge, and distance from the frame.
+    Returns {"x", "y", "bubble_left", "score", "why"}."""
+    tw, th = bubble
+    cx, cy = target.center().x(), target.center().y()
+    raw = [(cx - BUDDY / 2, target.bottom() + GAP), (cx - BUDDY / 2, target.top() - GAP - BUDDY),
+           (target.left() - GAP - BUDDY, cy - BUDDY / 2), (target.right() + GAP, cy - BUDDY / 2)]
+    inner = host.adjusted(GAP, GAP, -GAP - BUDDY, -GAP - BUDDY)
+    spots = raw + [(min(max(x, inner.left()), inner.right()), min(max(y, inner.top()), inner.bottom())) for x, y in raw]
+    best = None
+    for x, y in spots:
+        me = QRectF(x, y, BUDDY, BUDDY)
+        for left in (False, True):
+            talk = QRectF(x - GAP - tw if left else x + BUDDY + GAP, y, tw, th) if tw else QRectF()
+            parts = [me] + ([talk] if tw else [])
+            why = []
+            score = 0.0
+            hit = max(_covered(q, [*blocks, target]) for q in parts)
+            if hit:
+                score += 1000 * hit
+                why.append("테두리 가림")
+            over = max(_covered(q, avoid) for q in parts)
+            if over:
+                score += 1000 * over
+                why.append("대화창·카드 가림")
+            out = max(1 - _covered(q, [host]) for q in parts)
+            if out > 0.01:
+                score += 300 * out
+                why.append("3D 화면 밖")
+            if any(1 - _covered(q, [bounds]) > 0.01 for q in parts):
+                score += 2000
+                why.append("창 밖")
+            edge = min(abs(me.left() - host.left()), abs(host.right() - me.right()),
+                       abs(me.top() - host.top()), abs(host.bottom() - me.bottom()))
+            if edge < GAP / 2:
+                score += 60
+                why.append("경계에 붙음")
+            score += ((me.center().x() - cx) ** 2 + (me.center().y() - cy) ** 2) ** 0.5 / 4
+            if best is None or score < best["score"]:
+                best = {"x": x, "y": y, "bubble_left": left, "score": round(score, 1), "why": why}
+    return best
+
 
 
 class Layer(QWidget):
@@ -238,8 +298,12 @@ class Layer(QWidget):
         self.at: tuple[float, float] | None = None  # where the character stands now (it slides to the next frame)
         self.walk = QTimer(interval=16, timeout=self._step)
 
-    def set(self, frame: screen.Frame, boxes: list, pointer: dict | None) -> None:
+    def set(self, frame: screen.Frame, boxes: list, pointer: dict | None, host=None, avoid=()) -> None:
+        """host: the 3D view box (Blender pixels); avoid: the overlay's own pieces (screen rects)."""
         self.frame, self.boxes, self.pointer = frame, boxes, pointer
+        self.host = self._local(host) if host else QRectF(0, 0, frame.w, frame.h)
+        self.avoid = [QRectF(r).translated(-frame.x, -frame.y) for r in avoid]
+        self.choice = None
         rect = (round(frame.x), round(frame.y), round(frame.w), round(frame.h))
         if self.geometry().getRect() != rect:  # only on a change (setting it every tick made the overlay jump)
             self.setGeometry(*rect)
@@ -251,11 +315,22 @@ class Layer(QWidget):
             self.walk.start()
         self.update()
 
+    def _bubble(self) -> tuple[float, float]:
+        say = (self.pointer or {}).get("say") or ""
+        if not say:
+            return 0.0, 0.0
+        from PySide6.QtGui import QFontMetrics
+        metrics = QFontMetrics(QFont(QApplication.font().family(), S.TEXT_CARD))
+        return metrics.horizontalAdvance(say) + 20, S.TEXT_CARD + 14
+
     def _goal(self) -> tuple[float, float]:
-        """Beside the frame: just under it, kept inside the window."""
-        r, px = self._local(self.pointer["box"]), BUDDY_PX
-        return (min(max(r.center().x() - 7 * px, 4), self.width() - 14 * px - 4),
-                min(r.bottom() + 8, self.height() - 14 * px - 4))
+        """Beside the frame, at the best-scoring spot (place_buddy)."""
+        if self.choice is None:
+            target = self._local(self.pointer["box"])
+            blocks = [self._local(b) for b in self.boxes if self._local(b) != target]
+            self.choice = place_buddy(target, self.host, QRectF(0, 0, self.frame.w, self.frame.h), blocks,
+                                      self.avoid, self._bubble())
+        return self.choice["x"], self.choice["y"]
 
     def _step(self) -> None:
         if self.pointer is None or self.at is None:
@@ -287,17 +362,17 @@ class Layer(QWidget):
             x, y = self.at
             moving = self.walk.isActive()
             draw_buddy(p, x, y - (px if moving and int(time.monotonic() * 8) % 2 else 0), px)  # a hop while it walks
-            if not moving:  # arrived: point up at the frame
+            if not moving:  # arrived: a small orange arrow on the side that faces the frame
                 r = self._local(self.pointer["box"])
-                tip_x = min(max(r.center().x(), x + 3 * px), x + 11 * px)
                 p.setPen(Qt.NoPen)
                 p.setBrush(qcolor(S.BRAND))
-                p.drawPolygon([QPointF(tip_x, y - 2 * px), QPointF(tip_x - 2 * px, y), QPointF(tip_x + 2 * px, y)])
+                p.drawPolygon(_arrow(QRectF(x, y, BUDDY, BUDDY), r))
             say = self.pointer.get("say") or ""
             if say:
                 p.setFont(QFont(QApplication.font().family(), S.TEXT_CARD))
                 tw = p.fontMetrics().horizontalAdvance(say) + 20
-                bx = min(x + 14 * px + 6, self.width() - tw - 4)
+                left = bool(self.choice and self.choice["bubble_left"])
+                bx = x - GAP - tw if left else x + BUDDY + GAP
                 bubble = QRectF(bx, y, tw, S.TEXT_CARD + 14)
                 p.setPen(QPen(qcolor(S.EDGE), 1))
                 p.setBrush(qcolor(S.GLASS))
@@ -306,6 +381,21 @@ class Layer(QWidget):
                 p.setPen(qcolor(S.TEXT))
                 p.drawText(bubble.adjusted(10, 0, 0, 0), Qt.AlignVCenter | Qt.AlignLeft, say)
         p.end()
+
+
+def _arrow(me: QRectF, target: QRectF) -> list:
+    """A triangle on the character's edge, pointing at the frame."""
+    dx, dy = target.center().x() - me.center().x(), target.center().y() - me.center().y()
+    a = 2 * BUDDY_PX
+    if abs(dy) >= abs(dx):
+        tx = min(max(target.center().x(), me.left() + a), me.right() - a)
+        if dy < 0:
+            return [QPointF(tx, me.top() - a), QPointF(tx - a, me.top()), QPointF(tx + a, me.top())]
+        return [QPointF(tx, me.bottom() + a), QPointF(tx - a, me.bottom()), QPointF(tx + a, me.bottom())]
+    ty = min(max(target.center().y(), me.top() + a), me.bottom() - a)
+    if dx < 0:
+        return [QPointF(me.left() - a, ty), QPointF(me.left(), ty - a), QPointF(me.left(), ty + a)]
+    return [QPointF(me.right() + a, ty), QPointF(me.right(), ty - a), QPointF(me.right(), ty + a)]
 
 
 def draw_buddy(p: QPainter, x: float, y: float, px: float, eyes: str = "open") -> None:
@@ -930,10 +1020,11 @@ class Overlay:
         self.moved = (where, front_window, shown)
 
     def _lay_out(self, view: dict, frame) -> None:
-        self.layer.set(frame, view.get("highlights", []), (view.get("practice") or {}).get("pointer") if not self.folded else None)
-        self.layer.show()
         left, top, w, h = frame.rect(view["host"])
+        pointer = (view.get("practice") or {}).get("pointer") if not self.folded else None
         if self.folded:
+            self.layer.set(frame, view.get("highlights", []), pointer, view["host"])
+            self.layer.show()
             for x in (self.dialog, self.ask_box, self.card):
                 x.hide()
             self.circle.move(round(left + w - self.circle.width() - MARGIN), round(top + h - self.circle.height() - MARGIN))
@@ -961,3 +1052,6 @@ class Overlay:
             self.card.show()
         else:
             self.card.hide()
+        pieces = [w.frameGeometry() for w in (self.dialog, self.ask_box, self.card) if w.isVisible()]
+        self.layer.set(frame, view.get("highlights", []), pointer, view["host"], pieces)
+        self.layer.show()

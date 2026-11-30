@@ -357,3 +357,21 @@ def test_small_blender_window_keeps_every_piece_inside_and_still(overlay):
     for _ in range(3):
         overlay.place()
     assert [w.geometry().getRect() for w in pieces] == first
+
+
+def test_character_spot_avoids_the_dialog_other_frames_and_edges(qapp):
+    """11-30 user: the character got stuck on edges and its bubble hid values. The scored spot stays in the 3D view,
+    off the dialog and other frames, and says why when it cannot."""
+    from PySide6.QtCore import QRectF
+
+    from app.overlay import BUDDY, place_buddy
+    host, bounds = QRectF(0, 0, 1000, 700), QRectF(0, 0, 1300, 800)
+    dialog = QRectF(120, 560, 760, 130)
+    other = QRectF(470, 330, 60, 40)
+    target = QRectF(470, 260, 60, 40)  # the frame; another frame right under it
+    got = place_buddy(target, host, bounds, [other], [dialog], (160, 30))
+    me = QRectF(got["x"], got["y"], BUDDY, BUDDY)
+    assert host.contains(me) and not me.intersects(dialog) and not me.intersects(other) and not me.intersects(target)
+    assert got["why"] == [] and got["score"] < 150
+    edge = place_buddy(QRectF(1010, 40, 60, 30), host, bounds, [], [dialog], (160, 30))  # a button right of the 3D view
+    assert host.contains(QRectF(edge["x"], edge["y"], BUDDY, BUDDY))  # it stands inside the 3D view, not on buttons

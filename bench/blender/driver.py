@@ -284,8 +284,10 @@ def crop_screen(x, y, w, h, name):
     crop = OUT / f"{name}.png"
     subprocess.run(["import", "-window", "root", str(full)], check=True, timeout=20)
     part = crop.with_suffix(".part.png")  # the runner watches for the finished name
+    # -strip and no date chunks: the same picture gives the same bytes, so the reading cache (keyed by its hash)
+    # finds it again; with the time inside, every run made new keys (11-30: same pixels, different hash)
     subprocess.run(["convert", str(full), "-crop", f"{w}x{h}+{max(x, 0)}+{max(y, 0)}", "+repage", "-resize", "200%",
-                    str(part)], check=True, timeout=20)
+                    "-strip", "-define", "png:exclude-chunks=date,time", str(part)], check=True, timeout=20)
     part.rename(crop)
     full.unlink(missing_ok=True)
     return crop.name

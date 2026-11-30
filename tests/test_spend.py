@@ -3,6 +3,7 @@ Written after breaking each line on purpose showed no test noticed (2026-11-28).
 
 import datetime as dt
 import json
+from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
@@ -62,6 +63,7 @@ def test_today_adds_each_call_of_one_provider_once(log):
 
 
 def test_every_call_leaves_its_cost_in_the_log(log, monkeypatch):
+    monkeypatch.setattr(spend, "PRODUCT", Path(__file__).resolve().parent)  # calls made here count as product
     monkeypatch.setattr(spend.anthropic, "Anthropic", FakeAnthropic)
     client = spend.anthropic_client()
     client.messages.create(model="claude-sonnet-5-5", max_tokens=1, messages=[])
@@ -76,6 +78,7 @@ def test_every_call_leaves_its_cost_in_the_log(log, monkeypatch):
 
 def test_a_model_without_a_price_is_stopped_before_the_call(log, monkeypatch):
     """Its cost would be logged as $0 and never reach the cap (11-28 outside review)."""
+    monkeypatch.setattr(spend, "PRODUCT", Path(__file__).resolve().parent)  # calls made here count as product
     monkeypatch.setattr(spend.anthropic, "Anthropic", FakeAnthropic)
     client = spend.anthropic_client()
     with pytest.raises(ValueError, match="no price"):

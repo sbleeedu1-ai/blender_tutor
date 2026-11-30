@@ -1,3 +1,5 @@
+from pathlib import Path
+
 import pytest
 
 from bench import budget
@@ -5,23 +7,25 @@ from bench import budget
 
 def test_free_runs_cost_nothing():
     # given or proxy answers graded on the subscription never touch the API
-    assert budget.estimate(54, engine_answers=False, offline=True, strict=True) == 0
+    assert budget.estimate(54, engine_answers=False) == 0
 
 
 def test_engine_run_counts_against_cap():
-    assert budget.estimate(50, engine_answers=True, offline=True, strict=True) > budget.CAP
+    assert budget.estimate(50, engine_answers=True) > budget.CAP
 
 
 def test_missing_spend_log_is_not_zero(monkeypatch, tmp_path):
     monkeypatch.setattr(budget, "spent_today", lambda now=None: None)
-    assert budget.check(10, engine_answers=True, offline=True, strict=True)
-    assert budget.check(10, engine_answers=False, offline=True, strict=True) is None
+    assert budget.check(10, engine_answers=True)
+    assert budget.check(10, engine_answers=False) is None
 
 
 def test_every_bench_call_checks_the_cap(monkeypatch):
     # 11-26: menu reads in bench.cases/cards validate kept calling the API after the day's cap was reached
     monkeypatch.setattr(budget, "spent_today", lambda now=None: budget.cap_today() + 0.01)
     monkeypatch.setattr(budget, "OVER_CAP", False)
+    from engine import spend
+    monkeypatch.setattr(spend, "PRODUCT", Path(__file__).resolve().parent)  # past the answer-path-only stop
     client = budget.client()
     with pytest.raises(budget.CapReached):
         client.messages.create(model="claude-sonnet-5-5", max_tokens=1, messages=[])
@@ -48,14 +52,14 @@ def test_bench_code_has_no_unguarded_client():
 def test_day_caps_override_the_default():
     import datetime as dt
     assert budget.cap_today(dt.datetime(2026, 11, 29, 12, tzinfo=budget.KST)) == 3.0
-    assert budget.cap_today(dt.datetime(2026, 11, 30, 12, tzinfo=budget.KST)) == 0.5
+    assert budget.cap_today(dt.datetime(2026, 11, 30, 12, tzinfo=budget.KST)) == 5.5  # 11-30 user: +$5 after a $5 top-up
     assert budget.cap_today(dt.datetime(2026, 12, 5, 12, tzinfo=budget.KST)) == budget.CAP
 
 
 def test_a_run_that_does_not_fit_under_the_cap_is_stopped_at_its_start(monkeypatch):
     monkeypatch.setattr(budget, "spent_today", lambda now=None: budget.cap_today() - 0.10)
-    assert "API cap" in budget.check(50, engine_answers=True, offline=True, strict=True)
-    assert budget.check(1, engine_answers=True, offline=True, strict=True) is None  # one answer still fits
+    assert "API cap" in budget.check(50, engine_answers=True)
+    assert budget.check(1, engine_answers=True) is None  # one answer still fits
 
 
 def test_calls_stop_a_little_under_the_cap(monkeypatch):

@@ -1,10 +1,12 @@
 """The bench driver plays real key/menu events in Blender (needs Blender + Xvfb: pytest -m blender)."""
 
-import os
+import shutil
+from pathlib import Path
 
 import pytest
 
-from bench.run import passed, run_job
+from bench import run as run_mod
+from bench.run import passed
 
 pytestmark = pytest.mark.blender
 
@@ -16,12 +18,28 @@ ADD_AND_MOVE = [
 ]
 
 
-# Menu steps are checked by reading the screen with a vision model, so they need an API key (CI has none).
-needs_key = pytest.mark.skipif(not (os.environ.get("BT_ANTHROPIC_API_KEY") or os.environ.get("ANTHROPIC_API_KEY")),
-                               reason="menu text on screen is read by a vision model")
+# Menu pictures are read by a subscription worker, never the API (11-30 user). Readings of the pictures these tests
+# make are kept in tests/menu_readings; a picture without one (another screen, fonts) skips the test as before.
+READINGS = Path(__file__).resolve().parent / "menu_readings"
 
 
-@needs_key
+@pytest.fixture(autouse=True)
+def menu_readings(tmp_path, monkeypatch):
+    folder = tmp_path / "menu_readings"
+    folder.mkdir()
+    for p in READINGS.glob("*.out.txt"):
+        shutil.copy2(p, folder / p.name)
+    monkeypatch.setattr(run_mod, "MENU_DIR", folder)
+
+
+def run_job(job, out):
+    result = run_mod.run_job(job, out)
+    if result.get("pending"):
+        pytest.skip(f"no worker reading for this screen yet: {result['pending']}")
+    return result
+
+
+
 def test_menu_and_keys_change_the_scene(tmp_path):
     result = run_job({"actions": ADD_AND_MOVE, "checks": [
         {"name": "monkey added", "expr": "obj('Suzanne').type == 'MESH'"},
@@ -30,7 +48,6 @@ def test_menu_and_keys_change_the_scene(tmp_path):
     assert passed(result), result
 
 
-@needs_key
 def test_wrong_shortcut_does_not_pass(tmp_path):
     # Shift+G opens "Select Grouped", it does not move anything: the check must fail.
     actions = ADD_AND_MOVE[:1] + [{"do": "key", "keys": "Shift+G"}, {"do": "key", "keys": "Esc"}]
@@ -40,7 +57,6 @@ def test_wrong_shortcut_does_not_pass(tmp_path):
     assert not passed(result)
 
 
-@needs_key
 def test_menu_label_not_on_screen_fails(tmp_path):
     result = run_job({"actions": [{"do": "menu", "path": "Add > Mesh > Banana"}], "checks": [
         {"name": "anything added", "expr": "len(D.objects) > 3"},
@@ -59,7 +75,6 @@ def test_property_label_must_match_screen(tmp_path):
     assert not passed(result) and result["steps"][0]["label_redirect"] == "location -> scale"
 
 
-@needs_key
 def test_korean_menu_path(tmp_path):
     result = run_job({"language": "ko_KR", "actions": [{"do": "menu", "path": "추가 > 메시 > 원숭이"}], "checks": [
         {"name": "monkey added", "expr": "any(o.type == 'MESH' and len(o.data.vertices) == 507 for o in D.objects)"},
@@ -67,7 +82,6 @@ def test_korean_menu_path(tmp_path):
     assert passed(result), result
 
 
-@needs_key
 def test_menu_path_must_match_screen_exactly(tmp_path):
     # F3 search alone would accept these; the bench reads the highlighted result and compares.
     for i, path in enumerate(["Object > Apply > Rotations", "Apply > Rotation"]):
@@ -111,7 +125,6 @@ def test_pie_pick_uses_the_items_direction(tmp_path):
     assert not passed(result)
 
 
-@needs_key
 def test_confirmation_pick_and_wrong_item_fails(tmp_path):
     # X in Object Mode asks "Delete selected objects?": picking Delete deletes; a label that is not there fails.
     result = run_job({"actions": [{"do": "key", "keys": "X"}, {"do": "pick", "label": "Delete"}], "checks": [
@@ -144,7 +157,6 @@ def test_xray_is_logged_per_operator(tmp_path):
     assert passed(result), result
 
 
-@needs_key
 def test_pick_in_menu_that_does_not_search(tmp_path):
     # Ctrl+P "Set Parent To" runs the underlined item on typing; the bench reads the rows and uses the arrows.
     setup = [{"do": "operator", "op": "mesh.primitive_uv_sphere_add", "props": {"location": [3, 0, 0]}},

@@ -47,17 +47,18 @@
 # 2026-11-29 · 번역: 장면 상태에 없는 이름은 짐작하지 않고 보이는 자리로 찾기(11-29 fd4p F21·F23 엄격 맞음인데 짐작한 이름 KeyError) · changed: bench/translate.py
 # 2026-11-30 · 검수대: 앞 단계가 이미 대화 상자 OK를 누른 뒤의 'OK' 고르기를 그 누름으로 봄. U 메뉴로 고른 Smart UV Project는 LAST_KEY가 남아 OK가 '아무것도 안 돎'으로 떨어졌음(11-29 E21·G15, 5.2.5 실행으로 확인, test_driver 새 시험이 고치기 전 실패·뒤 통과) · changed: bench/blender/driver.py
 # 2026-11-30 · 2026-11-30 공개 저장소로 옮김(Actions 무료 분 바닥): 새50 문항·장면·장면 스크립트를 저장소 밖(bench/private.py: BT_PRIVATE, ../blender-tutor-private, /mnt/project-files/private/bench)으로, FROZEN에는 그 묶음 해시 한 줄만(파일 이름 없음). 내용은 그대로라 다시 잴 것 없음 · changed: bench/cases.py, bench/evaluate.py, bench/private.py, private/check-set
+# 2026-11-30 · 11-30 사용자 'API 는 이거에만 쓰게끔': API 채점 길 없앰. 번역·엄격·조언 채점과 메뉴 그림 읽기는 모두 구독 일꾼(--offline 필수, 메뉴는 DIR/menus), 예외 옵션 없음. 메뉴 그림에서 시각 정보를 빼 같은 그림은 같은 열쇠 · changed: bench/blender/driver.py, bench/cases.py, bench/evaluate.py, bench/run.py, bench/strict.py, bench/translate.py
 e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  bench/__init__.py
 9a03d9529152be314abd8fc207950e76223f573128edcefc5562ff4d157942da  bench/blender/describe.py
-38b7e3a1400a116c5e4c804b9bdb68f6399cc263eb8a84f42c33bb9a047d5633  bench/blender/driver.py
+e9f587e392b743c0121038ee7c539fb063d83e5d9513017f4087b1ed675a72d4  bench/blender/driver.py
 338a30084d90e588f68103bf0808c157b6e6932f8cb5d1f8bf5e56bf9855f8aa  bench/cards.py
-1c0f5c1c69e5542eeb9c610c147980f41a368882e71625604fd1f3876ce5bfb5  bench/cases.py
-8efba85836a8bcd841adeb43ee6d57c5a54552c71605d0112c1e1bc972713fe0  bench/evaluate.py
+8e019895099a5feb5d0e8709cdc96854b45be7165878cea6aeab58084364bdd3  bench/cases.py
+7aee6bd9411e5de6d8faccc736b605ec21665b0f495f58ae2ec28a0512c21e73  bench/evaluate.py
 a4bae2b0e2a9baf6b6d82861f38af0d43d9a03c9089b8334fce88cf3422a09d3  bench/private.py
-f9bad4b641226682fa707900af5d3f3b65e63fad7c133be4a2c3fdf07ec3d74a  bench/run.py
-62b784476a6fedbc4dee7423e6dc496fb9ac147ee34e681513481fc40eeb0bca  bench/strict.py
+1e886669d8dbfe1822aa5ff674add26fbcc35911a479c3f9a4089f272631c7bd  bench/run.py
+1c063908fb96d446f08bb9178ddab82fd8cb8e0a3b81ec4bfb60fbca8e85b36a  bench/strict.py
 53ab726460f6ae52a860152a36620862386d1822c759bfec8d68311cf8e551f3  bench/strict_rubric.md
-bfed1a7336eafee2308f257e659013a8515a9c38ad82a103858010ddf09a9c28  bench/translate.py
+00f25d1d8d1550d81284075b122b56aa1c15b9adbae5de2acc023242a5e15ede  bench/translate.py
 97165453b9b87f94267ae93be0a9ca14630ec188f77f10d65c2ffa9a713709bc  content/bench/dev/Q01.json
 e17d466c58e6f97a30eecf3c429e373bf35e2a15830b20bffe196d1bd11bd4c5  content/bench/dev/Q02.json
 dd4bee99e3001849a6fbb250a121c072e8af14af2772ae47968f1e6b5ff4dee0  content/bench/dev/Q03.json

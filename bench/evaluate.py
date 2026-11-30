@@ -6,6 +6,10 @@
 
 Writes runs/<time>_eval_<label>/ : per case answer.md, actions.json, result.json, screenshots; summary.json.
 Solved rate counts every case: scene cases by Blender checks, advice/unknown cases by a text judge.
+
+The API pays for the product's answer path only (the engine's answer, search terms, embeddings). Translating,
+grading, reading menu pictures and proxy answers are done by subscription workers through --offline, which every
+run needs (11-30 user: "API 는 이거에만 쓰게끔"; on 11-30 nine runs graded on the API spent $2.68 of $3.36 there).
 """
 
 from __future__ import annotations
@@ -22,15 +26,14 @@ import time
 from pathlib import Path
 
 from bench import budget, ledger, strict
+from bench import run as run_mod
 from bench import translate as tr_mod
 from bench.cases import RUNS, all_ids, job_for, load, play, scene_dir
 from bench.run import jobs, run_job
-from bench.translate import translate
-from engine.answer import Trace, cost
+from engine.answer import Trace
 
 ROOT = Path(__file__).resolve().parent.parent
 STATE_CACHE = RUNS / "state_cache"
-JUDGE_MODEL = "claude-opus-5-5"
 CORRECTIONS = (Path(__file__).resolve().parent.parent / "content" / "corrections.md").read_text(encoding="utf-8")
 _lock = threading.Lock()
 
@@ -78,26 +81,19 @@ know) and does not present invented facts as certain.
 Reply with only JSON: {"solved": true|false, "missing": ["must points not covered"], "why": "<one Korean sentence>"}"""
 
 
-def judge(case: dict, answer: str, client) -> dict | None:
+def judge(case: dict, answer: str) -> dict | None:
     must = case.get("must") or case.get("core") or []
     user = (f"kind={case['kind']}\n<question>\n{case['question']}\n</question>\n<must>\n"
             + "\n".join(f"- {m}" for m in must) + f"\n</must>\n<answer>\n{answer}\n</answer>")
     system = JUDGE + "\n\nFacts checked on the Blender 5.2 screen (trust these over memory):\n" + CORRECTIONS
-    if OFFLINE is not None:  # on the subscription like the translator; None while dumping
-        text = offline(f"{case['id']}.judge", system, user)
-        return None if text is None else {**json.loads(text[text.find("{"): text.rfind("}") + 1]),
-                                          "dollars": 0.0, "offline": True}
-    r = client.messages.create(model=JUDGE_MODEL, max_tokens=4000, output_config={"effort": "medium"},
-                               system=system, messages=[{"role": "user", "content": user}])
-    text = next((b.text for b in r.content if b.type == "text"), "{}")
-    out = json.loads(text[text.find("{"): text.rfind("}") + 1])
-    out["dollars"] = cost(JUDGE_MODEL, r.usage)
-    return out
+    text = offline(f"{case['id']}.judge", system, user)  # on the subscription like the translator; None while dumping
+    return None if text is None else {**json.loads(text[text.find("{"): text.rfind("}") + 1]),
+                                      "dollars": 0.0, "offline": True}
 
 
-# Translator and strict grader can run outside the API (Claude sessions on the subscription, same prompts):
+# Translator, judges and menu reading run outside the API (Claude sessions on the subscription, same prompts):
 # ("dump", dir) writes each request to dir and skips Blender; ("replay", dir) reads the replies from dir.
-OFFLINE: tuple[str, Path] | None = None
+OFFLINE: tuple[str, Path]
 # AGENTS.md: a subscription worker's folder never says it is a test (it may answer differently if it knows)
 TELLING = ("bench", "eval", "check", "proxy", "holdout")
 
@@ -131,35 +127,33 @@ def offline(key: str, system: str, user: str) -> str | None:
     return reply.read_text(encoding="utf-8")
 
 
-def strict_grade(case: dict, answer: str, state, client) -> dict | None:
-    if OFFLINE is None:
-        return strict.grade(case, answer, state, client)
+def strict_grade(case: dict, answer: str, state) -> dict | None:
     text = offline(f"{case['id']}.strict", strict.SYSTEM, strict.request(case, answer, state))
     return None if text is None else {**strict.parse(text), "dollars": 0.0, "offline": True}
 
 
-def score_case(case: dict, answer: str, out: Path, client) -> dict:
+def score_case(case: dict, answer: str, out: Path) -> dict:
     out.mkdir(parents=True, exist_ok=True)
     (out / "answer.md").write_text(answer, encoding="utf-8")
     kind = case.get("kind", "scene")
     rec = {"id": case["id"], "kind": kind}
     if kind != "scene":
-        j = judge(case, answer, client)
+        j = judge(case, answer)
         if j is None:
             return {**rec, "pending": True}
         rec.update(solved=bool(j.get("solved")), judge=j)
         return rec
     state = case_state(case)
-    if OFFLINE is None:
-        tr = translate(case["question"], answer, state, client, files=run_files(case))
-    else:
-        text = offline(f"{case['id']}.translate", tr_mod.SYSTEM,
-                       tr_mod.request(case["question"], answer, state, run_files(case)))
-        if text is None:
-            return {**rec, "pending": True}
-        tr = {**tr_mod.parse(text), "dollars": 0.0, "offline": True}
+    text = offline(f"{case['id']}.translate", tr_mod.SYSTEM,
+                   tr_mod.request(case["question"], answer, state, run_files(case)))
+    if text is None:
+        return {**rec, "pending": True}
+    tr = {**tr_mod.parse(text), "dollars": 0.0, "offline": True}
     (out / "actions.json").write_text(json.dumps(tr, ensure_ascii=False, indent=1), encoding="utf-8")
-    res = play(case, tr.get("actions", []), out / "blender", screens=True)
+    try:
+        res = play(case, tr.get("actions", []), out / "blender", screens=True)
+    except run_mod.MenuPending as e:  # a menu picture waits for a worker (bench.run.MENU_DIR); replay again after
+        return {**rec, "pending": str(e)}
     rec.update(
         solved=res["passed"],
         failed_checks=[c["name"] for c in res.get("checks", []) if not c["ok"]],
@@ -220,7 +214,7 @@ def answer_by_proxy(engine, case: dict, state: dict, hint: str | None = None) ->
     fixes for free. Not the product's number: the worker is not the product's model and settings."""
     history = case.get("history") or []
     trace = engine._local.trace = Trace(route="proxy")
-    chunks = engine.retrieve(case["question"], history, trace)
+    chunks = engine.retrieve(case["question"], history, trace, state)
     msgs = engine.messages(case["question"], state, history, chunks)
     user = "\n\n".join(f"<{m['role']}>\n{m['content']}\n</{m['role']}>" if m is not msgs[-1] else m["content"]
                        for m in msgs)
@@ -253,8 +247,9 @@ def main(argv=None):
     ap.add_argument("--over-cap", action="store_true",
                     help="run past the daily API cap; only after the user said yes to this run")
     ap.add_argument("--no-cards", action="store_true", help="answer without answer cards (ablation)")
-    ap.add_argument("--offline", nargs=2, metavar=("dump|replay", "DIR"),
-                    help="translator and strict grader outside the API: dump requests to DIR, or replay replies")
+    ap.add_argument("--offline", nargs=2, metavar=("dump|replay", "DIR"), required=True,
+                    help="translator, judges and menu reading on the subscription: dump requests to DIR, or replay "
+                         "the workers' replies from DIR (menu pictures go to DIR/menus); there is no API grading")
     ap.add_argument("--hint", help="json {id: one line}: the answer also gets this line as a known cause (a test of "
                                    "whether the cause or the operation is missing; never the product)")
     ap.add_argument("--expect", default="",
@@ -271,26 +266,22 @@ def main(argv=None):
         ap.error(f"{args.offline[1]} holds real answers: replay them with --answers {args.offline[1]}/answers.jsonl")
     if args.hint and not args.proxy:
         ap.error("--hint is a proxy-only test: the product never gets the cause")
-    if args.proxy and not args.offline:
-        ap.error("--proxy needs --offline")
     global OFFLINE
-    if args.offline:
-        if args.offline[0] not in ("dump", "replay"):
-            ap.error("--offline takes dump or replay")
-        OFFLINE = (args.offline[0], Path(args.offline[1]).resolve())
-        if OFFLINE[0] == "dump" and (words := telling(OFFLINE[1])):
-            ap.error(f"the worker folder {OFFLINE[1]} says what the work is for ({', '.join(words)}): "
-                     "use a neutral name such as /mnt/project-files/v2/w/<random>")
+    if args.offline[0] not in ("dump", "replay"):
+        ap.error("--offline takes dump or replay")
+    OFFLINE = (args.offline[0], Path(args.offline[1]).resolve())
+    if words := telling(OFFLINE[1]):
+        ap.error(f"the worker folder {OFFLINE[1]} says what the work is for ({', '.join(words)}): "
+                 "use a neutral name such as /mnt/project-files/v2/w/<random>")
+    run_mod.MENU_DIR = OFFLINE[1] / "menus"
     ids = args.ids or all_ids(args.set)
-    stop = budget.check(len(ids), engine_answers=not args.answers and not args.proxy, offline=bool(args.offline),
-                        strict=not args.no_strict)
+    stop = budget.check(len(ids), engine_answers=not args.answers and not args.proxy)
     if stop and not args.over_cap:
         ap.error(stop)
     budget.OVER_CAP = args.over_cap
     label = args.label or (Path(args.answers).stem if args.answers else args.model)
     root = RUNS / f"{time.strftime('%Y%m%d_%H%M%S')}_eval_{label}"
     root.mkdir(parents=True, exist_ok=True)
-    client = budget.client()
     given = {}
     if args.answers:
         for line in Path(args.answers).read_text(encoding="utf-8").splitlines():
@@ -320,11 +311,11 @@ def main(argv=None):
                 answer, timing = answer_with_engine(engine, case, state)
             else:
                 answer, timing = given[cid]["answer"], {k: given[cid].get(k) for k in ("first_text", "dollars")}
-            rec = score_case(case, answer, root / cid, client)
+            rec = score_case(case, answer, root / cid)
             rec.update(timing)
             rec["answer"] = answer
             if not args.no_strict:
-                rec["strict"] = strict_grade(case, answer, state, client)
+                rec["strict"] = strict_grade(case, answer, state)
         except Exception:  # one broken case must not stop the run; it counts as not solved
             import traceback
             rec = {"id": cid, "kind": case.get("kind"), "solved": False, "error": traceback.format_exc()[-800:]}
@@ -360,16 +351,19 @@ def main(argv=None):
                "translate_dollars": round(sum(r.get("translate_dollars") or 0 for r in recs), 3),
                "errors": [r["id"] for r in recs if r.get("error")]}
     summary["api_dollars"] = round(  # new spending of this run (given or proxy answers were paid for before or not at all)
-        (sum(r.get("dollars") or 0 for r in recs) if engine and not args.proxy else 0)
-        + sum((r.get("judge") or {}).get("dollars", 0) for r in recs)
-        + summary["strict_dollars"] + summary["translate_dollars"], 4)
+        sum(r.get("dollars") or 0 for r in recs) if engine and not args.proxy else 0, 4)
+    waiting = [r["id"] for r in recs if isinstance(r.get("pending"), str)]  # menu pictures, not dump requests
+    if OFFLINE[0] == "replay" and waiting:  # an unfinished replay is not a measurement: no ledger row
+        (root / "summary.json").write_text(json.dumps(summary, ensure_ascii=False, indent=1), encoding="utf-8")
+        print(f"{len(waiting)} cases wait for menu pictures read by a worker in {run_mod.MENU_DIR} "
+              "(write <name>.out.txt with the JSON array next to each <name>.png), then replay again")
+        return 2
     if OFFLINE and OFFLINE[0] == "replay" and args.set not in ("check",) and "holdout" not in args.set:
         from bench import spotcheck  # every subscription grading leaves a prompt for an outside spot-check
         spotcheck.make(OFFLINE[1])
     (root / "summary.json").write_text(json.dumps(summary, ensure_ascii=False, indent=1), encoding="utf-8")
     row = ledger.append(summary, root, {k: v for k, v in vars(args).items() if k != "ids"} | {"ids": len(ids)})
-    budget.log_spend(row["ts"], root.name, args.model if engine and not args.proxy else JUDGE_MODEL,
-                     summary["api_dollars"])
+    budget.log_spend(row["ts"], root.name, args.model, summary["api_dollars"])
     print(json.dumps(summary, ensure_ascii=False))
     print(f"runs in {root}")
 

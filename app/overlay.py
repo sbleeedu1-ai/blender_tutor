@@ -903,6 +903,8 @@ class Card(Box):
             row.addStretch(1)
             sec.addLayout(row)
         rv = cur.get("review")
+        if rv and rv.get("unit") != (nxt or {}).get("id"):  # an older unit's result (11-30 user: P03 showed D2a's)
+            rv = None
         if rv:  # the last 작품 검사 (11-30 user: "그 밑에 체크리스트는 또 뭐지")
             sec.addWidget(label(S.REVIEW_HEAD.format(unit=f"{rv.get('unit', '')} {rv.get('name', '')}".strip()), "dim"))
             for r in rv["results"]:

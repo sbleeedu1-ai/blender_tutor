@@ -804,6 +804,13 @@ def test_point3d_targets_projection_and_hides_hint_when_unavailable(overlay):
     top = point3d.pick_face_center([((0, 0, -1), (0, 0, -1)), ((0, 0, 1), (0, 0, 1)), ((1, 0, 0), (1, 0, 0))], top=True)
     assert top == (0, 0, 1)
 
+    # Timer context has view_layer.objects.active (not active_object): must pick the active mesh over earlier scene meshes
+    m1 = SimpleNamespace(name="Cube", type="MESH", visible_get=lambda: True)
+    m2 = SimpleNamespace(name="Cylinder", type="MESH", visible_get=lambda: True)
+    timer_ctx = SimpleNamespace(view_layer=SimpleNamespace(objects=SimpleNamespace(active=m2)),
+                                scene=SimpleNamespace(objects=[m1, m2]))
+    assert point3d._mesh_object(timer_ctx) is m2
+
     reg = SimpleNamespace(x=60, y=80, width=800, height=600)
     assert point3d.project_to_window((0, 0, 1), reg, object(), projector=lambda _r, _v, _p: (400.0, 300.0)) == (448, 368, 24, 24)
     assert point3d.project_to_window((0, 0, 1), reg, object(), projector=lambda _r, _v, _p: (-10.0, 300.0)) is None

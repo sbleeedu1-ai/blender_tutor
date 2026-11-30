@@ -79,7 +79,8 @@ def project_to_window(
 
 
 def _mesh_object(context):
-    ob = getattr(context, "active_object", None)
+    vl = getattr(context, "view_layer", None)
+    ob = getattr(getattr(vl, "objects", None), "active", None) or getattr(context, "active_object", None)
     if ob is not None and ob.type == "MESH" and ob.visible_get():
         return ob
     scene = getattr(context, "scene", None)

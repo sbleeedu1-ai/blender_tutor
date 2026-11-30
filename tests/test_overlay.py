@@ -1128,14 +1128,16 @@ def test_manual_step_hint_ime_korean_hint_and_assign_check_note(overlay):
     overlay.take_view(view)
     assert not overlay.dialog.manual_hint.isVisible()
 
-    # 15: Korean IME on shortcut step -> shows hint; switch to English -> clears hint
+    # 15: Korean IME on shortcut step -> shows hint; switch to English -> clears hint (including while hidden/folded)
     ko = [True]
     overlay._ime_check = lambda: ko[0]
     overlay.take_view(view)  # key="S"
     assert overlay.dialog.ime_hint.isVisible() and overlay.dialog.ime_hint.text() == S.IME_KOREAN_HINT
+    # Hide dialog (e.g. folded or app switch), switch to English, then re-show: hint must be hidden, not stale
+    overlay.dialog.hide()
     ko[0] = False
     overlay.place()
-    assert not overlay.dialog.ime_hint.isVisible()
+    assert overlay.dialog.isVisible() and not overlay.dialog.ime_hint.isVisible()
 
     # 16: Assign check_note shown under '됐나요?'
     view["practice"]["asking"] = True

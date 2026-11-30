@@ -498,6 +498,51 @@ def test_restore_broken_json_and_changed_course_steps():
         wrapped_pie(types.SimpleNamespace(layout=_FakeLayout()), types.SimpleNamespace(region=types.SimpleNamespace(type="WINDOW")))
         ms_pie = sp_mod.menu_status()
         assert ms_pie is not None and ms_pie["open"] is True and ms_pie["wrong"] is False
+
+        # Round-2 regression 1: operator-only target without menu/menu_path still highlights inside a popup menu
+        lit = []
+
+        class _TrackLayout:
+            active_default = False
+            direction = "VERTICAL"
+
+            def operator(self, op, text=""):
+                if self.active_default:
+                    lit.append(op)
+                return None
+
+        sp_mod._state.update(
+            target={"operator": "object.shade_smooth"}, phase="shown", hits=0, menu_chain={}, menu_hit=None, menu_at=0.0,
+        )
+        cls_ctx = type("VIEW3D_MT_object_context_menu", (), {"bl_label": "Object Context Menu"})
+        wrapped_ctx = sp_mod._make_draw(cls_ctx, lambda self, ctx: self.layout.operator("object.shade_smooth", text="Shade Smooth"), True)
+        wrapped_ctx(types.SimpleNamespace(layout=_TrackLayout()), types.SimpleNamespace(region=types.SimpleNamespace(type="WINDOW")))
+        ms_op = sp_mod.menu_status()
+        assert lit == ["object.shade_smooth"] and ms_op is not None and ms_op["row"] == 0 and ms_op["wrong"] is False
+
+        # Round-2 regression 2: update_pointing distinguishes menu="없음" steps (Tab vs numpad 0 vs numpad 1)
+        shown_targets = []
+        sp_mod.show = lambda tgt: (shown_targets.append(dict(tgt)), sp_mod._state.update(target=dict(tgt)))
+        sp_mod.hide = lambda: sp_mod._state.update(target=None)
+        practice_mod._point.update(want=None, since=0.0, menu_was_open=False)
+        practice_mod._ui["folded"] = False
+        steps_none = [
+            {"label": "s0", "name": "s0", "goal": "", "section": "s", "done": [],
+             "ops": [{"what": "tab", "say": "tab", "menu": "없음", "keys": "Tab", "detect": []},
+                     {"what": "cam", "say": "cam", "menu": "없음", "keys": "넘버패드 0", "detect": []},
+                     {"what": "front", "say": "front", "menu": "없음", "keys": "넘버패드 1", "detect": []}]}
+        ]
+        practice_mod._progress = course.Progress({"id": "t", "name": "t", "steps": steps_none})
+        fake_ctx = types.SimpleNamespace(mode="OBJECT", window_manager=types.SimpleNamespace(windows=[]))
+        practice_mod.update_pointing(fake_ctx)
+        practice_mod._progress.next()
+        practice_mod.update_pointing(fake_ctx)
+        practice_mod._progress.next()
+        practice_mod.update_pointing(fake_ctx)
+        assert len(shown_targets) == 3
+        assert shown_targets[0] == {"operator": "object.mode_set"}
+        assert shown_targets[1]["menu_path"] == ["View", "Cameras", "Active Camera"]
+        assert shown_targets[2]["menu_path"] == ["View", "Viewpoint", "Front"]
     finally:
         for k in list(sys.modules):
             if k == "blender_tutor" or k.startswith("blender_tutor."):

@@ -1168,7 +1168,7 @@ class Dialog(Box):
         self.chat_toggle.update()
 
     def set_ime_hint(self, show: bool) -> None:
-        if self.ime_hint.isVisible() != bool(show):
+        if self.ime_hint.isVisibleTo(self) != bool(show):
             self.ime_hint.setVisible(bool(show))
 
     def fit(self, width: int) -> int:
@@ -1308,7 +1308,9 @@ class AskEdit(QLineEdit):
         if not self._pending_submit:
             return
         self._pending_submit = False
-        text = (self.text() + self._preedit).strip()
+        cur = self.text()
+        pos = max(0, min(self.cursorPosition(), len(cur)))
+        text = (cur[:pos] + self._preedit + cur[pos:]).strip()
         self._composing = False
         self._preedit = ""
         if text:

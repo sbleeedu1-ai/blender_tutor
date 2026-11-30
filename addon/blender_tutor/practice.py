@@ -718,8 +718,7 @@ def update_pointing(context) -> None:
     elif point[0] and props.spaces.active.context != point[0]:
         want = ("tab", point[0])
     else:
-        sel_tag = f":sel{point[1]['select']}" if "select" in point[1] else ""
-        want = ("target", (op.get("menu") or op.get("keys") or "") + sel_tag)
+        want = ("target", json.dumps(point[1], sort_keys=True, ensure_ascii=False))
     if want and want[0] == "tab":
         _available_tabs(props.spaces.active)  # read here, in the tick: the frame is drawn where writing is not allowed
     now = time.monotonic()

@@ -133,10 +133,13 @@ def _is_menu_step_target(method, args, kwargs, menu_ctx) -> bool:
     target = _state["target"]
     if not target or menu_ctx is None or menu_ctx["hit_row"] is not None:
         return False
+    path = target.get("menu_path") or []
+    if not path and "menu" not in target:
+        # Operator-only target without a header menu (e.g. spotlight.show({"operator": "object.shade_smooth"}))
+        return method in OPERATOR_METHODS and (args[0] if args else kwargs.get("operator")) == target.get("operator")
     depth = menu_ctx.get("depth")
     if depth is None:
         return False
-    path = target.get("menu_path") or []
     step_idx = depth + 1
     # Intermediate submenu step (e.g. Object > [Transform] > Scale)
     if path and step_idx < len(path) - 1:

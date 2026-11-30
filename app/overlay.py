@@ -813,18 +813,18 @@ class Card(Box):
             sec.addWidget(label(nxt["goal"], "help"))
             row = QHBoxLayout()
             if nxt["action"] == "course":
-                go = IconButton("play", nxt.get("course_name") or S.COURSES, primary=True)
+                go = IconButton("play", nxt.get("course_name") or S.COURSES, "따라 하기", primary=True)
                 go.clicked.connect(lambda: self.send({"do": "start", "course": nxt["value"]}))
                 row.addWidget(go)
             elif nxt["action"] == "video":
-                go = IconButton("play", "영상", primary=True)
+                go = IconButton("play", "영상", "영상 보기", primary=True)
                 go.clicked.connect(lambda: self.send({"do": "video_open", "n": nxt["value"]}))
                 row.addWidget(go)
             if nxt.get("review"):
-                rv = IconButton("search", "작품 검사")
+                rv = IconButton("search", "내 작품이 목표에 맞는지 검사", "작품 검사")
                 rv.clicked.connect(lambda: self.send({"do": "review", "unit": nxt["id"]}))
                 row.addWidget(rv)
-            ok = IconButton("check", "했어요 · " + " / ".join(nxt.get("check", [])))
+            ok = IconButton("check", "점검 문장을 다 할 수 있으면 이 단원을 끝낸 것으로 · " + " / ".join(nxt.get("check", [])), "했어요")
             ok.clicked.connect(lambda: self.send({"do": "unit_done", "unit": nxt["id"]}))
             row.addWidget(ok)
             row.addStretch(1)
@@ -841,6 +841,7 @@ class Card(Box):
         name.editingFinished.connect(lambda: self.send({"do": "learner", "name": name.text().strip()}))
         out = IconButton("export", "진도 파일 저장")
         out.clicked.connect(lambda: self.send({"do": "export"}))
+        out.hide()  # 강사 보고서용이라 발표 동안 숨김(11-30 사용자 "다 뭐야"), 이름 칸과 함께 발표 뒤 다시 켠다
         row.addWidget(name, 1)
         row.addWidget(out)
         sec.addLayout(row)

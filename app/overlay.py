@@ -1015,7 +1015,8 @@ class Overlay:
             return self.hide_all()
         view = self.view
         screen_obj = QGuiApplication.primaryScreen()
-        frame = screen.blender_frame(view["window"], screen_obj.devicePixelRatio() if screen_obj else 1.0)
+        frame = screen.blender_frame(view["window"], screen_obj.devicePixelRatio() if screen_obj else 1.0,
+                                     screens=tuple(s.devicePixelRatio() for s in QGuiApplication.screens()))
         front_window, front_pid, taskbar = self._front()
         pid = view["window"]["pid"]
         where = where_to(Screen(front_pid, taskbar, pid, frame is not None and bool(view.get("host"))), os.getpid())

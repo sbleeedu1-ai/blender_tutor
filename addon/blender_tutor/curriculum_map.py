@@ -149,7 +149,10 @@ def observe(progress: dict, state: dict | None, now: str | None = None) -> str |
         if label not in rec.setdefault("helped", []):
             rec["helped"].append(label)
     just_done = state.get("complete") and not rec["complete"]
+    just_finished_run = bool(state.get("complete")) and not bool((progress.get("current") or {}).get("complete"))
     rec["complete"] = rec["complete"] or bool(state.get("complete"))
+    if just_done or just_finished_run:
+        progress.pop("pick", None)  # 과정이 방금 끝났으면 다음 미완료 단원으로 자연스럽게 넘어감
     cur = progress.get("current") or {}
     where = {"course": state["course"], "step_label": state.get("step_label"), "step_name": state.get("step_name"),
              "step": state.get("step"), "steps": state.get("steps"), "complete": bool(state.get("complete"))}

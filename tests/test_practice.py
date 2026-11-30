@@ -248,6 +248,9 @@ def test_back_revisiting_does_not_auto_advance_and_marks_already_met():
     ]
     p = course.Progress({"id": "t", "name": "t", "steps": steps})
     p.on_state(snap(mode="OBJECT"))
+    # Pressing [<] at the very first step/op (0, 0) does not move back and must keep auto-advance enabled
+    p.back()
+    assert (p.index, p.op) == (0, 0) and not p.revisiting
     # Normal forward auto-advance on first visit
     p.on_state(snap(mode="EDIT_MESH"))
     assert (p.index, p.op) == (0, 1) and not p.revisiting

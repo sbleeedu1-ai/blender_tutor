@@ -116,7 +116,7 @@ def view() -> dict:
 def sync_pick_to_practice(state: dict | None = None) -> bool:
     """아래 따라 하기 진행(course, step_label)이 바뀌었을 때 위 커리큘럼 카드(pick)도 같은 단원을 가리키게 맞춘다."""
     state = state if state is not None else practice.state()
-    if not state or not state.get("course") or not state.get("step_label"):
+    if not state or state.get("complete") or not state.get("course") or not state.get("step_label"):
         return False
     cur, prog = curriculum(), progress()
     unit = cm.unit_for_step(cur, state["course"], state["step_label"])

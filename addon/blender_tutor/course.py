@@ -391,6 +391,7 @@ class Progress:
 
     def back(self) -> None:
         """[◀ 뒤로]: 앞 조작으로. 단계 첫 조작이면 앞 단계의 첫 조작으로. 뒤로 간 단계는 자동 넘김하지 않는다."""
+        was_done = self.asking or self.complete
         self.asking = False
         self.complete = False
         self.already_met = False
@@ -403,9 +404,10 @@ class Progress:
         if self.index > 0:
             self.go_to(self.index - 1, revisit=True)
             return
-        self.revisiting = True
-        self.op_base = self.latest
-        self._recheck = False
+        if was_done:
+            self.revisiting = True
+            self.op_base = self.latest
+            self._recheck = False
 
     def go_to(self, index: int, *, revisit: bool = False) -> None:
         self.index = max(0, min(index, len(self.steps) - 1))

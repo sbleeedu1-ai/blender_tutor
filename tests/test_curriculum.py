@@ -270,3 +270,8 @@ def test_picking_completed_unit_selects_it_for_replay_and_syncs_step_unit():
     prog["pick"] = "F02"
     cm.mark(prog, "F02", "self")
     assert "pick" not in prog
+    # Completing a course via observe() also clears pick so next_unit() advances past the finished unit
+    prog2 = cm.new_progress() | {"pick": "F03"}
+    labels = [s["label"] for s in course.load_course("photo")["steps"]]
+    cm.observe(prog2, _state("photo", labels, complete=True))
+    assert "pick" not in prog2 and cm.next_unit(CUR, prog2)["id"] != "F03"

@@ -188,21 +188,35 @@ class _Owner:
         setattr(self._real, name, value)
 
 
+def _is_target_menu_class(cls_name: str, target: dict | None) -> bool:
+    """Is cls_name the targeted dropdown menu class itself (not a header bar like VIEW3D_MT_editor_menus)?"""
+    if not target or "menu" not in target:
+        return False
+    m = target["menu"]
+    return cls_name == m if isinstance(m, str) else cls_name in m
+
+
 def _make_draw(cls, original, in_menu):
     def draw(self, context):
         target = _state["target"]
         if target and target.get("panel") == cls.__name__ and _state["phase"] == "on":
             self.layout.active = False
             _state["hits"] += 1
-        menu_ctx = {"rows": 0, "hit_row": None, "menu": cls.__name__} if in_menu else None
+        region_type = getattr(getattr(context, "region", None), "type", None)
+        is_popup_menu = in_menu and region_type not in ("HEADER", "TOOL_HEADER") and not cls.__name__.endswith("_editor_menus")
+        menu_ctx = {"rows": 0, "hit_row": None, "menu": cls.__name__} if is_popup_menu else None
         out = original(_Owner(self, _Layout(self.layout, in_menu, menu_ctx)), context)
         if menu_ctx and menu_ctx["rows"] > 0:
             now = time.monotonic()
-            _state["menu_at"] = now
-            _state["menu_rows"] = menu_ctx["rows"]
-            _state["menu_name"] = menu_ctx["menu"]
             if menu_ctx["hit_row"] is not None:
+                _state["menu_at"] = now
+                _state["menu_rows"] = menu_ctx["rows"]
+                _state["menu_name"] = menu_ctx["menu"]
                 _state["menu_hit"] = {"at": now, "row": menu_ctx["hit_row"], "rows": menu_ctx["rows"], "menu": menu_ctx["menu"]}
+            elif _is_target_menu_class(cls.__name__, target):
+                _state["menu_at"] = now
+                _state["menu_rows"] = menu_ctx["rows"]
+                _state["menu_name"] = menu_ctx["menu"]
         return out
     draw.__wrapped__ = original
     return draw

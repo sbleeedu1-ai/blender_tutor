@@ -50,7 +50,7 @@ def tick():
             sp.show(step[1])
         elif step[0] == "read":
             found = {"/".join(map(str, k)): v for k, v in sp.found().items()}
-            results.append({"target": step[1], "status": sp.status(), "found": found})
+            results.append({"target": step[1], "status": sp.status(), "found": found, "menu": sp.menu_status()})
         elif step[0] == "hide":
             sp.hide()
         return 0.4
@@ -98,6 +98,7 @@ def test_finds_each_python_drawn_target_in_its_region(probe):
     for key, (area, region_type, rows) in expect.items():
         result = by_target[key]
         assert result["status"]["hits"] >= 1, result
+        assert result["menu"] is None, result  # closed header bar (VIEW3D_MT_editor_menus) must never report menu_open
         [(where, box)] = result["found"].items()
         assert where.split("/")[1:] == [area, region_type], result
         assert inside(box, got["regions"][where]), (box, got["regions"][where])

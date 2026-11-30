@@ -258,7 +258,7 @@ def run(command: dict) -> str | None:
         if do == "goto" and p is not None:
             bpy.ops.tutor.practice_move(action="goto", index=int(command["index"]))
         elif do == "start":
-            bpy.ops.tutor.practice_start(course=str(command["course"]))
+            bpy.ops.tutor.practice_start(course=str(command["course"]), step=str(command.get("step", "")))
         elif do == "stop":
             bpy.ops.tutor.practice_stop()
         elif do == "video_open":

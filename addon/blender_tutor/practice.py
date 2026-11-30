@@ -272,10 +272,16 @@ def save_user_course(course: dict) -> Path:
     return path
 
 
-def start(course_id: str, context) -> None:
+def start(course_id: str, context, step: str = "") -> None:
+    """step: a step label to begin at (the curriculum's unit, 11-30 Mac: ▶ on F07 went back to the course's first step).
+    The same course already running keeps its progress and only moves there."""
     global _progress
-    _progress = course_mod.Progress(course_mod.load_course(course_id))
-    _progress.on_state(snapshot(context))
+    if _progress is None or _progress.course["id"] != course_id:
+        _progress = course_mod.Progress(course_mod.load_course(course_id))
+        _progress.on_state(snapshot(context))
+    at = next((i for i, s in enumerate(_progress.steps) if step and s["label"] == step), None)
+    if at is not None:
+        _progress.go_to(at)
     save(context)
     redraw(context)
 
@@ -523,9 +529,9 @@ MENU_FINAL = {
     "Add > Mesh > Plane": "mesh.primitive_plane_add", "Add > Mesh > Cone": "mesh.primitive_cone_add",
     "View > Frame Selected": "view3d.view_selected", "View > Cameras > Active Camera": "view3d.view_camera",
     "View > Align View > Align Active Camera to View": "view3d.camera_to_view",
-    "View > Navigation > Zoom In": "view3d.zoom", "View > Navigation > Zoom Out": "view3d.zoom",
-    "View > Navigation > Pan": "view3d.view_pan", "View > Navigation > Orbit": "view3d.view_orbit",
 }
+# 이름표에 넣지 않는 것: Navigation의 Orbit·Pan 줄은 operator_enum이 그려 spotlight가 표시하지 못하고(Orbit은 다른 줄이
+# 밝혀짐), Zoom In·Out은 같은 view3d.zoom이라 두 줄이 같이 밝혀진다(따로 리뷰 11-30, space_view3d.py 5.2.5).
 SELECT_ORDER = ("점", "선", "면")
 SELECT_GAP = 0.35
 TAB_SAY = {"MODIFIER": "먼저 이 렌치 탭", "MATERIAL": "먼저 이 빨간 공 탭", "DATA": "먼저 이 초록 전구 탭"}  # 대화창이 무엇을 말하니 대상만
@@ -1781,9 +1787,10 @@ class TUTOR_OT_practice_start(bpy.types.Operator):
     bl_idname = "tutor.practice_start"
     bl_label = "연습 과정 시작"
     course: bpy.props.EnumProperty(name="과정", items=_course_items)
+    step: bpy.props.StringProperty(default="")
 
     def execute(self, context):
-        start(self.course, context)
+        start(self.course, context, self.step)
         return {"FINISHED"}
 
 

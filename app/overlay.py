@@ -814,7 +814,7 @@ class Card(Box):
             row = QHBoxLayout()
             if nxt["action"] == "course":
                 go = IconButton("play", nxt.get("course_name") or S.COURSES, "따라 하기", primary=True)
-                go.clicked.connect(lambda: self.send({"do": "start", "course": nxt["value"]}))
+                go.clicked.connect(lambda: self.send({"do": "start", "course": nxt["value"], "step": nxt.get("step", "")}))
                 row.addWidget(go)
             elif nxt["action"] == "video":
                 go = IconButton("play", "영상", "영상 보기", primary=True)
@@ -830,7 +830,8 @@ class Card(Box):
             row.addStretch(1)
             sec.addLayout(row)
         rv = cur.get("review")
-        if rv:
+        if rv:  # the last 작품 검사 (11-30 user: "그 밑에 체크리스트는 또 뭐지")
+            sec.addWidget(label(S.REVIEW_HEAD.format(unit=f"{rv.get('unit', '')} {rv.get('name', '')}".strip()), "dim"))
             for r in rv["results"]:
                 sec.addWidget(label(("✓ " if r["ok"] else "✗ ") + r["text"] + ("" if r["ok"] or not r.get("detail") else f" · {r['detail']}"),
                                     "done" if r["ok"] else "help"))
@@ -911,7 +912,8 @@ class Overlay:
             self.had_course = bool(pv)
             self.folded = not pv
         # the curriculum too: a press on a map unit changes only it, and the card kept the old ▶ (11-30 Mac: "눌러도 반응이 없네")
-        key = repr((pv and {k: v for k, v in pv.items() if k != "pointer"}, view.get("curriculum"), self.folded))
+        key = repr((pv and {k: v for k, v in pv.items() if k != "pointer"}, bool(pv and pv.get("pointer")),
+                    view.get("curriculum"), self.folded))  # the hint line follows whether a frame was found
         if key != self.shown_key:
             self.shown_key = key
             if pv:

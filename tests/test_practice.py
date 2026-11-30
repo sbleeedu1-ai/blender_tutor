@@ -216,7 +216,9 @@ def test_header_menu_steps_light_their_last_item():
     final = next(ast.literal_eval(n.value) for n in tree.body
                  if isinstance(n, ast.Assign) and getattr(n.targets[0], "id", "") == "MENU_FINAL")
     heads = ("Object > ", "Add > ", "View > ", "Select > ", "Mesh > ", "Edge > ", "Face > ")
-    no_row = {"View > Viewport Shading > Material Preview", "View > Sidebar"}  # a popover, a toggle: no operator row
+    no_row = {"View > Viewport Shading > Material Preview", "View > Sidebar",  # a popover, a toggle: no operator row
+              "View > Navigation > Orbit", "View > Navigation > Pan",  # operator_enum rows: spotlight cannot mark them
+              "View > Navigation > Zoom In", "View > Navigation > Zoom Out"}  # one operator, two rows
     missing = []
     for cid in course.course_ids():
         for op in (op for step in course.load_course(cid)["steps"] for op in step["ops"]):
@@ -225,3 +227,8 @@ def test_header_menu_steps_light_their_last_item():
             if menu.startswith(heads) and not named and menu not in final and menu not in no_row:
                 missing.append(menu)
     assert missing == []
+    # each name is drawn by a plain layout.operator() call in Blender's own menus, the one call spotlight can mark
+    ui = next(Path("/opt/blender").glob("*/5.2/scripts/startup/bl_ui/space_view3d.py"), None) if Path("/opt/blender").exists() else None
+    if ui:
+        text = ui.read_text(encoding="utf-8")
+        assert [op for op in set(final.values()) if f'.operator("{op}"' not in text] == []

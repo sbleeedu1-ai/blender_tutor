@@ -621,6 +621,27 @@ def test_revisiting_multi_op_step_and_apply_scale_shows_already_met():
     assert p2.on_state(snap(op_seq=2, last_op="object.transform_apply", active={"scale": [1, 1, 1]})) is True
     assert p2.already_met and p2.revisit_state == "already"
 
+    # 3) Restored from .blend (no saved baselines): going back into finished blade-stretch and stepping to op 1 (S Z)
+    # must NOT overwrite _saved_bases with current snapshot, so absolute done condition (크기 비율 >= 2) still flags already_met
+    sword = course.load_course("sword")
+    blade_idx = next(i for i, s in enumerate(sword["steps"]) if s["label"] == "blade-stretch")
+    p3 = course.Progress(sword, {
+        "course": "sword", "step": blade_idx + 1, "step_label": sword["steps"][blade_idx + 1]["label"],
+        "op": 0, "finished": ["view-navigate", "blade-stretch"],
+    })
+    stretched = snap(active={"scale": [0.3, 0.1, 4], "dimensions": [0.6, 0.2, 8]})
+    p3.on_state(stretched)
+    p3.back()  # into blade-stretch op 0
+    assert p3.index == blade_idx and p3.op == 0 and p3.revisiting
+    p3.next()  # into blade-stretch op 1 (S Z, relative scale check) while still revisiting
+    assert p3.index == blade_idx and p3.op == 1 and p3.revisiting
+    assert (blade_idx, 1) not in p3._saved_bases
+    assert p3.on_state(stretched) is True
+    assert p3.already_met and p3.revisit_state == "already" and not p3.asking
+    # If cube is no longer stretched (dimensions [2, 2, 2]), badge clears
+    assert p3.on_state(snap(active={"scale": [1, 1, 1], "dimensions": [2, 2, 2]})) is True
+    assert not p3.already_met and p3.revisit_state == ""
+
 
 def test_header_region_popup_menu_detection_and_navigation_no_point():
     """Mac fixes 1, 2, 5:

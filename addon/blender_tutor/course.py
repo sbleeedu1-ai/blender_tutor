@@ -557,12 +557,12 @@ class Progress:
         if self.op < len(self.step["ops"]) - 1:
             self.op += 1
             self.op_base = self.latest
-            if self.latest is not None:
-                self._saved_bases.setdefault((self.index, self.op), self.latest)
             if (self.index, self.op) >= self._furthest:
                 self._furthest = (self.index, self.op)
                 self.revisiting = False
                 self._recheck = True
+            if not self.revisiting and self.latest is not None:
+                self._saved_bases.setdefault((self.index, self.op), self.latest)
             self.events.append(f"skip {self.index}.{self.op}")
         else:
             self._next_step()
@@ -599,11 +599,11 @@ class Progress:
         self._revisit_unmet = False
         self._declined_at = None
         self.step_base = self.op_base = self.latest
-        if self.latest is not None:
-            self._step_bases.setdefault(self.index, self.latest)
-            self._saved_bases.setdefault((self.index, 0), self.latest)
         self.revisiting = revisit
         if not revisit:
+            if self.latest is not None:
+                self._step_bases.setdefault(self.index, self.latest)
+                self._saved_bases.setdefault((self.index, 0), self.latest)
             self._furthest = max(self._furthest, (self.index, self.op))
             self._recheck = True
         else:

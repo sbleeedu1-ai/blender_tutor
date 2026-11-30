@@ -638,9 +638,12 @@ def test_revisiting_multi_op_step_and_apply_scale_shows_already_met():
     assert (blade_idx, 1) not in p3._saved_bases
     assert p3.on_state(stretched) is True
     assert p3.already_met and p3.revisit_state == "already" and not p3.asking
-    # If cube is no longer stretched (dimensions [2, 2, 2]), badge clears
+    # If cube is no longer stretched (dimensions [2, 2, 2]), badge clears; redoing S Z shows '됐어요 ✓' without auto-advance
     assert p3.on_state(snap(active={"scale": [1, 1, 1], "dimensions": [2, 2, 2]})) is True
     assert not p3.already_met and p3.revisit_state == ""
+    assert p3.on_state(snap(active={"scale": [1, 1, 3.5], "dimensions": [2, 2, 7]})) is True
+    assert p3.index == blade_idx and p3.op == 1 and not p3.asking
+    assert p3.already_met and p3.revisit_state == "done"
 
 
 def test_header_region_popup_menu_detection_and_navigation_no_point():

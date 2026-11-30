@@ -491,6 +491,11 @@ class Progress:
             else:
                 now_met = False
             if not now_met:
+                if not self._revisit_unmet:
+                    if self._saved_bases.get((self.index, self.op)) is None:
+                        self.op_base = snap
+                    if self._step_bases.get(self.index) is None:
+                        self.step_base = snap
                 self._revisit_unmet = True
                 new_state = ""
             else:

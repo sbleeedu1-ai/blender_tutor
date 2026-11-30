@@ -133,10 +133,16 @@ def _mac_main(windows: list[dict], pid: int) -> dict | None:
     return max(mine, key=lambda w: w["w"] * w["h"]) if mine else None
 
 
-def mac_content(windows: list[dict], pid: int, window_px: tuple[float, float]) -> tuple | None:
+def mac_content(windows: list[dict], pid: int, window_px: tuple[float, float], dpr: float | None = None) -> tuple | None:
     """Blender's largest normal window, minus the title bar: Blender's pixel height / width ratio gives the
-    content height, and the content sits at the bottom of the frame."""
-    win = _mac_main(windows, pid)
+    content height, and the content sits at the bottom of the frame. With dpr (the screen's pixels per point), a window
+    whose width does not fit Blender's pixel width at that ratio is passed over (11-30 Mac: with Chrome open the dialog
+    shrank to a third and jittered, as if another, narrower window had been taken for Blender's)."""
+    if dpr:
+        fits = [w for w in windows if w["w"] > 0 and _fits(window_px[0] / w["w"], dpr)]
+        win = _mac_main(fits, pid) or _mac_main(windows, pid)
+    else:
+        win = _mac_main(windows, pid)
     if win is None:
         return None
     ratio = window_px[0] / win["w"]
@@ -213,12 +219,31 @@ def blender_window_number(pid: int, platform: str = sys.platform) -> int:
     return win.get("num", 0) if win else 0
 
 
+def _fits(ratio: float, dpr: float) -> bool:
+    return abs(ratio - dpr) <= 0.15 * dpr
+
+
+_last_mac: dict[int, Frame] = {}  # pid -> last frame whose pixel ratio matched the screen
+
+
+def mac_frame(windows: list[dict], pid: int, size: tuple[float, float], dpr: float) -> Frame | None:
+    """A frame whose pixel ratio is off from the screen's is a wrong or stale lookup: keep the last good one instead
+    (no shrinking or jumping between draws). With no good one yet, take what there is."""
+    frame = frame_from(mac_content(windows, pid, size, dpr), size)
+    if frame is None:  # no Blender window on screen (minimized, another Space): hide as before
+        return None
+    if _fits(frame.ratio, dpr):
+        _last_mac[pid] = frame
+        return frame
+    return _last_mac.get(pid, frame)
+
+
 def blender_frame(window: dict, dpr: float = 1.0, platform: str = sys.platform) -> Frame | None:
     """window: the add-on's {"x", "y", "w", "h", "pid"} (pixels)."""
     size = (window["w"], window["h"])
     try:
         if platform == "darwin":
-            return frame_from(mac_content(_mac_windows(), window["pid"], size), size)
+            return mac_frame(_mac_windows(), window["pid"], size, dpr)
         if platform == "win32":
             return frame_from(_win_content(window["pid"], dpr), size)
     except (OSError, AttributeError, ValueError):

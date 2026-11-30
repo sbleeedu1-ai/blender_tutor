@@ -74,6 +74,21 @@ def test_mac_content_drops_the_title_bar():
     assert mac_content(windows, 9, (3200, 1800)) is None
 
 
+def test_mac_frame_ignores_a_window_that_does_not_fit_the_screen_ratio():
+    """11-30 Mac with Chrome open: the dialog shrank to a third and jittered. A lookup whose pixel ratio is off from the
+    screen's must not move the overlay: pick the window that fits, or keep the last good frame."""
+    from app import screen
+    screen._last_mac.clear()
+    main = {"pid": 7, "layer": 0, "x": 900, "y": 30, "w": 900, "h": 528}
+    narrow = {"pid": 7, "layer": 0, "x": 900, "y": 30, "w": 1200, "h": 1200}  # bigger, but 1800 px / 1200 pt is not 2
+    assert mac_content([main, narrow], 7, (1800, 1000), dpr=2.0) == (900, 58, 900, 500)
+    good = screen.mac_frame([main], 7, (1800, 1000), 2.0)
+    assert good.ratio == 2.0
+    assert screen.mac_frame([dict(main, w=300)], 7, (1800, 1000), 2.0) == good  # a stale narrow lookup: keep the good one
+    screen._last_mac.clear()
+    assert screen.mac_frame([dict(main, w=300)], 7, (1800, 1000), 2.0).ratio == 6.0  # nothing better known yet
+
+
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 QtWidgets = pytest.importorskip("PySide6.QtWidgets")
 

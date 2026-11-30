@@ -206,3 +206,22 @@ def test_photo_conditions_compare_results():
     assert course.met([["렌더 늘어남", 1]], {**base, "renders": 1}, base) and not course.met([["렌더 늘어남", 1]], base, base)
     assert course.met([["고른 것 종류", "LIGHT"]], snap(active={"type": "LIGHT"}), base)
     assert course.condition_problem("카메라 보기", 1) and course.condition_problem("고른 것 종류", "Lamp")
+
+
+def test_header_menu_steps_light_their_last_item():
+    """11-30 user: the blue highlight inside an opened menu showed in only a few steps. Every header-menu step names
+    the operator of its last item (detection '방금 조작' or practice.MENU_FINAL), except popovers and toggles."""
+    import ast
+    tree = ast.parse((ROOT / "addon/blender_tutor/practice.py").read_text(encoding="utf-8"))
+    final = next(ast.literal_eval(n.value) for n in tree.body
+                 if isinstance(n, ast.Assign) and getattr(n.targets[0], "id", "") == "MENU_FINAL")
+    heads = ("Object > ", "Add > ", "View > ", "Select > ", "Mesh > ", "Edge > ", "Face > ")
+    no_row = {"View > Viewport Shading > Material Preview", "View > Sidebar"}  # a popover, a toggle: no operator row
+    missing = []
+    for cid in course.course_ids():
+        for op in (op for step in course.load_course(cid)["steps"] for op in step["ops"]):
+            menu = op.get("menu") or ""
+            named = any(kind == "방금 조작" for kind, _ in op.get("detect") or ())
+            if menu.startswith(heads) and not named and menu not in final and menu not in no_row:
+                missing.append(menu)
+    assert missing == []

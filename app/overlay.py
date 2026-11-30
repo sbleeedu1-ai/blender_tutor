@@ -239,6 +239,9 @@ def _covered(r: QRectF, others) -> float:
     return min(1.0, sum(_area(r.intersected(o)) for o in others) / whole)
 
 
+MENU_W, MENU_H = 360, 520  # room an opened header menu takes under its button (points, Object menu on the Mac 11-30)
+
+
 def place_buddy(target: QRectF, host: QRectF, bounds: QRectF, blocks=(), avoid=(), bubble=(0.0, 0.0)) -> dict:
     """Where the character stands beside an orange frame, chosen by score (lower is better; 11-30 user: it got stuck
     on edges and its bubble hid values). Candidates: under, over, left of and right of the frame, each also pulled
@@ -329,6 +332,8 @@ class Layer(QWidget):
         if self.choice is None:
             target = self._local(self.pointer["box"])
             blocks = [self._local(b) for b in self.boxes if self._local(b) != target]
+            if self.pointer.get("menu"):  # the menu drops down under its button: never stand on its items (11-30 user)
+                blocks.append(QRectF(target.left(), target.bottom(), MENU_W, MENU_H))
             self.choice = place_buddy(target, self.host, QRectF(0, 0, self.frame.w, self.frame.h), blocks,
                                       self.avoid, self._bubble())
         return self.choice["x"], self.choice["y"]
@@ -545,7 +550,7 @@ class Dialog(Box):
         elif pv["asking"]:
             body = [S.CHECK]
         else:
-            body = pv["lines"]
+            body = pv["lines"] + ([S.POINT_HINT] if pv.get("pointer") else [])  # 11-30 user: nothing said to follow it
         self.mouse.setVisible(bool(pv.get("mouse")) and not pv["asking"] and not pv["complete"])
         self.body.setText("<br>".join(keycap_html(ln, pv.get("key")) for ln in body))
         hint, back = IconButton("bulb", S.TIP_DETAIL), IconButton("back", S.TIP_BACK)

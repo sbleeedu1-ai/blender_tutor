@@ -511,6 +511,23 @@ POINT = {  # 메뉴 길 앞부분 → (먼저 열 속성 창 탭 또는 None, sp
     "Face > ": (None, {"menu": "VIEW3D_MT_edit_mesh_faces"}),
 }
 MODE_POINT = (None, {"operator": "object.mode_set"})  # Tab 조작: 헤더 왼쪽 모드 드롭다운
+# 1·2·3 점·선·면 고르기: 헤더의 세 버튼은 C가 그려서 spotlight가 못 찾는다. 바로 왼쪽의 모드 드롭다운을 찾고
+# 그 오른쪽으로 버튼 하나 폭(위젯 높이)씩 옮긴다(11-30 사용자 Mac 화면: 드롭다운 끝 → 0.35칸 → 버튼 1칸 간격).
+# 메뉴 길 끝 항목 -> 그 줄을 그리는 조작(감지에 '방금 조작'이 없는 단계도 펼친 메뉴 안을 밝히게, 11-30 사용자 "대다수는 안 나오는 듯").
+# 이름은 Blender 5.2.5 space_view3d.py가 그 메뉴에 그리는 조작. 메뉴 안 아래 메뉴(Navigation 등)는 펼친 뒤 그 줄을 밝힌다.
+MENU_FINAL = {
+    "Object > Transform > Move": "transform.translate", "Object > Transform > Rotate": "transform.rotate",
+    "Object > Transform > Scale": "transform.resize",
+    "Add > Mesh > Cube": "mesh.primitive_cube_add", "Add > Mesh > Cylinder": "mesh.primitive_cylinder_add",
+    "Add > Mesh > UV Sphere": "mesh.primitive_uv_sphere_add", "Add > Mesh > Torus": "mesh.primitive_torus_add",
+    "Add > Mesh > Plane": "mesh.primitive_plane_add", "Add > Mesh > Cone": "mesh.primitive_cone_add",
+    "View > Frame Selected": "view3d.view_selected", "View > Cameras > Active Camera": "view3d.view_camera",
+    "View > Align View > Align Active Camera to View": "view3d.camera_to_view",
+    "View > Navigation > Zoom In": "view3d.zoom", "View > Navigation > Zoom Out": "view3d.zoom",
+    "View > Navigation > Pan": "view3d.view_pan", "View > Navigation > Orbit": "view3d.view_orbit",
+}
+SELECT_ORDER = ("점", "선", "면")
+SELECT_GAP = 0.35
 TAB_SAY = {"MODIFIER": "먼저 이 렌치 탭", "MATERIAL": "먼저 이 빨간 공 탭", "DATA": "먼저 이 초록 전구 탭"}  # 대화창이 무엇을 말하니 대상만
 # 속성 창 탭 줄의 차례(Blender 5.2.5 buttons_context.cc). None은 묶음 사이 틈. 없는 탭은 빠지고, 빈 묶음의 틈도 빠진다.
 TAB_ORDER = ("TOOL", None, "RENDER", "OUTPUT", "VIEW_LAYER", "SCENE", "WORLD", None, "COLLECTION", None,
@@ -528,10 +545,20 @@ def point_for(op: dict | None) -> tuple[str | None, dict] | None:
     found = next((v for k, v in POINT.items() if op.get("menu", "").startswith(k)), None)
     if found is None and (op.get("keys") or "").strip() == "Tab":
         return MODE_POINT
-    last = next((v for kind, v in op.get("detect") or () if kind == "방금 조작"), None)
+    mode = next((v for kind, v in op.get("detect") or () if kind == "고르기 방식"), None)
+    if found is None and mode in SELECT_ORDER:
+        return None, {**MODE_POINT[1], "select": SELECT_ORDER.index(mode)}
+    last = next((v for kind, v in op.get("detect") or () if kind == "방금 조작"), None) or MENU_FINAL.get(op.get("menu", ""))
     if found and found[0] is None and "menu" in found[1] and last:  # 펼친 메뉴 안에서는 마지막 항목을 밝힌다
         found = (None, {**found[1], "operator": last if isinstance(last, str) else last[0]})
     return found
+
+
+def select_box(box, which: int, unit: float) -> tuple[int, int, int, int]:
+    """모드 드롭다운 네모(spotlight가 위젯 1/4씩 넓힌 것) -> 그 오른쪽 점·선·면 버튼 가운데 which번째."""
+    x, y, w, h = box
+    right = x + w - unit // 4
+    return int(right + SELECT_GAP * unit + which * unit), int(y), int(unit), int(h)
 
 
 _tabs_seen: dict[int, set[str]] = {}  # space pointer -> tabs, read outside drawing

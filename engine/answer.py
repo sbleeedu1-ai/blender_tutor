@@ -20,7 +20,7 @@ from pathlib import Path
 import numpy as np
 
 from engine.search import Manual, embed
-from engine.state import state_text
+from engine.state import search_hints, state_text
 
 ROOT = Path(__file__).resolve().parent.parent
 PROMPTS = ROOT / "engine" / "prompts"
@@ -29,6 +29,7 @@ MENU_NAMES = ROOT / "data" / "menu_names" / "menu_names.json"
 CARDS = ROOT / "content" / "cards"
 CARD_VECTORS = ROOT / "data" / "vectors"
 TERMS_CACHE = ROOT / "data" / "cache" / "search_terms.json"  # same prompt + question -> same terms, no API call
+HINTS, HINT_K = 2, 2  # scene facts searched on their own, and manual slots each (of k)
 CARD_MIN_SCORE = 0.5  # cosine between the search terms and a card's situation + search words
 # Header menus and editors an answer names even when the manual pieces do not (Edit Mode: Edge > Subdivide).
 HEADER_MENUS = ("File Edit Render Window Help View Select Add Object Mesh Vertex Edge Face UV Curve Image Node "
@@ -164,15 +165,23 @@ class Engine:
             TERMS_CACHE.write_text(json.dumps(cache, ensure_ascii=False), encoding="utf-8")
         return terms, r.usage
 
-    def retrieve(self, question: str, history: list[dict], trace: Trace):
+    def retrieve(self, question: str, history: list[dict], trace: Trace, state: dict | None = None):
         terms, usage = self.search_terms(question, history)
-        trace.queries = terms
+        hints = search_hints(state)[:HINTS]  # scene facts the question does not name (state.search_hints)
+        trace.queries = terms + "".join(f" | {h}" for h in hints)
         trace.mark("terms")
         # cards are matched on the terms alone; the manual on terms + the question itself (dev 54 page hit
         # 39-41/49 vs 36-37 for terms alone, 11-26)
-        vec, both = embed([terms, terms + "\n" + question], self.openai)
+        vec, both, *hint_vecs = embed([terms, terms + "\n" + question, *hints], self.openai)
         trace.mark("embedded")
-        chunks = self.manual.search(both, question + " " + terms, k=self.k)
+        # each scene fact gets its own few manual slots: added to the terms it was outweighed (11-30: E21 'no UV
+        # map' appended to the terms still brought no UV page)
+        chunks = []
+        for hv in hint_vecs:
+            chunks += [c for c in self.manual.search(hv, k=HINT_K) if c.url not in {x.url for x in chunks}]
+        seen = {c.url for c in chunks}
+        main = [c for c in self.manual.search(both, question + " " + terms, k=self.k) if c.url not in seen]
+        chunks = main[:max(0, self.k - len(chunks))] + chunks
         self._local.cards = self.cards.match(vec)
         trace.cards = [{"id": c["id"], "score": round(sc, 3)} for sc, c in self._local.cards]
         trace.chunks = [{"url": c.url, "score": round(c.score, 3)} for c in chunks]
@@ -199,7 +208,7 @@ class Engine:
     def stream(self, question: str, state: dict | None = None, history: list[dict] | None = None):
         history = history or []
         trace = self._local.trace = self.latest = Trace(route="search")
-        chunks = self.retrieve(question, history, trace)
+        chunks = self.retrieve(question, history, trace, state)
         kwargs = {}
         if self.effort:
             kwargs["output_config"] = {"effort": self.effort}

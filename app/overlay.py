@@ -838,8 +838,8 @@ class Card(Box):
         track = None
         units = cur.get("map", [])
         base = [u for u in units if u.get("base")]
-        if cur.get("goal") != "basic" and base:  # 고른 갈래가 보이게: 기초는 한 줄로 접는다(11-30 사용자 "VFX인데 기초만 보임")
-            whole.addWidget(label(f"{base[0]['track']} {sum(u['mark'] == '✓' for u in base)}/{len(base)}", "head"))
+        branch = cur.get("goal") != "basic" and base
+        if branch:  # 갈래를 고르면 그 갈래만, 단원마다 목표·점검 문장까지(11-30 사용자 "VFX 선택 상태에서는 기초가 보일 필요가 없다")
             units = [u for u in units if not u.get("base")]
         for u in units:
             if u["track"] != track:
@@ -850,6 +850,10 @@ class Card(Box):
             row.setCursor(Qt.PointingHandCursor)
             row.clicked.connect(lambda _=False, uid=u["id"]: self.send({"do": "pick", "unit": uid}))
             whole.addWidget(row)
+            if branch:
+                for line in [u.get("goal")] + ["· " + c for c in u.get("check", [])]:
+                    if line:
+                        whole.addWidget(label(line, "help"))
 
 
 def _paint_icon(widget: QWidget, kind: str) -> None:

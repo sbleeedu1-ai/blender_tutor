@@ -25,8 +25,8 @@ import time
 from collections.abc import Callable
 from pathlib import Path
 
-from PySide6.QtCore import QByteArray, QRectF, Qt, QTimer, QUrl
-from PySide6.QtGui import QColor, QDesktopServices, QFont, QGuiApplication, QPainter, QPen
+from PySide6.QtCore import QByteArray, QPointF, QRectF, Qt, QTimer, QUrl
+from PySide6.QtGui import QColor, QCursor, QDesktopServices, QFont, QGuiApplication, QPainter, QPen
 from PySide6.QtSvg import QSvgRenderer
 from PySide6.QtWidgets import (
     QApplication,
@@ -223,6 +223,9 @@ class Bar(QWidget):
 
 # --- the click-through layer ------------------------------------------------------------------------
 
+BUDDY_PX = 3  # one cell of the pixel character
+
+
 class Layer(QWidget):
     """Frames and the character, over Blender's whole window, never taking clicks."""
 
@@ -232,10 +235,39 @@ class Layer(QWidget):
         self.frame: screen.Frame | None = None
         self.boxes: list = []
         self.pointer: dict | None = None
+        self.at: tuple[float, float] | None = None  # where the character stands now (it slides to the next frame)
+        self.walk = QTimer(interval=16, timeout=self._step)
 
     def set(self, frame: screen.Frame, boxes: list, pointer: dict | None) -> None:
         self.frame, self.boxes, self.pointer = frame, boxes, pointer
-        self.setGeometry(round(frame.x), round(frame.y), round(frame.w), round(frame.h))
+        rect = (round(frame.x), round(frame.y), round(frame.w), round(frame.h))
+        if self.geometry().getRect() != rect:  # only on a change (setting it every tick made the overlay jump)
+            self.setGeometry(*rect)
+        if pointer is None:
+            self.at = None
+        elif self.at is None:
+            self.at = self._goal()  # first frame of a course: it appears there
+        elif self._goal() != self.at:
+            self.walk.start()
+        self.update()
+
+    def _goal(self) -> tuple[float, float]:
+        """Beside the frame: just under it, kept inside the window."""
+        r, px = self._local(self.pointer["box"]), BUDDY_PX
+        return (min(max(r.center().x() - 7 * px, 4), self.width() - 14 * px - 4),
+                min(r.bottom() + 8, self.height() - 14 * px - 4))
+
+    def _step(self) -> None:
+        if self.pointer is None or self.at is None:
+            self.walk.stop()
+            return
+        gx, gy = self._goal()
+        x, y = self.at
+        if abs(gx - x) < 1 and abs(gy - y) < 1:
+            self.at = (gx, gy)
+            self.walk.stop()
+        else:
+            self.at = (x + (gx - x) * 0.25, y + (gy - y) * 0.25)  # ease out: about a quarter second
         self.update()
 
     def _local(self, box):
@@ -251,11 +283,16 @@ class Layer(QWidget):
         for box in self.boxes:
             p.drawRoundedRect(self._local(box).adjusted(-3, -3, 3, 3), S.RADIUS, S.RADIUS)
         if self.pointer:
-            r = self._local(self.pointer["box"])
-            px = 3
-            x = min(max(r.center().x() - 7 * px, 4), self.width() - 14 * px - 4)
-            y = min(r.bottom() + 8, self.height() - 14 * px - 4)
-            draw_buddy(p, x, y, px)
+            px = BUDDY_PX
+            x, y = self.at
+            moving = self.walk.isActive()
+            draw_buddy(p, x, y - (px if moving and int(time.monotonic() * 8) % 2 else 0), px)  # a hop while it walks
+            if not moving:  # arrived: point up at the frame
+                r = self._local(self.pointer["box"])
+                tip_x = min(max(r.center().x(), x + 3 * px), x + 11 * px)
+                p.setPen(Qt.NoPen)
+                p.setBrush(qcolor(S.BRAND))
+                p.drawPolygon([QPointF(tip_x, y - 2 * px), QPointF(tip_x - 2 * px, y), QPointF(tip_x + 2 * px, y)])
             say = self.pointer.get("say") or ""
             if say:
                 p.setFont(QFont(QApplication.font().family(), S.TEXT_CARD))
@@ -345,6 +382,7 @@ class Dialog(Box):
         col.addLayout(top)
         self.body = label("", rich=True)
         self.body.setStyleSheet(f"font-size: {S.TEXT_BODY}px;")
+        self.body.setAlignment(Qt.AlignLeft | Qt.AlignTop)  # a 1-line step starts where a 2-line one does
         self.mouse = Glyph("mouse")
         line = QHBoxLayout()
         line.setSpacing(6)
@@ -369,6 +407,31 @@ class Dialog(Box):
         col.addLayout(self.buttons)
         self.bar = Bar()
         col.addWidget(self.bar)
+        self._probe_w = -1  # text width the two-line reserve was measured for
+
+    def fit(self, width: int) -> int:
+        """Same height on every step (11-30 user: "창의 칸 크기가 움직이는 것 같다"): the text area always holds two
+        lines with a keycap, so a 1-line step and a 2-line step look alike and the question box above stays put. Only
+        a longer text or an answer makes it taller. Returns the height."""
+        if self.width() != width or self.minimumWidth() != width:
+            self.setFixedWidth(width)
+        m = self.layout().contentsMargins()
+        text_w = width - m.left() - m.right() - self.mouse.sizeHint().width() - 6
+        if self._probe_w != text_w:
+            real = self.body.text()
+            cap, plain = keycap_html("가 S 가", "S"), "가 가"
+            heights = []
+            for two in (cap + "<br>" + plain, plain + "<br>" + cap, cap + "<br>" + cap, plain + "<br>" + plain):
+                self.body.setText(two)  # measured on the real label, with its own style
+                heights.append(self.body.heightForWidth(text_w))
+            self.body.setText(real)
+            self.body.setMinimumHeight(max(heights))
+            self._probe_w = text_w
+        self.layout().activate()
+        height = self.layout().totalHeightForWidth(width)
+        if self.height() != height or self.minimumHeight() != height:
+            self.setFixedHeight(height)  # only on a change: resetting it every tick made the window jump (11-30 user)
+        return height
 
     def set_buttons(self, items: list[QPushButton]) -> None:
         while self.buttons.count():
@@ -381,6 +444,7 @@ class Dialog(Box):
                 self.buttons.addStretch(1)
             else:
                 self.buttons.addWidget(w)
+                w.show()  # now, not on the next event loop turn, so fit() measures the row with its buttons
 
     def show_practice(self, pv: dict) -> None:
         self.path.setText(pv["name"])  # while asking, the body says "됐나요?" (name_shown would repeat it)
@@ -417,10 +481,8 @@ class Dialog(Box):
         """No course running: a short greeting and the way to courses and curriculum."""
         self.path.setText(S.FOLDED)
         self.count.setText("")
-        self.body.setText(html.escape(S.ASK_HOLDER + " · " + S.TIP_MENU))
-        start = QPushButton(S.COURSES)
-        start.setObjectName("primary")
-        start.setFocusPolicy(Qt.NoFocus)
+        self.body.setText(html.escape(S.IDLE))
+        start = IconButton("play", S.COURSES, primary=True)  # buttons are icons (11-30 user)
         start.clicked.connect(lambda: self.press("menu"))
         self.set_buttons([None, start])
         self.bar.hide()
@@ -456,6 +518,20 @@ class Ask(QWidget):
             row.addWidget(b)
         self.ask = ask
 
+    def fit(self, width: int) -> int:
+        """Exactly the dialog's width. The quick questions go away when the window is too narrow for them, so nothing
+        hangs past Blender's window (11-30 user screen). Returns the height."""
+        quick = [self.layout().itemAt(i).widget() for i in range(1, self.layout().count())]
+        need = 220 + sum(b.sizeHint().width() + self.layout().spacing() for b in quick)
+        for b in quick:
+            b.setVisible(width >= need)
+        if self.width() != width or self.minimumWidth() != width:
+            self.setFixedWidth(width)
+        height = self.sizeHint().height()
+        if self.height() != height or self.minimumHeight() != height:
+            self.setFixedHeight(height)
+        return height
+
     def _send(self, text: str) -> None:
         if text.strip():
             self.edit.clear()
@@ -488,6 +564,7 @@ class Card(Box):
     def _fresh(self) -> QVBoxLayout:
         inner = QWidget()
         inner.setObjectName("inner")
+        inner.setSizePolicy(QSizePolicy.Ignored, QSizePolicy.Preferred)  # never wider than the card (11-30: cut on the right)
         col = QVBoxLayout(inner)
         col.setContentsMargins(0, 0, 6, 0)
         col.setSpacing(6)
@@ -593,25 +670,20 @@ class Card(Box):
             courses.addWidget(b)
         video = self._section(col, S.VIDEO_MAKE, "play", False)
         video.addWidget(label(S.VIDEO_HOWTO_SHORT, "help"))
-        url = QLineEdit()
-        url.setPlaceholderText("https://www.youtube.com/watch?v=…")
-        pick = QComboBox()
-        pick.addItem("", None)
-        for v in view.get("videos", []):
-            pick.addItem(f"{v['title'][:40]} ({(v.get('length') or '').split(' ')[0]})", v)
-        pick.currentIndexChanged.connect(lambda _i: (url.setText((pick.currentData() or {}).get("url", "")),
-                                                     pick.currentData() and self.send({"do": "video_open", "n": pick.currentData()["n"]})))
+        url = QLineEdit()  # the learner brings the video; no list is built into the app (11-30 user)
+        url.setPlaceholderText(S.VIDEO_URL_HOLDER)
         make = QPushButton(S.VIDEO_MAKE)
-        make.clicked.connect(lambda: self.send({"do": "video_course", "url": url.text().strip(),
-                                                "title": (pick.currentData() or {}).get("title", ""),
+        make.clicked.connect(lambda: self.send({"do": "video_course", "url": url.text().strip(), "title": "",
                                                 "transcript": QGuiApplication.clipboard().text()}))
-        for w in (pick, url, make):
+        for w in (url, make):
             video.addWidget(w)
         col.addStretch(1)
 
     def _curriculum(self, col: QVBoxLayout, cur: dict) -> None:
         sec = self._section(col, S.CURRICULUM, "goal", True)
         goal = QComboBox()
+        goal.setSizeAdjustPolicy(QComboBox.AdjustToMinimumContentsLengthWithIcon)
+        goal.setMinimumContentsLength(8)
         for g in cur["goals"]:
             goal.addItem(g["name"], g["id"])
         goal.setCurrentIndex(max(0, [g["id"] for g in cur["goals"]].index(cur["goal"]) if cur["goal"] in
@@ -631,11 +703,11 @@ class Card(Box):
             sec.addWidget(label(nxt["goal"], "help"))
             row = QHBoxLayout()
             if nxt["action"] == "course":
-                go = IconButton("play", nxt.get("course_name") or "", S.COURSES, primary=True)
+                go = IconButton("play", nxt.get("course_name") or S.COURSES, primary=True)
                 go.clicked.connect(lambda: self.send({"do": "start", "course": nxt["value"]}))
                 row.addWidget(go)
             elif nxt["action"] == "video":
-                go = IconButton("play", "영상", "영상", primary=True)
+                go = IconButton("play", "영상", primary=True)
                 go.clicked.connect(lambda: self.send({"do": "video_open", "n": nxt["value"]}))
                 row.addWidget(go)
             if nxt.get("review"):
@@ -699,8 +771,9 @@ class Overlay:
         self.timer = QTimer(interval=PLACE_EVERY, timeout=self.place)
         self.timer.start()
         self.moved: tuple | None = None  # (place, front window, surfaces shown) of the last stacking (window_rules.needs_move)
+        self.asking_until = 0.0  # focus_ask: until then the helper may stay the front app
         self.quiet: set[int] = set()  # Mac window numbers already made non-activating
-        self.activation = macapi.watch_activation(self.place)  # Mac: the front app changed, follow now (old app)
+        self.activation = macapi.watch_activation(self._front_changed)  # Mac: the front app changed, follow now (old app)
 
     @property
     def active(self) -> bool:
@@ -733,6 +806,20 @@ class Overlay:
     def send(self, command: dict) -> None:
         self.mailbox.send(command)
         self.give_back()
+
+    def _front_changed(self, pid: int) -> None:
+        """Mac: the helper became the front app without the learner reaching for the question box (a press on a
+        button, a redraw): hand Blender the keyboard again at once. Mac check 11-30: from the 2nd press on, Tab stayed
+        with the helper."""
+        if pid == os.getpid() and not self._typing():
+            self.give_back()
+        self.place()
+
+    def _typing(self) -> bool:
+        """The learner is in (or reaching for) the question box, or a list popup is open."""
+        over_ask = self.ask_box.isVisible() and self.ask_box.frameGeometry().contains(QCursor.pos())
+        reaching = time.monotonic() < self.asking_until  # F10 just activated the helper for the question box
+        return reaching or over_ask or self.ask_box.edit.hasFocus() or QApplication.activePopupWidget() is not None
 
     def give_back(self) -> None:
         """The keyboard back to Blender, unless the learner is typing in the question box or the card."""
@@ -781,6 +868,7 @@ class Overlay:
         self.place()
         self.ask_box.show()
         self.ask_box.raise_()
+        self.asking_until = time.monotonic() + 1.5
         self.ask_box.activateWindow()
         self.ask_box.edit.setFocus()
 
@@ -825,10 +913,11 @@ class Overlay:
     def _stack(self, where: Place, front_window: int, pid: int) -> None:
         shown = tuple(w for w in (self.layer, self.card, self.ask_box, self.dialog, self.circle) if w.isVisible())
         numbers = [macapi.native_window(int(w.winId())) for w in shown]
-        fresh = [n for w, n in zip(shown, numbers, strict=True) if w is not self.ask_box and n and n not in self.quiet]
-        for n in fresh:  # clicks on these leave Blender in front (the question box still takes typing)
-            macapi.no_activate(n)
-            self.quiet.add(n)
+        for w, n in zip(shown, numbers, strict=True):  # clicks on these leave Blender in front (the question box still takes typing)
+            if w is not self.ask_box and n:
+                macapi.no_activate(n)  # every time: Qt resets the style mask when it redraws a window (Mac check 11-30)
+        fresh = [n for n in numbers if n and n not in self.quiet]
+        self.quiet.update(fresh)
         if fresh:
             self.give_back()  # the first show made the helper the front app (Mac check 11-30)
         last = self.moved[:2] if self.moved and self.moved[2] == shown else None
@@ -853,20 +942,22 @@ class Overlay:
             return
         self.circle.hide()
         width = round(min(DIALOG_MAX_W, w - 2 * MARGIN - Folded.D - MARGIN))
-        self.dialog.setFixedWidth(width)
-        self.dialog.adjustSize()
+        height = self.dialog.fit(width)
         dx = round(left + (w - width) / 2)
-        dy = round(top + h - self.dialog.height() - MARGIN)
+        dy = round(top + h - height - MARGIN)
         self.dialog.move(dx, dy)
-        self.ask_box.setFixedWidth(width)
-        self.ask_box.adjustSize()
-        self.ask_box.move(dx, dy - self.ask_box.height() - 6)
+        ask_h = self.ask_box.fit(width)
+        ask_y = dy - ask_h - 6
+        self.ask_box.move(dx, ask_y)
         self.dialog.show()
         self.ask_box.show()
-        if self.card_kind:
-            card_h = round(min(h * 0.6, max(240, h - (top + h - (dy - self.ask_box.height())) - 2 * MARGIN)))
-            self.card.setFixedSize(min(420, width), card_h)
-            self.card.move(dx, dy - self.ask_box.height() - 12 - card_h)
+        if self.card_kind:  # above the question box, never past the top of Blender's window (11-30: it hung over Chrome)
+            room = ask_y - 6 - (frame.y + MARGIN)
+            card_h = round(max(120, min(h * 0.6, 520, room)))
+            card_w = min(420, width)
+            if self.card.size().toTuple() != (card_w, card_h):
+                self.card.setFixedSize(card_w, card_h)
+            self.card.move(dx, max(round(frame.y + MARGIN), ask_y - 6 - card_h))
             self.card.show()
         else:
             self.card.hide()

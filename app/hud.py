@@ -69,7 +69,13 @@ QPushButton#icon {{ min-width: {S.BUTTON_H - 2}px; max-width: {S.BUTTON_H - 2}px
 QLineEdit, QPlainTextEdit {{ background: {css(S.BASE_SOLID)}; color: {css(S.TEXT)}; border: 1px solid {css(S.SECONDARY_EDGE)};
               border-radius: {S.RADIUS}px; padding: 4px 8px; font-size: {S.TEXT_BODY - 1}px; }}
 QLineEdit:focus, QPlainTextEdit:focus {{ border-color: {css(S.BRAND)}; }}
-QComboBox {{ background: {css(S.SECONDARY)}; border: 1px solid {css(S.SECONDARY_EDGE)}; border-radius: {S.RADIUS}px; padding: 2px 8px; }}
+QComboBox {{ background: {css(S.SECONDARY)}; color: {css(S.TEXT)}; border: 1px solid {css(S.SECONDARY_EDGE)}; border-radius: {S.RADIUS}px;
+             padding: 2px 8px; combobox-popup: 0; }}
+QComboBox QAbstractItemView {{ background: {css(S.BASE_SOLID)}; color: {css(S.TEXT)}; border: 1px solid {css(S.EDGE)};
+             selection-background-color: {css(S.SECONDARY)}; selection-color: {css(S.TEXT)}; outline: 0; padding: 4px; }}
+QMenu {{ background: {css(S.BASE_SOLID)}; color: {css(S.TEXT)}; border: 1px solid {css(S.EDGE)}; padding: 4px; }}
+QMenu::item {{ padding: 4px 16px; }}
+QMenu::item:selected {{ background: {css(S.SECONDARY)}; color: {css(S.TEXT)}; }}
 QToolTip {{ background: {css(S.TIP_BG)}; color: {css(S.TEXT)}; border: 1px solid {css(S.EDGE)}; }}
 QScrollBar:vertical {{ background: transparent; width: 6px; }}
 QScrollBar::handle:vertical {{ background: {css(S.TRACK)}; border-radius: 3px; min-height: 24px; }}

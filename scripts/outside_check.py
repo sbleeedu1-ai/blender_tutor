@@ -35,7 +35,8 @@ def main() -> int:
     cmd = ["xvfb-run", "-a", "-s", f"-screen 0 {SCREEN}", blender, "--enable-event-simulate",
            "--python", str(INSIDE), "--", str(out), str(ROOT)]
     with open(out / "blender.log", "w", encoding="utf-8") as log:
-        subprocess.run(cmd, stdout=log, stderr=subprocess.STDOUT, timeout=300, env={**os.environ, "WAYLAND_DISPLAY": ""})
+        subprocess.run(cmd, stdout=log, stderr=subprocess.STDOUT, timeout=300, env={**os.environ, "WAYLAND_DISPLAY": "",
+                                                                                 "BLENDER_TUTOR_PROGRESS": str(out / "progress.json")})
     result = json.loads((out / "result.json").read_text(encoding="utf-8")) if (out / "result.json").exists() else {}
     checks = result.get("checks", {})
     print(f"바깥 앱: {sum(checks.values())}/{len(checks)} 통과 -> {out}")

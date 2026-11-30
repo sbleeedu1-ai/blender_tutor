@@ -89,13 +89,18 @@ def lost_top(window: int) -> bool:
 
 
 def watch_activation(callback):
-    """Call callback on the main queue as soon as the front app changes. Keep the returned value alive."""
+    """Call callback(pid of the new front app) on the main queue as soon as it changes. Keep the returned value alive."""
     if not READY:
         return None
     center = AppKit.NSWorkspace.sharedWorkspace().notificationCenter()
     return center.addObserverForName_object_queue_usingBlock_(
         AppKit.NSWorkspaceDidActivateApplicationNotification, None, AppKit.NSOperationQueue.mainQueue(),
-        lambda note: callback())
+        lambda note: callback(_note_pid(note)))
+
+
+def _note_pid(note) -> int:
+    app = (note.userInfo() or {}).get(AppKit.NSWorkspaceApplicationKey)
+    return int(app.processIdentifier()) if app is not None else 0
 
 
 def hide_from_dock() -> None:

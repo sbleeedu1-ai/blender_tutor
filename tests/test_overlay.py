@@ -260,3 +260,100 @@ def test_other_app_in_front_hides_the_overlay_without_mac_stacking(overlay, monk
     monkeypatch.setattr(type(overlay), "_front", staticmethod(lambda: (5, os.getpid(), False)))
     overlay.place()
     assert overlay.dialog.isVisible()
+
+
+def test_helper_in_front_hands_the_keyboard_back_unless_asking(overlay, monkeypatch):
+    """Mac check 11-30: from the 2nd press on the helper stayed the front app and Tab missed Blender."""
+    import os
+    import time
+
+    from app import screen
+    view = json.loads(json.dumps(VIEW))
+    view["window"]["pid"] = blender = os.getpid() + 1  # the helper and Blender are two processes here
+    overlay.take_view(view)
+    qapp_process()  # hand-backs still queued from earlier tests
+    overlay.asking_until = 0.0
+    overlay.ask_box.edit.clearFocus()  # an earlier test typed a question
+    given = []
+    monkeypatch.setattr(screen, "activate", lambda pid, platform=None: given.append(pid))
+    overlay._front_changed(os.getpid())
+    qapp_process()
+    assert given == [blender]
+    overlay._front_changed(blender)  # Blender in front: nothing to hand back
+    qapp_process()
+    assert len(given) == 1
+    overlay.asking_until = time.monotonic() + 5  # F10: the learner is going to the question box
+    overlay._front_changed(os.getpid())
+    qapp_process()
+    assert len(given) == 1
+
+
+def qapp_process():
+    from PySide6.QtWidgets import QApplication
+    QApplication.processEvents()
+
+
+def test_dialog_keeps_its_size_from_step_to_step(overlay):
+    """11-30 user: "창의 칸 크기가 움직이는 것 같다". A 1-line step, a 2-line step, "됐나요?" and the end all keep the
+    dialog and the question box where they were."""
+    seen = set()
+    for change in ({"lines": ["S를 눌러요"]}, {"lines": ["S를 눌러요", "마우스를 움직여 크기를 맞춰요"]},
+                   {"lines": ["휠을 앞으로 굴려요"], "mouse": True}, {"asking": True}, {"complete": True}):
+        view = json.loads(json.dumps(VIEW))
+        view["practice"].update(change)
+        overlay.take_view(view)
+        seen.add((overlay.dialog.geometry().getRect(), overlay.ask_box.geometry().getRect()))
+    assert len(seen) == 1, seen
+
+
+def test_character_walks_to_the_frame_and_stays_inside(overlay):
+    """11-30 user: the character points wherever there is an orange frame, on every step."""
+    view = json.loads(json.dumps(VIEW))
+    view["practice"]["pointer"] = {"box": [100, 100, 50, 20], "say": "여기"}
+    overlay.take_view(view)
+    layer = overlay.layer
+    layer.repaint()
+    first = layer.at
+    view["practice"]["pointer"] = {"box": [900, 500, 50, 20], "say": "여기"}
+    overlay.take_view(view)
+    assert layer.walk.isActive()  # it slides, it does not jump
+    for _ in range(80):
+        layer._step()
+    assert layer.at != first and not layer.walk.isActive()
+    x, y = layer.at
+    assert 0 <= x <= layer.width() and 0 <= y <= layer.height()
+
+
+def test_menu_card_has_no_built_in_video_list_and_fits(overlay):
+    """11-30 user: the learner brings the video (no list baked in); nothing is cut on the right."""
+    from PySide6.QtWidgets import QComboBox, QLineEdit
+    view = json.loads(json.dumps(VIEW))
+    view["videos"] = [{"n": 1, "title": "x" * 80, "length": "1:00"}]
+    overlay.take_view(view)
+    overlay.press("menu")
+    card = overlay.card
+    assert card.isVisible()
+    assert not [c for c in card.findChildren(QComboBox) if c.count() > 0 and c.itemText(1).startswith("x")]
+    assert any(e.placeholderText() for e in card.findChildren(QLineEdit))
+    inner = card.scroll.widget()
+    assert inner.width() <= card.scroll.viewport().width()
+
+
+def test_small_blender_window_keeps_every_piece_inside_and_still(overlay):
+    """11-30 user screen: with a small Blender window the card and the quick questions hung over Chrome, and the
+    pieces kept jumping. Everything stays inside Blender's window, and placing again moves nothing."""
+    view = json.loads(json.dumps(VIEW))
+    view["window"].update({"x": 300, "y": 400, "w": 700, "h": 420})
+    view["host"] = [20, 40, 420, 340]  # a narrow 3D view
+    overlay.take_view(view)
+    overlay.press("menu")
+    win = (300, 400, 300 + 700, 400 + 420)
+    pieces = [w for w in (overlay.dialog, overlay.ask_box, overlay.card) if w.isVisible()]
+    assert overlay.card in pieces
+    first = [w.geometry().getRect() for w in pieces]
+    for w in pieces:
+        r = w.geometry()
+        assert win[0] <= r.left() and r.right() <= win[2] and win[1] <= r.top() and r.bottom() <= win[3], (w, r)
+    for _ in range(3):
+        overlay.place()
+    assert [w.geometry().getRect() for w in pieces] == first

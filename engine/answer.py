@@ -181,7 +181,7 @@ class Engine:
             chunks += [c for c in self.manual.search(hv, k=HINT_K) if c.url not in {x.url for x in chunks}]
         seen = {c.url for c in chunks}
         main = [c for c in self.manual.search(both, question + " " + terms, k=self.k) if c.url not in seen]
-        chunks = main[:self.k - len(chunks)] + chunks
+        chunks = main[:max(0, self.k - len(chunks))] + chunks
         self._local.cards = self.cards.match(vec)
         trace.cards = [{"id": c["id"], "score": round(sc, 3)} for sc, c in self._local.cards]
         trace.chunks = [{"url": c.url, "score": round(c.score, 3)} for c in chunks]

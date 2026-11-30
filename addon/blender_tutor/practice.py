@@ -534,13 +534,19 @@ def point_for(op: dict | None) -> tuple[str | None, dict] | None:
     return found
 
 
+_tabs_seen: dict[int, set[str]] = {}  # space pointer -> tabs, read outside drawing
+
+
 def _available_tabs(space) -> set[str]:
     """이 속성 창에 지금 있는 탭들. 없는 이름을 넣으면 Blender가 오류 글에 있는 탭을 모두 적어 준다."""
+    key = space.as_pointer()
     try:
         space.context = "__NONE__"
-    except (TypeError, AttributeError) as error:  # AttributeError: a draw callback may not write at all
-        return set(re.findall(r"'([A-Z_]+)'", str(error).rsplit("not found in", 1)[-1]))
-    return set()
+    except TypeError as error:
+        _tabs_seen[key] = set(re.findall(r"'([A-Z_]+)'", str(error).rsplit("not found in", 1)[-1]))
+    except AttributeError:  # a draw callback may not write at all: use what the last tick read
+        pass
+    return _tabs_seen.get(key, set())
 
 
 def tab_box(props, tab: str) -> tuple[int, int, int, int] | None:
@@ -581,7 +587,9 @@ def update_pointing(context) -> None:
     elif point[0] and props.spaces.active.context != point[0]:
         want = ("tab", point[0])
     else:
-        want = ("target", op["menu"])
+        want = ("target", op.get("menu") or op.get("keys") or "")
+    if want and want[0] == "tab":
+        _available_tabs(props.spaces.active)  # read here, in the tick: the frame is drawn where writing is not allowed
     now = time.monotonic()
     if want != _point["want"]:
         _point.update(want=want, since=now)

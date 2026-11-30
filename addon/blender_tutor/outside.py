@@ -149,7 +149,7 @@ def host_rect(window) -> list[int] | None:
 
 def highlights() -> list[list[int]]:
     """누를 곳 네모들(창 픽셀). spotlight가 찾은 것 + 속성 창 탭 하나(먼저 탭을 눌러야 할 때)."""
-    boxes = [_rect(*b) for b in spotlight.found().values()]
+    boxes = [_rect(*b) for b in _found()]
     want = practice._point["want"]
     if want and want[0] == "tab":
         box = practice.tab_box(practice._properties(bpy.context), want[1])
@@ -179,13 +179,24 @@ def practice_view() -> dict | None:
     } | ({} if anchor is not None else {"pointer": auto_pointer(op)})
 
 
+def _found() -> list:
+    """spotlight가 찾은 네모들. 점·선·면 고르기 단계는 찾은 모드 드롭다운 대신 그 오른쪽 버튼(practice.select_box)."""
+    boxes = list(spotlight.found().values())
+    which = spotlight.status().get("target", {}) or {}
+    if "select" in which:
+        boxes = [practice.select_box(b, which["select"], spotlight._widget_height()) for b in boxes]
+    return boxes
+
+
 def auto_pointer(op: dict | None) -> dict | None:
     """Every step with an orange frame: the character goes beside it and says the step's why (11-30 user: "가리켜서
     보여 줄 필요가 있을 때 … 모든 과정에 있으면 더 좋고"). The frames come from spotlight, so no step needs its own."""
-    boxes = list(spotlight.found().values())
+    boxes = _found()
     if not boxes or not op:
         return None
-    return {"box": _rect(*boxes[0]), "say": op.get("why") or ""}
+    point = practice.point_for(op)
+    return {"box": _rect(*boxes[0]), "say": op.get("why") or practice.S.POINT_SAY,
+            "menu": bool(point and "menu" in point[1])}  # a header menu opens below: the character stays off it
 
 
 def window_pixels(window) -> tuple[float, float]:
@@ -247,7 +258,7 @@ def run(command: dict) -> str | None:
         if do == "goto" and p is not None:
             bpy.ops.tutor.practice_move(action="goto", index=int(command["index"]))
         elif do == "start":
-            bpy.ops.tutor.practice_start(course=str(command["course"]))
+            bpy.ops.tutor.practice_start(course=str(command["course"]), step=str(command.get("step", "")))
         elif do == "stop":
             bpy.ops.tutor.practice_stop()
         elif do == "video_open":

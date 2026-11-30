@@ -239,6 +239,9 @@ def _covered(r: QRectF, others) -> float:
     return min(1.0, sum(_area(r.intersected(o)) for o in others) / whole)
 
 
+MENU_W, MENU_H = 360, 520  # room an opened header menu takes under its button (points, Object menu on the Mac 11-30)
+
+
 def place_buddy(target: QRectF, host: QRectF, bounds: QRectF, blocks=(), avoid=(), bubble=(0.0, 0.0)) -> dict:
     """Where the character stands beside an orange frame, chosen by score (lower is better; 11-30 user: it got stuck
     on edges and its bubble hid values). Candidates: under, over, left of and right of the frame, each also pulled
@@ -329,6 +332,8 @@ class Layer(QWidget):
         if self.choice is None:
             target = self._local(self.pointer["box"])
             blocks = [self._local(b) for b in self.boxes if self._local(b) != target]
+            if self.pointer.get("menu"):  # the menu drops down under its button: never stand on its items (11-30 user)
+                blocks.append(QRectF(target.left(), target.bottom(), MENU_W, MENU_H))
             self.choice = place_buddy(target, self.host, QRectF(0, 0, self.frame.w, self.frame.h), blocks,
                                       self.avoid, self._bubble())
         return self.choice["x"], self.choice["y"]
@@ -545,7 +550,7 @@ class Dialog(Box):
         elif pv["asking"]:
             body = [S.CHECK]
         else:
-            body = pv["lines"]
+            body = pv["lines"] + ([S.POINT_HINT] if pv.get("pointer") else [])  # 11-30 user: nothing said to follow it
         self.mouse.setVisible(bool(pv.get("mouse")) and not pv["asking"] and not pv["complete"])
         self.body.setText("<br>".join(keycap_html(ln, pv.get("key")) for ln in body))
         hint, back = IconButton("bulb", S.TIP_DETAIL), IconButton("back", S.TIP_BACK)
@@ -808,24 +813,25 @@ class Card(Box):
             sec.addWidget(label(nxt["goal"], "help"))
             row = QHBoxLayout()
             if nxt["action"] == "course":
-                go = IconButton("play", nxt.get("course_name") or S.COURSES, primary=True)
-                go.clicked.connect(lambda: self.send({"do": "start", "course": nxt["value"]}))
+                go = IconButton("play", nxt.get("course_name") or S.COURSES, "따라 하기", primary=True)
+                go.clicked.connect(lambda: self.send({"do": "start", "course": nxt["value"], "step": nxt.get("step", "")}))
                 row.addWidget(go)
             elif nxt["action"] == "video":
-                go = IconButton("play", "영상", primary=True)
+                go = IconButton("play", "영상", "영상 보기", primary=True)
                 go.clicked.connect(lambda: self.send({"do": "video_open", "n": nxt["value"]}))
                 row.addWidget(go)
             if nxt.get("review"):
-                rv = IconButton("search", "작품 검사")
+                rv = IconButton("search", "내 작품이 목표에 맞는지 검사", "작품 검사")
                 rv.clicked.connect(lambda: self.send({"do": "review", "unit": nxt["id"]}))
                 row.addWidget(rv)
-            ok = IconButton("check", "했어요 · " + " / ".join(nxt.get("check", [])))
+            ok = IconButton("check", "점검 문장을 다 할 수 있으면 이 단원을 끝낸 것으로 · " + " / ".join(nxt.get("check", [])), "했어요")
             ok.clicked.connect(lambda: self.send({"do": "unit_done", "unit": nxt["id"]}))
             row.addWidget(ok)
             row.addStretch(1)
             sec.addLayout(row)
         rv = cur.get("review")
-        if rv:
+        if rv:  # the last 작품 검사 (11-30 user: "그 밑에 체크리스트는 또 뭐지")
+            sec.addWidget(label(S.REVIEW_HEAD.format(unit=f"{rv.get('unit', '')} {rv.get('name', '')}".strip()), "dim"))
             for r in rv["results"]:
                 sec.addWidget(label(("✓ " if r["ok"] else "✗ ") + r["text"] + ("" if r["ok"] or not r.get("detail") else f" · {r['detail']}"),
                                     "done" if r["ok"] else "help"))
@@ -836,6 +842,7 @@ class Card(Box):
         name.editingFinished.connect(lambda: self.send({"do": "learner", "name": name.text().strip()}))
         out = IconButton("export", "진도 파일 저장")
         out.clicked.connect(lambda: self.send({"do": "export"}))
+        out.hide()  # 강사 보고서용이라 발표 동안 숨김(11-30 사용자 "다 뭐야"), 이름 칸과 함께 발표 뒤 다시 켠다
         row.addWidget(name, 1)
         row.addWidget(out)
         sec.addLayout(row)
@@ -904,7 +911,9 @@ class Overlay:
         if bool(pv) != self.had_course:
             self.had_course = bool(pv)
             self.folded = not pv
-        key = repr((pv and {k: v for k, v in pv.items() if k != "pointer"}, self.folded))
+        # the curriculum too: a press on a map unit changes only it, and the card kept the old ▶ (11-30 Mac: "눌러도 반응이 없네")
+        key = repr((pv and {k: v for k, v in pv.items() if k != "pointer"}, bool(pv and pv.get("pointer")),
+                    view.get("curriculum"), self.folded))  # the hint line follows whether a frame was found
         if key != self.shown_key:
             self.shown_key = key
             if pv:

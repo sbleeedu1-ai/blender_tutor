@@ -19,6 +19,13 @@ from . import practice
 from . import scene_review as review_mod
 
 WATCH_EVERY = 1.0
+def _first_step(unit: dict, prog: dict, course_id: str) -> str:
+    """The unit's first step in that course not finished yet (▶ starts there, not at the course's first step)."""
+    labels = unit.get("courses", {}).get(course_id, [])
+    finished = set(prog.get("courses", {}).get(course_id, {}).get("finished", []))
+    return next((label for label in labels if label not in finished), labels[0] if labels else "")
+
+
 _cache: dict = {"cur": None, "progress": None, "just_done": None, "review": None, "rendered": False}
 
 
@@ -100,7 +107,8 @@ def view() -> dict:
         kind, value = cm.action_for(nxt, prog, course_mod.course_ids())
         out["next"] = {"id": nxt["id"], "name": nxt["name"], "goal": nxt.get("goal", ""), "check": nxt.get("check", []),
                        "action": kind, "value": value, "course_name": _course_name(value) if kind == "course" else None,
-                       "review": bool(nxt.get("review")), "planned": nxt.get("planned_course")}
+                       "review": bool(nxt.get("review")), "planned": nxt.get("planned_course"),
+                       "step": _first_step(nxt, prog, value) if kind == "course" else ""}
     return out
 
 

@@ -1,0 +1,66 @@
+{
+ "id": "F16",
+ "question": "SVG 파일을 그리스 펜슬로 불러왔는데요, 색을 재질로 바꾸고 싶어서 빨간 재질(Leaf Red)을 새로 만들어서 획 전부에 Assign 했어요. Solid 모드에서는 빨갛게 잘 나오는데 Material Preview나 렌더로 보면 여전히 불러올 때 색(파란 면, 검은 선)으로 나와요. 정점 색 대신 제 재질 색이 나오게 하려면 어디를 켜야 하나요? 몇 시간째 체크박스를 찾고 있어요.",
+ "core": [
+  "켜는 체크박스는 없다. SVG를 불러올 때 원래 색이 획과 면의 정점 색(Vertex Color, 색 속성)으로 들어갔고, 정점 색이 있으면 재질 색 위에 덮여 보인다. Solid 모드는 재질 색만 보여 줘서 달라 보이는 것이다",
+  "Vertex Paint 모드로 바꾸고 Paint > Reset Vertex Color를 고른다(Mode는 Stroke & Fill). 정점 색이 지워지면 Material Preview·렌더에서도 재질 색이 나온다",
+  "Set Color Attribute로 다른 색을 칠하거나, 오버레이의 정점 색 불투명도만 내리는 것은 렌더 색을 재질 색으로 돌리지 않는다"
+ ],
+ "refs": [
+  "https://docs.blender.org/manual/en/5.2/grease_pencil/modes/vertex_paint/editing.html",
+  "https://docs.blender.org/manual/en/5.2/grease_pencil/modes/vertex_paint/introduction.html",
+  "https://docs.blender.org/manual/en/5.2/files/import_export/grease_pencil_svg.html"
+ ],
+ "scene": "dv4_F16_gp_svg_color",
+ "language": "en_US",
+ "kind": "scene",
+ "setup": [],
+ "checks": [
+  {
+   "name": "획과 면에 정점 색이 남지 않음(재질 색이 그대로 보임)",
+   "expr": "all(all(d.color[3] < 0.01 for d in a['vertex_color'].data) if 'vertex_color' in a else True for a in [fr.drawing.attributes for l in obj('Leaves').data.layers for fr in l.frames]) and all(all(d.color[3] < 0.01 for d in a['fill_color'].data) if 'fill_color' in a else True for a in [fr.drawing.attributes for l in obj('Leaves').data.layers for fr in l.frames])"
+  },
+  {
+   "name": "획은 그대로 Leaf Red 재질이고 모양(점 18개)도 그대로",
+   "expr": "all(obj('Leaves').material_slots[m.value].material.name == 'Leaf Red' for l in obj('Leaves').data.layers for fr in l.frames for m in fr.drawing.attributes['material_index'].data) and sum(len(fr.drawing.attributes['position'].data) for l in obj('Leaves').data.layers for fr in l.frames) == 18 and obj('Leaves').material_slots[1].material.grease_pencil.fill_color[0] > 0.7"
+  }
+ ],
+ "good": {
+  "Vertex Paint 모드에서 Paint > Reset Vertex Color": [
+   {"do": "select_objects", "names": ["Leaves"]},
+   {"do": "operator", "op": "object.mode_set", "props": {"mode": "VERTEX_GREASE_PENCIL"}, "label": "Vertex Paint"},
+   {"do": "menu", "path": "Paint > Reset Vertex Color"}
+  ],
+  "Vertex Paint 모드에서 Reset Vertex Color 뒤 Object 모드로 돌아감": [
+   {"do": "select_objects", "names": ["Leaves"]},
+   {"do": "operator", "op": "object.mode_set", "props": {"mode": "VERTEX_GREASE_PENCIL"}, "label": "Vertex Paint"},
+   {"do": "operator", "op": "grease_pencil.stroke_reset_vertex_color", "props": {"mode": "BOTH"}, "labels": {"mode": "Mode"}, "label": "Reset Vertex Color"},
+   {"do": "operator", "op": "object.mode_set", "props": {"mode": "OBJECT"}, "label": "Object Mode"}
+  ]
+ },
+ "bad": {
+  "Reset Vertex Color를 Stroke만으로(면 색은 남음)": [
+   {"do": "select_objects", "names": ["Leaves"]},
+   {"do": "operator", "op": "object.mode_set", "props": {"mode": "VERTEX_GREASE_PENCIL"}, "label": "Vertex Paint"},
+   {"do": "operator", "op": "grease_pencil.stroke_reset_vertex_color", "props": {"mode": "STROKE"}, "labels": {"mode": "Mode"}, "label": "Reset Vertex Color"}
+  ],
+  "Paint > Set Color Attribute로 칠함": [
+   {"do": "select_objects", "names": ["Leaves"]},
+   {"do": "operator", "op": "object.mode_set", "props": {"mode": "VERTEX_GREASE_PENCIL"}, "label": "Vertex Paint"},
+   {"do": "menu", "path": "Paint > Set Color Attribute"}
+  ],
+  "오버레이의 Vertex Paint Opacity를 0으로": [
+   {"do": "select_objects", "names": ["Leaves"]},
+   {"do": "operator", "op": "object.mode_set", "props": {"mode": "VERTEX_GREASE_PENCIL"}, "label": "Vertex Paint"},
+   {"do": "set", "owner": "view3d().overlay", "prop": "gpencil_vertex_paint_opacity", "value": 0.0, "label": "Opacity"}
+  ],
+  "편집 모드에서 모두 골라 Leaf Red를 다시 Assign": [
+   {"do": "select_objects", "names": ["Leaves"]},
+   {"do": "key", "keys": "Tab"},
+   {"do": "key", "keys": "A"},
+   {"do": "operator", "op": "grease_pencil.stroke_material_set", "props": {"material": "Leaf Red"}, "label": "Assign"},
+   {"do": "key", "keys": "Tab"}
+  ]
+ },
+ "notes": "장면: SVG(세 도형, 파란 면·검은 선)를 File > Import > SVG as Grease Pencil로 불러온 Leaves에 빨간 재질 Leaf Red를 만들어 모든 획에 Assign한 상태. 5.2 SVG 가져오기는 원래 색을 점 속성 vertex_color(선)와 곡선 속성 fill_color(면)에 넣는다(실행으로 확인). 정점 색은 알파만큼 재질 색 위에 섞인다(설명서 grease_pencil/modes/vertex_paint). 검사는 두 속성이 없거나 알파가 0인지(그래야 Material Preview·렌더에서 재질 색), 획이 여전히 Leaf Red이고 점 수 18이 그대로인지 본다. Reset Vertex Color는 두 속성을 지운다(실행으로 확인). 원 글의 답(지오메트리 노드로 알파 0 뒤 적용)도 같은 결과라 통과할 것이나 good에는 화면 메뉴 길만 넣었다. 원 글은 Reset 뒤 회색이 됐다고 했는데, 5.2에서는 Reset 뒤 재질 색이 나온다(원 글 판의 차이일 수 있음)."
+}

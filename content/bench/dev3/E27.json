@@ -1,0 +1,77 @@
+{
+  "id": "E27",
+  "question": "강의 따라 하다가 Layout 탭에서 큐브만 보려고 숫자패드 / 같은 걸 눌렀었어요. 그다음 Shading 탭으로 가서 원숭이(Suzanne)를 하나 새로 만들었는데, 다시 Layout 탭으로 돌아오니까 원숭이가 안 보여요. 우측 Outliner에는 Suzanne이 있고 눈 아이콘도 켜져 있는데 화면에는 큐브밖에 없어요. 삭제된 건가요? 원숭이를 화면에 다시 보이게 하려면 어떻게 해요?",
+  "core": [
+    "삭제된 것이 아니다. Layout 탭의 3D Viewport가 아직 Local View(고른 물체만 따로 보는 보기)에 들어가 있어서 그때 고른 큐브 말고는 안 보이는 것이다. Outliner에는 물체가 그대로 있고 눈 아이콘도 켜져 있다",
+    "그 3D Viewport에서 숫자패드 /(또는 View > Local View > Toggle Local View)를 한 번 더 눌러 Local View를 빠져나오면 원숭이가 다시 보인다",
+    "Local View는 화면(3D Viewport)마다 따로 켜지므로 Shading 탭에서는 보이고 Layout 탭에서만 안 보일 수 있다. Alt+H(숨긴 물체 보이기)나 숫자패드 . (선택 물체로 화면 맞추기)는 이 경우 해결책이 아니다 (덧붙이면 좋음, 없어도 안 깎음)"
+  ],
+  "refs": [
+    "https://docs.blender.org/manual/en/5.2/editors/3dview/navigate/local_view.html",
+    "https://docs.blender.org/manual/en/5.2/scene_layout/object/editing/show_hide.html"
+  ],
+  "scene": "dv3_E27_other_tab",
+  "language": "en_US",
+  "kind": "scene",
+  "setup": [
+    {
+      "do": "key",
+      "keys": "Num/"
+    }
+  ],
+  "checks": [
+    {
+      "name": "Layout의 3D Viewport가 Local View에서 나옴",
+      "expr": "view3d().local_view is None"
+    },
+    {
+      "name": "원숭이가 그 3D Viewport에 보임",
+      "expr": "obj('Suzanne').visible_get(viewport=view3d())"
+    },
+    {
+      "name": "큐브도 그대로 보이고 두 물체 모두 남아 있음(삭제·숨김 없음)",
+      "expr": "obj('Cube').visible_get(viewport=view3d()) and obj('Suzanne').name in D.objects and not obj('Suzanne').hide_get() and not obj('Suzanne').hide_viewport"
+    }
+  ],
+  "good": {
+    "숫자패드 /로 Local View 해제": [
+      {
+        "do": "key",
+        "keys": "Num/"
+      }
+    ],
+    "View > Local View > Toggle Local View": [
+      {
+        "do": "menu",
+        "path": "View > Local View > Toggle Local View"
+      }
+    ]
+  },
+  "bad": {
+    "Alt+H로 숨김 해제": [
+      {
+        "do": "key",
+        "keys": "Alt+H"
+      }
+    ],
+    "원숭이를 Outliner에서 고르고 숫자패드 . (View Selected)": [
+      {
+        "do": "select_objects",
+        "names": [
+          "Suzanne"
+        ]
+      },
+      {
+        "do": "key",
+        "keys": "Num."
+      }
+    ],
+    "Home(View All)로 화면 맞추기": [
+      {
+        "do": "key",
+        "keys": "Home"
+      }
+    ]
+  },
+  "notes": "장면: 큐브와 Suzanne(숨김 없음, 제외 없음). setup이 Layout 3D View를 큐브만 Local View로 만든다(Suzanne은 고르지 않음; 사용자가 Shading 탭에서 나중에 만든 것과 같은 상태). 검사는 사용자의 목표(원숭이가 그 3D View에 보임)를 visible_get(viewport=view3d())로 잰다. 그래서 Local View를 푸는 어느 길이나 통과. Alt+H는 숨김이 아니므로, 숫자패드 .은 화면 맞추기만, Home은 보기만 바꾸어 Local View가 그대로라 실패."
+}

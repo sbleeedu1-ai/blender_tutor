@@ -1,0 +1,34 @@
+{
+  "id": "remesh-voxel-size",
+  "situation": ["Voxel Remesh를 했더니 면이 너무 듬성듬성해요", "리메시하면 디테일이 뭉개져요", "리메시한 모양이 거칠고 큼직한 조각이에요"],
+  "search": "voxel remesh voxel size smaller more detail apply scale object data properties remesh",
+  "cause": "Voxel Remesh (복셀 리메시)는 Voxel Size (복셀 크기)만큼 큰 격자로 모양을 다시 짠다. 크기가 클수록 면이 적고 거칠다. 이 크기는 물체 자체의 크기(Object space) 기준이라, 물체의 Scale (스케일)이 1이 아니면 화면에서 보이는 격자는 크기에 Scale을 곱한 만큼 더 크다(Scale 3이면 3배).",
+  "steps": [
+    "물체 모드에서 물체를 고르고 마우스를 3D 화면에 둔 채 `Ctrl+A` > Scale을 눌러 배율을 적용한다(Scale이 1이 된다)",
+    "Properties (프로퍼티스)의 Object Data Properties (오브젝트 데이터 프로퍼티스) 탭 > Remesh (리메시) 패널에서 Voxel Size (복셀 크기)를 더 작게 바꾼다(예 `0.15`)",
+    "같은 패널의 Voxel Remesh (복셀 리메시) 버튼을 누른다"
+  ],
+  "check": "면이 훨씬 촘촘해지고 물체 크기는 그대로다",
+  "not": "Voxel Size를 너무 작게 하면 점이 수만 개로 불어나 느려진다. 다시 눌러도 이미 거칠게 다듬어진 곳의 디테일이 돌아오지는 않으니 마음에 안 들면 `Ctrl+Z`로 되돌린 뒤 크기를 바꿔 다시 한다",
+  "refs": ["https://docs.blender.org/manual/en/5.2/sculpt_paint/sculpting/tool_settings/remesh.html", "https://docs.blender.org/manual/en/5.2/modeling/meshes/retopology.html"],
+  "bench": {
+    "scene": "base",
+    "setup": [
+      {"do": "select_objects", "names": ["Cube"]},
+      {"do": "set", "owner": "D.objects['Cube']", "prop": "scale", "value": [3, 3, 3]},
+      {"do": "set", "owner": "D.objects['Cube'].data", "prop": "remesh_voxel_size", "value": 0.5},
+      {"do": "operator", "op": "object.voxel_remesh"}
+    ],
+    "actions": [
+      {"do": "key", "keys": "Ctrl+A"},
+      {"do": "pick", "label": "Scale"},
+      {"do": "set", "owner": "D.objects['Cube'].data", "prop": "remesh_voxel_size", "value": 0.15, "label": "Voxel Size"},
+      {"do": "operator", "op": "object.voxel_remesh", "label": "Voxel Remesh"}
+    ],
+    "checks": [
+      {"name": "면이 훨씬 촘촘해졌다(점 5000개 넘음)", "expr": "len(obj('Cube').data.vertices) > 5000"},
+      {"name": "배율이 적용돼 Scale 1이고 크기는 6 그대로다", "expr": "all(approx(s, 1.0, 1e-4) for s in obj('Cube').scale) and all(approx(d, 6.0, 0.05) for d in obj('Cube').dimensions)"},
+      {"name": "Voxel Size가 작아졌다", "expr": "obj('Cube').data.remesh_voxel_size < 0.2"}
+    ]
+  }
+}

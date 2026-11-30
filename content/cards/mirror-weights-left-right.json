@@ -1,0 +1,42 @@
+{
+  "id": "mirror-weights-left-right",
+  "situation": ["한쪽 팔은 잘 움직이는데 반대쪽 팔은 안 움직여요", "왼쪽만 웨이트를 칠했는데 오른쪽에도 똑같이 옮기고 싶어요", "Arm.L은 칠했는데 Arm.R 그룹이 비어 있어요"],
+  "search": "mirror vertex group weights flip group names mirror weights .L .R symmetrical vertex groups edit mode selected vertices",
+  "cause": "뼈마다 이름이 같은 꼭짓점 그룹이 있어야 그 뼈를 따라 움직인다. 한쪽(예 Arm.L)만 칠했으면 반대쪽 점들은 Arm.R 그룹에 들어 있지 않아 안 움직인다. Mirror Vertex Group (버텍스 그룹을 미러)은 X축 기준으로 완전히 대칭인 메시에서 고른 점들에 반대쪽 점의 웨이트를 복사하고, 그룹 이름도 .L/.R 짝으로 바꿔 준다.",
+  "steps": [
+    "Properties (프로퍼티스)의 Object Data Properties (오브젝트 데이터 프로퍼티스) 탭 > Vertex Groups (버텍스 그룹) 목록에서 칠해 둔 그룹(예 `Arm.L`)을 눌러 활성으로 둔다. 반대쪽 그룹 이름은 `Arm.R`처럼 .L/.R만 다르게 짓는다",
+    "`Tab`으로 Edit Mode (에디트 모드)에 들어가 웨이트가 비어 있는 쪽 점들만 고른다(칠한 쪽 점은 고르지 않는다)",
+    "Vertex Groups 목록 오른쪽의 아래 화살표(Vertex Group Specials (버텍스 그룹 지정)) > Mirror Vertex Group (버텍스 그룹을 미러)을 누른다. 왼쪽 아래 Adjust Last Operation (마지막 작업을 조정) 패널에서 Mirror Weights (미러 웨이트)와 Flip Group Names (그룹 이름을 뒤집기)가 켜져 있는지 본다",
+    "`Tab`으로 Object Mode (오브젝트 모드)로 돌아와 뼈를 움직여 본다. 메시가 완전히 대칭이 아니면 같은 메뉴의 Mirror Vertex Group (Topology) (버텍스 그룹을 미러 (토폴로지))를 쓴다"
+  ],
+  "check": "고른 쪽 점들이 반대쪽 그룹(Arm.R)에 칠한 쪽과 같은 웨이트로 들어가고, 칠했던 쪽은 그대로다",
+  "not": "점을 하나도 안 고른 채(Object Mode 등) 실행하면 모든 점이 대상이라 양쪽이 서로 맞바뀌어 칠했던 쪽이 비어 버린다. 양쪽 점을 모두 고르면 마찬가지로 교환이다. 이때는 `Ctrl+Z`로 되돌리고 비어 있는 쪽만 고른다",
+  "refs": ["https://docs.blender.org/manual/en/5.2/sculpt_paint/weight_paint/editing.html", "https://docs.blender.org/manual/en/5.2/modeling/meshes/properties/vertex_groups/vertex_groups.html"],
+  "bench": {
+    "scene": "base",
+    "setup": [
+      {"do": "select_objects", "names": ["Cube"]},
+      {"do": "operator", "op": "object.vertex_group_add"},
+      {"do": "operator", "op": "object.vertex_group_add"},
+      {"do": "set", "owner": "D.objects['Cube'].vertex_groups[0]", "prop": "name", "value": "Arm.L"},
+      {"do": "set", "owner": "D.objects['Cube'].vertex_groups[1]", "prop": "name", "value": "Arm.R"},
+      {"do": "set", "owner": "D.objects['Cube'].vertex_groups", "prop": "active_index", "value": 0},
+      {"do": "key", "keys": "Tab"},
+      {"do": "select_elements", "elem": "vert", "where": "x > 0"},
+      {"do": "operator", "op": "object.vertex_group_assign"},
+      {"do": "key", "keys": "Tab"}
+    ],
+    "actions": [
+      {"do": "key", "keys": "Tab"},
+      {"do": "select_elements", "elem": "vert", "where": "x < 0"},
+      {"do": "operator", "op": "object.vertex_group_mirror", "props": {"mirror_weights": true, "flip_group_names": true}, "labels": {"mirror_weights": "Mirror Weights", "flip_group_names": "Flip Group Names"}, "label": "Mirror Vertex Group"},
+      {"do": "key", "keys": "Tab"}
+    ],
+    "checks": [
+      {"name": "x가 음수인 점 4개가 Arm.R에 웨이트 1로 들어가 있다", "expr": "(lambda ob: all(any(ob.vertex_groups[g.group].name == 'Arm.R' and approx(g.weight, 1.0, 1e-3) for g in v.groups) for v in ob.data.vertices if v.co.x < 0))(obj('Cube'))"},
+      {"name": "음수 쪽 점은 Arm.L에는 없다", "expr": "(lambda ob: not any(ob.vertex_groups[g.group].name == 'Arm.L' for v in ob.data.vertices if v.co.x < 0 for g in v.groups))(obj('Cube'))"},
+      {"name": "칠했던 쪽(x>0)은 그대로 Arm.L 웨이트 1이다", "expr": "(lambda ob: all([(ob.vertex_groups[g.group].name, round(g.weight, 2)) for g in v.groups] == [('Arm.L', 1.0)] for v in ob.data.vertices if v.co.x > 0))(obj('Cube'))"},
+      {"name": "모양은 그대로다(점 8개)", "expr": "len(obj('Cube').data.vertices) == 8 and mode == 'OBJECT'"}
+    ]
+  }
+}

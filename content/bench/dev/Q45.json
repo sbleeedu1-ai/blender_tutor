@@ -1,0 +1,64 @@
+{
+ "id": "Q45",
+ "question": "옷 고르고 스컬프트 모드로 들어가면 옷이 진한 회색으로 변하고 아무리 문질러도 안 깎여요.",
+ "core": [
+  "마스크가 칠해져 있어서다(진한 회색이 마스크 표시)",
+  "스컬프트 모드 헤더의 Mask > Clear Mask(Alt + M)"
+ ],
+ "refs": [
+  "https://docs.blender.org/manual/en/5.2/sculpt_paint/sculpting/editing/mask.html#clear-mask"
+ ],
+ "scene": "sculpt_mask",
+ "language": "ko_KR",
+ "kind": "scene",
+ "setup": [],
+ "checks": [
+  {
+   "name": "마스크가 모두 지워짐(.sculpt_mask 값 0)",
+   "expr": "(lambda me: '.sculpt_mask' not in me.attributes or max(abs(x.value) for x in me.attributes['.sculpt_mask'].data) < 0.01)(obj('Sphere').data)"
+  },
+  {
+   "name": "모양은 그대로(점 482)",
+   "expr": "len(obj('Sphere').data.vertices) == 482"
+  }
+ ],
+ "good": {
+  "Alt+M(마스크 지우기)": [
+   {
+    "do": "key",
+    "keys": "Alt+M"
+   }
+  ],
+  "머리줄 마스크 > 마스크를 지우기": [
+   {
+    "do": "menu",
+    "path": "마스크 > 마스크를 지우기"
+   }
+  ]
+ },
+ "bad": {
+  "마스크 > 마스크를 채우기": [
+   {
+    "do": "menu",
+    "path": "마스크 > 마스크를 채우기"
+   }
+  ],
+  "Alt+H(숨긴 것 드러내기)": [
+   {
+    "do": "key",
+    "keys": "Alt+H"
+   }
+  ],
+  "Tab으로 편집 모드 갔다 오기": [
+   {
+    "do": "key",
+    "keys": "Tab"
+   },
+   {
+    "do": "key",
+    "keys": "Tab"
+   }
+  ]
+ },
+ "notes": "장면의 구(옷)는 점 482개 모두 마스크 1이다(실행으로 확인). 검사는 .sculpt_mask 속성이 모두 0인지 잰다. 전체가 마스크된 상태라 Ctrl+I(마스크 반전)로도 0이 되어 결과로는 같다(그래서 bad에 넣지 않았다). 한국어 화면에서 메뉴는 '마스크 > 마스크를 지우기'로 보인다(Clear Mask의 번역, 실행으로 확인). Tab은 스컬프트 모드에서 편집 모드로 바뀌는 키라 마스크를 지우지 않는다."
+}

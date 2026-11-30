@@ -1,0 +1,33 @@
+{
+  "id": "subsurf-too-round",
+  "situation": ["서브디비전 서피스를 넣었더니 상자가 공처럼 동그래졌어요", "모서리를 살리면서 조금만 부드럽게 하고 싶어요", "Subdivision을 켜면 모양이 다 뭉개져요"],
+  "search": "subdivision surface too round edge crease support loops keep sharp corners",
+  "cause": "Subdivision Surface는 모서리를 둥글게 깎아 낸다. 모서리 주변에 점이 적으면 크게 깎여 전체가 공처럼 된다. 모서리에 Crease (크리스)를 주거나 모서리 가까이에 Ctrl+R 루프를 더해(보조 루프) 깎이는 폭을 줄인다.",
+  "steps": [
+    "`Tab`으로 Edit Mode (에디트 모드)에 들어가 살릴 모서리를 고른다(모두 살리려면 `A`)",
+    "`Shift+E`(Edge Crease (에지 크리스))를 누르고 `1`을 친 뒤 `Enter`: 1이면 각지게, 0.5쯤이면 조금 둥글게 남는다",
+    "`Tab`으로 Object Mode로 돌아온다. Subdivision Surface 모디파이어는 그대로 둔다"
+  ],
+  "check": "Subdivision을 켠 채로 모서리와 꼭짓점이 상자 모양에 가깝게 살아 있다",
+  "not": "Levels를 0으로 내리거나 모디파이어를 끄면 부드러움도 같이 없어진다",
+  "refs": ["https://docs.blender.org/manual/en/5.2/modeling/modifiers/generate/subdivision_surface.html", "https://docs.blender.org/manual/en/5.2/modeling/meshes/editing/edge/edge_data.html"],
+  "bench": {
+    "scene": "base",
+    "setup": [
+      {"do": "operator", "op": "object.modifier_add", "props": {"type": "SUBSURF"}},
+      {"do": "set", "owner": "D.objects['Cube'].modifiers['Subdivision']", "prop": "levels", "value": 2}
+    ],
+    "actions": [
+      {"do": "key", "keys": "Tab"},
+      {"do": "key", "keys": "A"},
+      {"do": "key", "keys": "Shift+E"},
+      {"do": "type", "text": "1"},
+      {"do": "key", "keys": "Enter"},
+      {"do": "key", "keys": "Tab"}
+    ],
+    "checks": [
+      {"name": "corners kept (box-like)", "expr": "max(v.co.x + v.co.y + v.co.z for v in evaluated('Cube').data.vertices) > 2.9"},
+      {"name": "still subdivided", "expr": "any(m.type == 'SUBSURF' and m.levels >= 1 and m.show_viewport for m in obj('Cube').modifiers) and len(evaluated('Cube').data.vertices) > 8"}
+    ]
+  }
+}

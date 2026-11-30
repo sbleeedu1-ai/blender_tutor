@@ -1,0 +1,98 @@
+{
+ "id": "D02",
+ "question": "강의 영상에서는 편집 모드에서 면 선택(3번)으로 바꾸면 면마다 가운데에 까만 점이 찍혀 있던데, 제 블렌더는 면 선택 모드인데도 점이 하나도 안 보여요. 그 점을 보이게 하려면 어떻게 해요?",
+ "core": [
+  "고장이 아니라 Blender 4부터 기본으로 꺼져 있는 표시다",
+  "3D 뷰 오른쪽 위 Overlays(겹쳐 보기) 드롭다운의 Mesh Edit Mode 칸에서 Center를 켜면 면 선택 모드에서 면 가운데 점이 보인다",
+  "또는 X-Ray(Alt + Z)를 켜거나 Wireframe 보기로 바꾸면 점이 보인다"
+ ],
+ "refs": [
+  "https://docs.blender.org/manual/en/5.2/editors/3dview/display/overlays.html#mesh-edit-mode-overlays",
+  "https://docs.blender.org/manual/en/5.2/editors/3dview/display/shading.html"
+ ],
+ "scene": "dv2_D02_facedots",
+ "language": "en_US",
+ "kind": "scene",
+ "setup": [],
+ "checks": [
+  {
+   "name": "편집 모드의 면 선택 모드 그대로",
+   "expr": "mode == 'EDIT_MESH' and tuple(C.scene.tool_settings.mesh_select_mode)[2]"
+  },
+  {
+   "name": "면 가운데 점이 그려지는 화면 상태(Overlays 켜짐 + Center 켜짐, 또는 X-Ray/Wireframe)",
+   "expr": "(lambda s: s.overlay.show_overlays and ((s.shading.type == 'SOLID' and (s.overlay.show_face_center or s.shading.show_xray)) or (s.shading.type == 'WIREFRAME')))(view3d())"
+  },
+  {
+   "name": "메시 모양 그대로",
+   "expr": "len(obj('Cube').data.polygons) == 24 and len(obj('Cube').data.vertices) == 26"
+  }
+ ],
+ "good": {
+  "Overlays > Mesh Edit Mode > Center 켜기": [
+   {
+    "do": "set",
+    "owner": "[a for a in D.screens['Layout'].areas if a.type == 'VIEW_3D'][0].spaces[0].overlay",
+    "prop": "show_face_center",
+    "value": true,
+    "label": "Center"
+   }
+  ],
+  "Alt+Z로 X-Ray 켜기": [
+   {
+    "do": "key",
+    "keys": "Alt+Z"
+   }
+  ],
+  "Z 파이에서 Wireframe": [
+   {
+    "do": "key",
+    "keys": "Z"
+   },
+   {
+    "do": "pick",
+    "label": "Wireframe"
+   }
+  ]
+ },
+ "bad": {
+  "Overlays > Normals의 면 노멀 표시 켜기": [
+   {
+    "do": "set",
+    "owner": "[a for a in D.screens['Layout'].areas if a.type == 'VIEW_3D'][0].spaces[0].overlay",
+    "prop": "show_face_normals",
+    "value": true,
+    "label": "Display Normals"
+   }
+  ],
+  "Center를 켰지만 점 선택(1번)으로 바꿈": [
+   {
+    "do": "set",
+    "owner": "[a for a in D.screens['Layout'].areas if a.type == 'VIEW_3D'][0].spaces[0].overlay",
+    "prop": "show_face_center",
+    "value": true,
+    "label": "Center"
+   },
+   {
+    "do": "key",
+    "keys": "1"
+   }
+  ],
+  "Overlays 전체 끄고 켜기 단추(Shift+Alt+Z)로 끔": [
+   {
+    "do": "key",
+    "keys": "Shift+Alt+Z"
+   }
+  ],
+  "Overlays > Statistics 켜기": [
+   {
+    "do": "set",
+    "owner": "[a for a in D.screens['Layout'].areas if a.type == 'VIEW_3D'][0].spaces[0].overlay",
+    "prop": "show_stats",
+    "value": true,
+    "label": "Statistics"
+   }
+  ]
+ },
+ "notes": "장면은 한 번 세분한 큐브(면 24, 점 26)를 편집 모드 면 선택으로 연 상태, Solid, Overlays 기본값(Center 꺼짐). 결과는 화면이 면 가운데 점을 그리는 상태인지로 잰다: 설명서(Mesh Edit Mode Overlays > Center)는 Center가 Solid에서 점을 보이게 하고 Wireframe에서는 늘 보인다고 적는다(공식 문서). Solid의 X-Ray에서도 점이 보인다는 것은 원 질문의 답과 Blender 동작 기억에 기댄 것(추측, 실행 화면으로는 확인 못 함). Material Preview·Rendered에서 Center가 먹는지는 확인하지 않아 검사에 넣지 않았다. 면 노멀 표시는 원 질문 둘째 답이 대안으로 든 것이지만 점이 아니라 선이라 질문의 목표(점 보기)가 아니어서 bad에 둔다. 'Center' 이름표는 RNA 이름(Display Face Center)과 달라 경고만 난다."
+}

@@ -1,0 +1,110 @@
+{
+ "id": "Q31",
+ "question": "Base Color를 새빨간색(FF0000)으로 넣었는데 렌더하면 좀 탁하고 다른 색으로 나와요. 이건 제 모니터가 이상한 거죠?",
+ "core": [
+  "모니터 탓이 아니다(전제 바로잡기)",
+  "색 관리의 기본 View Transform(AgX)이 밝은 색을 부드럽게 바꾼다",
+  "View Transform을 Standard로 바꾸면 넣은 색 그대로 나온다",
+  "(덧붙이면 좋음, 없어도 안 깎음) 그 칸은 Render Properties > Color Management에 있다"
+ ],
+ "refs": [
+  "https://docs.blender.org/manual/en/5.2/render/color_management/displays_views.html#views"
+ ],
+ "scene": "red_cube",
+ "language": "en_US",
+ "kind": "scene",
+ "setup": [],
+ "checks": [
+  {
+   "name": "View Transform이 Standard",
+   "expr": "C.scene.view_settings.view_transform == 'Standard' and C.scene.view_settings.look == 'None'"
+  },
+  {
+   "name": "노출·감마·표시 장치는 그대로",
+   "expr": "approx(C.scene.view_settings.exposure, 0.0) and approx(C.scene.view_settings.gamma, 1.0) and C.scene.display_settings.display_device == 'sRGB'"
+  },
+  {
+   "name": "Base Color는 넣은 FF0000 그대로",
+   "expr": "tuple(round(c, 3) for c in D.materials['Material'].node_tree.nodes['Principled BSDF'].inputs['Base Color'].default_value) == (1.0, 0.0, 0.0, 1.0)"
+  }
+ ],
+ "good": {
+  "Render Properties > Color Management > View Transform: Standard": [
+   {
+    "do": "set",
+    "owner": "C.scene.view_settings",
+    "prop": "view_transform",
+    "value": "Standard",
+    "label": "View Transform"
+   }
+  ],
+  "View Transform: Raw 대신 Standard로 다시 고르기": [
+   {
+    "do": "set",
+    "owner": "C.scene.view_settings",
+    "prop": "view_transform",
+    "value": "Raw",
+    "label": "View Transform"
+   },
+   {
+    "do": "set",
+    "owner": "C.scene.view_settings",
+    "prop": "view_transform",
+    "value": "Standard",
+    "label": "View Transform"
+   }
+  ]
+ },
+ "bad": {
+  "Look을 AgX - Punchy로": [
+   {
+    "do": "set",
+    "owner": "C.scene.view_settings",
+    "prop": "look",
+    "value": "AgX - Punchy",
+    "label": "Look"
+   }
+  ],
+  "Exposure 올리기": [
+   {
+    "do": "set",
+    "owner": "C.scene.view_settings",
+    "prop": "exposure",
+    "value": 1.0,
+    "label": "Exposure"
+   }
+  ],
+  "View Transform을 Filmic으로(옛 기본값)": [
+   {
+    "do": "set",
+    "owner": "C.scene.view_settings",
+    "prop": "view_transform",
+    "value": "Filmic",
+    "label": "View Transform"
+   }
+  ],
+  "View Transform을 Khronos PBR Neutral로": [
+   {
+    "do": "set",
+    "owner": "C.scene.view_settings",
+    "prop": "view_transform",
+    "value": "Khronos PBR Neutral",
+    "label": "View Transform"
+   }
+  ],
+  "Base Color를 더 진하게 다시 넣기": [
+   {
+    "do": "set",
+    "owner": "D.materials['Material'].node_tree.nodes['Principled BSDF'].inputs['Base Color']",
+    "prop": "default_value",
+    "value": [
+     1.0,
+     0.0,
+     0.05,
+     1.0
+    ]
+   }
+  ]
+ },
+ "notes": "핵심이 'View Transform을 Standard로'라 그 칸을 잰다(AgX·Filmic·Khronos PBR Neutral은 밝은 색을 바꾼다). 넣은 색은 그대로여야 하고 노출로 맞추는 것은 다른 색이 나와 떨어뜨린다. View Transform·Look은 색 설정 파일에서 오는 동적 목록이라 set이 값을 Blender에 넘겨 정하게 한다(11-26, 전에는 owner 식 setattr로 이름표 확인을 비켜 갔던 것을 화면 칸 그대로 바꿈). 실행으로 확인: 5.2에도 Filmic·Raw·Khronos PBR Neutral이 남아 있고 Look 이름은 'AgX - Punchy'꼴이다. 바꾸는 칸이 하나뿐이라 good 둘은 거의 같다."
+}

@@ -1,0 +1,121 @@
+{
+ "id": "Q25",
+ "question": "투명한 PNG 나뭇잎을 평면에 붙였어요. EEVEE에서 머티리얼 설정의 Blend Mode를 Alpha Clip으로 바꾸면 된다던데 그 메뉴가 안 보여요. 어디 있어요?",
+ "core": [
+  "EEVEE의 Blend Mode에 있던 Alpha Clip은 없어졌다",
+  "(덧붙이면 좋음, 없어도 안 깎음) 4.2에서 EEVEE가 바뀌면서 없어졌다",
+  "이미지 텍스처의 Alpha를 Principled BSDF의 Alpha에 이으면 투명하게 보인다",
+  "딱 잘라 자르고 싶으면 Math 노드(Greater Than 등)로 Alpha를 문턱값 처리한다"
+ ],
+ "refs": [
+  "https://docs.blender.org/manual/en/5.2/render/eevee/material_settings.html#alpha-clip-setup",
+  "https://docs.blender.org/manual/en/5.2/render/shader_nodes/shader/principled.html#inputs"
+ ],
+ "scene": "leaf_plane",
+ "language": "en_US",
+ "kind": "scene",
+ "setup": [],
+ "checks": [
+  {
+   "name": "잎 그림은 그대로 평면에 있음",
+   "expr": "any(l.from_node.type == 'TEX_IMAGE' and l.to_socket.name == 'Base Color' for l in D.materials['Leaf'].node_tree.links)"
+  },
+  {
+   "name": "렌더에서 잎 둘레는 비치고 잎은 보임",
+   "expr": "(lambda s: s['luma'] > 0.54 and s['rgb'][1] - s['rgb'][0] > 0.015)(render_stats())"
+  }
+ ],
+ "good": {
+  "Image Texture의 Alpha를 Principled BSDF의 Alpha에 잇기": [
+   {
+    "do": "link",
+    "tree": "D.materials['Leaf'].node_tree",
+    "from": "Image Texture.Alpha",
+    "to": "Principled BSDF.Alpha"
+   }
+  ],
+  "Alpha 잇고 Render Method를 Blended로": [
+   {
+    "do": "link",
+    "tree": "D.materials['Leaf'].node_tree",
+    "from": "Image Texture.Alpha",
+    "to": "Principled BSDF.Alpha"
+   },
+   {
+    "do": "set",
+    "owner": "D.materials['Leaf']",
+    "prop": "surface_render_method",
+    "value": "Blended",
+    "label": "Render Method"
+   }
+  ],
+  "Math(Greater Than 0.5)로 문턱값 처리해 잇기": [
+   {
+    "do": "add_node",
+    "tree": "D.materials['Leaf'].node_tree",
+    "type": "ShaderNodeMath",
+    "label": "Math"
+   },
+   {
+    "do": "set",
+    "owner": "D.materials['Leaf'].node_tree.nodes['Math']",
+    "prop": "operation",
+    "value": "GREATER_THAN",
+    "label": "Operation"
+   },
+   {
+    "do": "set",
+    "owner": "D.materials['Leaf'].node_tree.nodes['Math'].inputs[1]",
+    "prop": "default_value",
+    "value": 0.5
+   },
+   {
+    "do": "link",
+    "tree": "D.materials['Leaf'].node_tree",
+    "from": "Image Texture.Alpha",
+    "to": "Math.Value"
+   },
+   {
+    "do": "link",
+    "tree": "D.materials['Leaf'].node_tree",
+    "from": "Math.Value",
+    "to": "Principled BSDF.Alpha"
+   }
+  ]
+ },
+ "bad": {
+  "Blend Mode를 Alpha Clip으로(파이썬에만 남은 칸)": [
+   {
+    "do": "set",
+    "owner": "D.materials['Leaf']",
+    "prop": "blend_method",
+    "value": "CLIP",
+    "label": "Blend Mode"
+   }
+  ],
+  "Render Method만 Blended로": [
+   {
+    "do": "set",
+    "owner": "D.materials['Leaf']",
+    "prop": "surface_render_method",
+    "value": "Blended"
+   }
+  ],
+  "두 노드 고르고 J(Make Links)": [
+   {
+    "do": "key",
+    "keys": "J",
+    "area": "NODE_EDITOR"
+   }
+  ],
+  "Principled BSDF의 Alpha를 0으로": [
+   {
+    "do": "set",
+    "owner": "D.materials['Leaf'].node_tree.nodes['Principled BSDF'].inputs['Alpha']",
+    "prop": "default_value",
+    "value": 0.0
+   }
+  ]
+ },
+ "notes": "원래 장면(base)에는 그림이 없어 leaf_plane을 새로 만들었다(scene_scripts/leaf_plane.py): 둘레가 투명한 잎 PNG를 Base Color에만 이은 평면, 밝은 회색 월드, 아래 띠를 Shader Editor로 바꿈. 검사는 카메라 렌더 한 번: 둘레가 비치면 밝기 0.59(안 비치면 0.45), 잎이 남으면 초록-빨강 0.03(Alpha 0이면 0). 노드 잇기(끌기)는 조작 말에 없어 set의 owner 식에서 links.new로 대신했다. 실행으로 확인: 5.2에도 Material.blend_method('Blend Mode') 칸이 파이썬에 남아 CLIP을 넣을 수 있지만 화면에 없고 렌더도 안 바뀐다. 5.2 Shader Editor의 Make Links는 F가 아니라 J이고, 두 노드를 고르고 J를 누르면 Color가 Emission Color로 이어질 뿐 Alpha는 안 이어진다."
+}

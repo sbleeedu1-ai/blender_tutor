@@ -1,0 +1,32 @@
+{
+  "scene": "base",
+  "language": "en_US",
+  "setup": [],
+  "checks": [],
+  "good": {},
+  "bad": {},
+  "id": "E18",
+  "question": "하드서피스로 모델링 중인데, 삼각형이 섞여서 지저분한 면을 Alt+F로 정리하고 그 위에 서브디비전 서피스를 씌워도 되나요? 나중에 게임 엔진에 넣을 거예요. 이 Beauty Fill이 면을 사각형으로 깔끔하게 만들어 주는 건가요?",
+  "core": [
+    "5.2 기본 단축키에서 Alt+F는 Beautify Faces가 아니라 Face 메뉴의 Fill(mesh.fill)이다. Fill은 고른 모서리·점으로 둘러싸인 빈 곳을 면으로 채우는 조작이고 Beauty 옵션(기본 켜짐)은 그 새 삼각형들을 더 고르게 나누는 것뿐이라, Fill이 만드는 면은 늘 삼각형이다. 사각형으로 정리해 주지 않는다(Beautify Faces는 따로 Shift+Alt+F이고 이미 있는 면의 이음을 다시 배치할 뿐 역시 사각형으로 바꿔 주지 않는다)",
+    "삼각형을 사각형으로 만들려면 면을 고르고 Face > Tris to Quads(Alt+J)를 쓰거나, 구멍·빈 곳이면 Face > Grid Fill로 사각형 면으로 채운다. 그래도 남는 삼각형은 에지 루프를 직접 고쳐 짠다",
+    "서브디비전 서피스는 모서리를 둥글게 만들기 때문에 하드서피스는 모서리 가까이에 에지 루프를 더 넣거나 Weighted Edge Creases로 날카로움을 조절한다",
+    "되는지는 용도에 따라 다르다. 만든 결과를 게임 엔진에 넣을 때는 모디파이어가 적용된 모양이 넘어간다는 점(내보내기에서 Apply Modifiers 확인)과 면 수가 늘어난다는 점을 함께 본다"
+  ],
+  "refs": [
+    "https://docs.blender.org/manual/en/5.2/modeling/meshes/editing/face/fill.html",
+    "https://docs.blender.org/manual/en/5.2/modeling/meshes/editing/face/triangles_quads.html",
+    "https://docs.blender.org/manual/en/5.2/modeling/meshes/editing/face/grid_fill.html",
+    "https://docs.blender.org/manual/en/5.2/modeling/meshes/editing/face/beautify_faces.html",
+    "https://docs.blender.org/manual/en/5.2/modeling/modifiers/generate/subdivision_surface.html#edge-loops",
+    "https://docs.blender.org/manual/en/5.2/modeling/modifiers/generate/subdivision_surface.html#weighted-edge-creases"
+  ],
+  "kind": "advice",
+  "must": [
+    "Alt+F는 Fill(Beauty 옵션 기본 켜짐)이며 Fill은 삼각형 면을 만든다고 말하고, 사각형으로 깔끔하게 만들어 준다거나 서브디비전에 맞는 구성이 된다고 단정하지 않는다",
+    "삼각형을 사각형으로 만들려면 Tris to Quads(Alt+J)나 Grid Fill을 쓴다고 알려 준다",
+    "서브디비전 서피스는 날카로운 모서리를 둥글게 하므로 하드서피스에는 에지 루프를 더 넣거나 Weighted Edge Creases로 모서리를 잡아야 한다고 알려 준다",
+    "되는지는 용도(게임 엔진용인지)에 따라 다르다고 말하고, 서브디비전은 면 수를 늘리며 엔진으로 내보낼 때 모디파이어 적용 여부를 정해야 한다는 점을 알려 준다"
+  ],
+  "notes": "계획·방식을 묻는 글이라 Blender 장면에서 바꿀 것이 없어 글로 잰다. 원 글의 답글은 '용도에 따라 괜찮다'였다. 검토에서 질문의 Alt+F 전제가 틀림이 드러났다: 5.2 기본 키맵(blender_default.py)에서 Alt+F는 mesh.fill(use_beauty 기본 True, 실행으로 확인), Shift+Alt+F가 mesh.beautify_fill, Alt+J가 mesh.tris_convert_to_quads(소스 코드). Fill은 늘 삼각형을 만든다."
+}

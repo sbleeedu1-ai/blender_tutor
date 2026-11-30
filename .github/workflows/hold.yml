@@ -1,0 +1,25 @@
+name: hold
+on:
+  pull_request:
+    # label changes and description edits re-run only this, not the whole ci
+    types: [opened, synchronize, reopened, labeled, unlabeled, edited]
+jobs:
+  hold:  # AGENTS.md: a PR the user put on hold carries the 'hold' label and is not merged (scripts/merge_pr.py requires this check)
+    runs-on: ubuntu-24.04
+    steps:
+      - name: fail while the PR carries the hold label
+        if: contains(github.event.pull_request.labels.*.name, 'hold')
+        run: |
+          echo "This PR carries the 'hold' label: the user put it on hold. Do not merge it."
+          exit 1
+  review:  # asks for a retro every 10 merges, as a warning only (the outside-review line check was dropped 11-29: 10 of 10 PRs wrote '불필요')
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      pull-requests: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0  # retro_due.py counts main's merges
+      - name: a retro is done every 10 merges
+        run: python3 scripts/retro_due.py --ci

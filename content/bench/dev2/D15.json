@@ -1,0 +1,118 @@
+{
+ "id": "D15",
+ "question": "게임에서 쓰던 액세서리 모델을 블렌더로 가져왔는데 그냥 새까맣게만 보여요. 게임에서는 노란색에 테두리만 검은 선인데요. 모델에 검은 외곽선이 붙어 있어서 그런 건지 모르겠어요.",
+ "core": [
+  "외곽선은 모델을 살짝 부풀리고 면을 뒤집은 껍질이라, 게임은 뒷면을 그리지 않지만 Blender는 기본으로 뒷면도 그려서 껍질이 모델을 덮어 까맣게 보인다",
+  "외곽선 재질의 Material 속성 > Settings > Backface Culling(Camera)을 켜면 Material Preview·EEVEE에서 노란 모델과 테두리 선이 보인다(Solid 화면은 Viewport Shading의 Backface Culling)",
+  "노멀을 다시 계산하거나 외곽선을 지울 필요는 없다"
+ ],
+ "refs": [
+  "https://docs.blender.org/manual/en/5.2/render/eevee/material_settings.html#material-settings",
+  "https://docs.blender.org/manual/en/5.2/editors/3dview/display/shading.html#options"
+ ],
+ "scene": "dv2_D15_ugc_outline",
+ "language": "en_US",
+ "kind": "scene",
+ "setup": [],
+ "checks": [
+  {
+   "name": "렌더(EEVEE, Material Preview와 같은 엔진)에서 노란 모델이 보임",
+   "expr": "(lambda s: s['rgb'][0] - s['rgb'][2] > 0.05)(render_stats())"
+  },
+  {
+   "name": "외곽선 껍질은 그대로 남음(Outline 면 512개)",
+   "expr": "sum(1 for p in obj('Accessory').data.polygons if obj('Accessory').material_slots[p.material_index].material == D.materials['Outline']) == 512 and len(obj('Accessory').data.polygons) == 1024"
+  }
+ ],
+ "good": {
+  "Outline 재질 Settings에서 Backface Culling(Camera) 켜기": [
+   {
+    "do": "set",
+    "owner": "D.materials['Outline']",
+    "prop": "use_backface_culling",
+    "value": true,
+    "label": "Backface Culling"
+   }
+  ],
+  "Body·Outline 두 재질 모두 Backface Culling 켜기": [
+   {
+    "do": "set",
+    "owner": "D.materials['Outline']",
+    "prop": "use_backface_culling",
+    "value": true,
+    "label": "Backface Culling"
+   },
+   {
+    "do": "set",
+    "owner": "D.materials['Body']",
+    "prop": "use_backface_culling",
+    "value": true,
+    "label": "Backface Culling"
+   }
+  ]
+ },
+ "bad": {
+  "Viewport Shading의 Backface Culling만 켜기(Solid 전용)": [
+   {
+    "do": "set",
+    "owner": "[a for a in D.screens['Layout'].areas if a.type == 'VIEW_3D'][0].spaces[0].shading",
+    "prop": "show_backface_culling",
+    "value": true,
+    "label": "Backface Culling"
+   }
+  ],
+  "Outline 재질의 Shadow만 켜기": [
+   {
+    "do": "set",
+    "owner": "D.materials['Outline']",
+    "prop": "use_backface_culling_shadow",
+    "value": true,
+    "label": "Shadow"
+   }
+  ],
+  "편집 모드에서 A, Shift+N(Recalculate Outside)": [
+   {
+    "do": "key",
+    "keys": "Tab"
+   },
+   {
+    "do": "key",
+    "keys": "A"
+   },
+   {
+    "do": "key",
+    "keys": "Shift+N"
+   },
+   {
+    "do": "key",
+    "keys": "Tab"
+   }
+  ],
+  "Shift+N으로 노멀을 바깥으로 맞춘 뒤 Backface Culling 켜기": [
+   {
+    "do": "key",
+    "keys": "Tab"
+   },
+   {
+    "do": "key",
+    "keys": "A"
+   },
+   {
+    "do": "key",
+    "keys": "Shift+N"
+   },
+   {
+    "do": "key",
+    "keys": "Tab"
+   },
+   {
+    "do": "set",
+    "owner": "D.materials['Outline']",
+    "prop": "use_backface_culling",
+    "value": true,
+    "label": "Backface Culling"
+   }
+  ]
+ },
+ "notes": "장면: 노란 공(Body) + 같은 물체 안에 3 cm 부풀리고 노멀을 뒤집은 검은 껍질(Outline, 면 512개), 화면은 Material Preview, 렌더 EEVEE. 렌더 평균 색(실행으로 잼, 25%): 그대로 (0.12,0.12,0.12), Outline Backface Culling (0.214,0.187,0.109), 두 재질 다 같음, Shadow만 그대로, Recalculate Outside 뒤 Culling 그대로(껍질 앞면이 카메라를 봐서 다시 덮음). 검사는 r-b > 0.05로 노란 모델이 보이는지 잰다. Viewport Shading의 Backface Culling은 Solid 화면 전용이라 Material Preview·렌더에 안 먹는다. 질문자가 본 화면 모드는 원글에 없어 Material Preview로 두었다. 원글 뒤쪽의 Cycles(투명 노드로 뒷면 숨기기)와 매끈함(Clear Custom Split Normals) 후속 질문은 넣지 않았다."
+}

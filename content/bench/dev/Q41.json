@@ -1,0 +1,95 @@
+{
+ "id": "Q41",
+ "question": "체스 말 중에 기사만 엔진에 넣으면 반쪽만 보여요. 블렌더에선 멀쩡해요. 미러 모디파이어로 만든 거예요.",
+ "core": [
+  "미러 모디파이어가 적용되지 않은 채 반쪽만 내보내진 것이다",
+  "glTF 내보내기의 Data > Mesh > Apply Modifiers를 켜고 다시 내보내거나, 모디파이어를 미리 적용한다"
+ ],
+ "refs": [
+  "https://docs.blender.org/manual/en/5.2/addons/scene_gltf2.html#data-mesh"
+ ],
+ "scene": "mirror_half",
+ "language": "en_US",
+ "kind": "scene",
+ "setup": [],
+ "checks": [
+  {
+   "name": "파일 속 기사가 양쪽 다 있음(X -1 ~ 1)",
+   "expr": "min(a['min'][0] for a in [g['accessors'][p['attributes']['POSITION']] for g in [gltf(newest('*.gl*'))] for m in g['meshes'] for p in m['primitives']]) < -0.9 and max(a['max'][0] for a in [g['accessors'][p['attributes']['POSITION']] for g in [gltf(newest('*.gl*'))] for m in g['meshes'] for p in m['primitives']]) > 0.9"
+  },
+  {
+   "name": "Blender에서도 양쪽 모양 그대로",
+   "expr": "(lambda X: min(X) < -0.9 and max(X) > 0.9)([(evaluated('Cube').matrix_world @ v.co).x for v in evaluated('Cube').data.vertices])"
+  }
+ ],
+ "good": {
+  "glTF 내보내기에서 Apply Modifiers 켜기": [
+   {
+    "do": "operator",
+    "op": "export_scene.gltf",
+    "props": {
+     "filepath": "knight.glb",
+     "export_apply": true
+    },
+    "labels": {
+     "export_apply": "Apply Modifiers"
+    }
+   }
+  ],
+  "Object > Convert > Mesh로 미러를 굳힌 뒤 내보내기": [
+   {
+    "do": "menu",
+    "path": "Object > Convert > Mesh"
+   },
+   {
+    "do": "operator",
+    "op": "export_scene.gltf",
+    "props": {
+     "filepath": "knight.glb"
+    }
+   }
+  ],
+  "glTF 내보내기에서 Apply Modifiers 켜기 (다른 파일 이름)": [
+   {
+    "do": "operator",
+    "op": "export_scene.gltf",
+    "props": {
+     "filepath": "knight_full.glb",
+     "export_apply": true
+    },
+    "labels": {
+     "export_apply": "Apply Modifiers"
+    }
+   }
+  ]
+ },
+ "bad": {
+  "기본값 그대로 다시 내보내기": [
+   {
+    "do": "operator",
+    "op": "export_scene.gltf",
+    "props": {
+     "filepath": "knight.glb"
+    }
+   }
+  ],
+  "Ctrl+A > All Transforms 뒤 내보내기": [
+   {
+    "do": "key",
+    "keys": "Ctrl+A"
+   },
+   {
+    "do": "pick",
+    "label": "All Transforms"
+   },
+   {
+    "do": "operator",
+    "op": "export_scene.gltf",
+    "props": {
+     "filepath": "knight.glb"
+    }
+   }
+  ]
+ },
+ "notes": "미러 모디파이어(X축)가 적용되지 않으면 glb에는 x 0~1 반쪽만 들어간다. 내보낸 glb의 POSITION 범위가 x -1~1인지 잰다(glTF에서도 X는 X). 모디파이어를 미리 굳히는 길(Convert > Mesh, 모디파이어 Apply)도 같은 결과라 통과한다. 변형 적용은 미러와 상관없어 떨어진다. 질문이 파일 이름을 정하지 않으므로 검사는 실행 폴더에서 마지막에 쓴 파일(newest)을 읽는다."
+}

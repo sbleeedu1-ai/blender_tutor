@@ -1,0 +1,26 @@
+{
+ "id": "F28",
+ "question": "애니메이션 처음 해 보는데요, 걷기·달리기처럼 평평한 데서 하는 동작은 괜찮은데, 계단 내려가기나 물건 집어 들기처럼 로블록스 맵에 딱 맞아야 하는 애니메이션은 블렌더에서 어떻게 만들어요? 블렌더에서 만든 걸 로블록스 장면에 맞추는 방법이 궁금해요.",
+ "core": [
+  "게임 맵(계단·물건)을 Blender로 가져와 기준으로 놓고 그 위에서 애니메이션한다: 엔진에서 장면 부분을 glTF/OBJ 같은 파일로 내보내 Blender의 File > Import로 불러온다(엔진에서 내보내는 방법은 Blender 설명서 밖이다)",
+  "캐릭터가 엔진에서 설 자리와 Blender에서 설 자리가 맞도록, 내보내기 전에 그 장면 부분을 원점 가까이(캐릭터를 내보낸 자리)에 두거나 Blender에서 위치를 맞춘다",
+  "발·손을 계단이나 물건에 맞출 때는 IK(Inverse Kinematics) 제약을 쓰면 편하다. 다 만든 뒤 캐릭터 애니메이션만 다시 내보낸다"
+ ],
+ "refs": [
+  "https://docs.blender.org/manual/en/5.2/addons/scene_gltf2.html",
+  "https://docs.blender.org/manual/en/5.2/files/import_export/obj.html",
+  "https://docs.blender.org/manual/en/5.2/animation/armatures/posing/bone_constraints/inverse_kinematics/introduction.html"
+ ],
+ "scene": "base",
+ "language": "en_US",
+ "kind": "advice",
+ "setup": [],
+ "checks": [],
+ "good": {},
+ "bad": {},
+ "must": [
+  "엔진 장면(계단·물건)을 파일로 내보내 Blender로 가져와 기준으로 놓고 그에 맞춰 애니메이션한다고 알려 주고, 엔진 쪽 내보내기 절차는 Blender 설명서에 없다고 밝힌다",
+  "엔진과 Blender에서 캐릭터 자리가 맞도록 장면을 원점 근처(캐릭터 자리)에 맞춰 놓아야 한다고 말한다"
+ ],
+ "notes": "원 글(로블록스 포럼): 계단 내려가기·물건 집기처럼 장면에 맞춰야 하는 애니를 Blender에서 어떻게 만드나. 답: 장면을 glTF로 Blender에 가져오고, 내보내기 전에 장면을 캐릭터 자리(원점 근처)에 놓아라, IK 리그 권장. 작업 방식을 묻는 글이라 Blender 장면에서 잴 것이 없어 advice."
+}

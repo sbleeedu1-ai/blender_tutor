@@ -1,0 +1,80 @@
+{
+  "id": "imported-model-wrong-size",
+  "situation": [
+    "FBX를 가져왔더니 모델이 점처럼 너무 작아요",
+    "불러온 모델이 엄청 커서 화면에 안 들어와요",
+    "가져온 물체 스케일이 0.01로 되어 있어요"
+  ],
+  "search": "imported model too small too large scale 0.01 100 import scale apply scale ctrl a",
+  "cause": "다른 프로그램은 센티미터 등 다른 단위를 쓰는 경우가 많아, 가져온 물체가 100배 작거나 크게 들어오거나 스케일 칸에 0.01·100 같은 값이 붙는다.",
+  "steps": [
+    "물체 모드에서 가져온 물체를 고르고 N 패널 `Item`(항목)의 `Dimensions`(크기)로 지금 크기를 본다",
+    "마우스를 3D 화면에 두고 `S`를 누른 뒤 배율을 쳐서(100배 작으면 `100`, 100배 크면 `0.01`) `Enter`",
+    "`Ctrl+A` > `Scale`(스케일)로 크기를 적용해 스케일 칸을 1로 만든다"
+  ],
+  "check": "N 패널의 Dimensions(크기)가 실제 크기(예 2 m)이고 Scale(스케일)이 1, 1, 1이다",
+  "not": "다시 가져올 수 있으면 가져오기 창 오른쪽의 `Scale`(스케일) 칸에 배율을 넣어 가져와도 된다. 크기만 키우고 Apply Scale을 안 하면 베벨·모디파이어 두께가 어긋난다",
+  "refs": [
+    "https://docs.blender.org/manual/en/5.2/scene_layout/object/editing/apply.html",
+    "https://docs.blender.org/manual/en/5.2/files/import_export/fbx.html"
+  ],
+  "bench": {
+    "scene": "base",
+    "setup": [
+      {
+        "do": "set",
+        "owner": "D.objects['Cube']",
+        "prop": "scale",
+        "value": [
+          0.01,
+          0.01,
+          0.01
+        ],
+        "label": "Scale"
+      }
+    ],
+    "actions": [
+      {
+        "do": "select_objects",
+        "names": [
+          "Cube"
+        ]
+      },
+      {
+        "do": "key",
+        "keys": "S"
+      },
+      {
+        "do": "type",
+        "text": "100"
+      },
+      {
+        "do": "key",
+        "keys": "Enter",
+        "move_mouse": false
+      },
+      {
+        "do": "key",
+        "keys": "Ctrl+A"
+      },
+      {
+        "do": "pick",
+        "label": "Scale"
+      }
+    ],
+    "checks": [
+      {
+        "name": "큐브가 실제 크기(2 m)다",
+        "expr": "all(approx(d, 2.0, 0.01) for d in obj('Cube').dimensions)"
+      },
+      {
+        "name": "스케일 칸이 1로 적용됐다",
+        "expr": "all(approx(s, 1.0) for s in obj('Cube').scale)"
+      },
+      {
+        "name": "자리는 그대로다",
+        "expr": "obj('Cube').location.length < 1e-3"
+      }
+    ]
+  }
+}

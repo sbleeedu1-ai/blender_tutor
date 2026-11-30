@@ -1,0 +1,76 @@
+{
+ "id": "D09",
+ "question": "강의처럼 3D 뷰를 두 개 띄워서 왼쪽은 눈높이에 둔 카메라(80mm)로 고정해 두고, 오른쪽 뷰에서 초점 거리 80mm로 맞춰서 작업하고 있어요. 그런데 오른쪽에서 뒤에 깔아 둔 참고 그림에 맞춰 눈썹을 붙이면 왼쪽 카메라 화면에서는 위치가 꽤 어긋나 보여요. 강의 화면에서는 두 쪽이 거의 안 다르던데요. 오른쪽 화면 왼쪽 위에는 Front Orthographic이라고 떠 있어요. 제 설정 문제인가요, 아니면 얼굴을 평평하게 안 만들어서 그런 건가요?",
+ "core": [
+  "얼굴 모양 탓이 아니라 보는 방식이 달라서다: 오른쪽은 정면 정사영(Front Orthographic)이라 뷰의 초점 거리 80mm가 아무 효과가 없고, 원근이 있는 카메라 화면과 참고 그림에 겹쳐 보이는 위치가 다르다",
+  "작업하는 뷰도 카메라 시점(넘버패드 0, View > Cameras > Active Camera)으로 바꿔 그 화면에서 참고 그림에 맞춘다(강의는 카메라 시점으로 작업한 것)",
+  "고정해 둔 카메라는 옮기지 않는다(Ctrl + Alt + 넘버패드 0은 카메라를 지금 뷰로 옮겨 버린다)"
+ ],
+ "refs": [
+  "https://docs.blender.org/manual/en/5.2/editors/3dview/navigate/camera_view.html#viewing-the-active-camera",
+  "https://docs.blender.org/manual/en/5.2/editors/3dview/navigate/projections.html",
+  "https://docs.blender.org/manual/en/5.2/editors/3dview/navigate/camera_view.html#align-active-camera-to-view"
+ ],
+ "scene": "dv2_D09_ref_front_ortho",
+ "language": "en_US",
+ "kind": "scene",
+ "setup": [],
+ "checks": [
+  {
+   "name": "작업 뷰가 카메라 시점",
+   "expr": "view3d().region_3d.view_perspective == 'CAMERA' and C.scene.camera == obj('Camera')"
+  },
+  {
+   "name": "고정해 둔 카메라는 그대로(자리·각도·80mm 원근)",
+   "expr": "approx(obj('Camera').location.x, 0.0, 0.001) and approx(obj('Camera').location.y, -14.0, 0.001) and approx(obj('Camera').location.z, 0.3, 0.001) and approx(obj('Camera').rotation_euler.x, math.radians(90), 0.001) and approx(obj('Camera').rotation_euler.y, 0.0, 0.001) and approx(obj('Camera').rotation_euler.z, 0.0, 0.001) and approx(D.cameras[obj('Camera').data.name].lens, 80.0, 0.01) and obj('Camera').data.type == 'PERSP'"
+  },
+  {
+   "name": "참고 그림·얼굴은 그대로",
+   "expr": "approx(obj('Ref').location.y, 3.0, 0.001) and approx(obj('Eyebrow').location.z, 0.45, 0.001) and approx(obj('Head').location.length, 0.0, 0.001)"
+  }
+ ],
+ "good": {
+  "넘버패드 0": [
+   {
+    "do": "key",
+    "keys": "Num0"
+   }
+  ],
+  "View > Cameras > Active Camera": [
+   {
+    "do": "menu",
+    "path": "View > Cameras > Active Camera"
+   }
+  ]
+ },
+ "bad": {
+  "넘버패드 5로 원근으로만 바꾸기": [
+   {
+    "do": "key",
+    "keys": "Num5"
+   }
+  ],
+  "Ctrl+Alt+넘버패드 0(카메라를 지금 뷰에 맞춤)": [
+   {
+    "do": "key",
+    "keys": "Ctrl+Alt+Num0"
+   }
+  ],
+  "카메라를 Orthographic으로 바꾸기": [
+   {
+    "do": "set",
+    "owner": "D.cameras[D.objects['Camera'].data.name]",
+    "prop": "type",
+    "value": "ORTHO",
+    "label": "Type"
+   }
+  ],
+  "넘버패드 1 다시 누르기": [
+   {
+    "do": "key",
+    "keys": "Num1"
+   }
+  ]
+ },
+ "notes": "원글 그림: 왼쪽 뷰 'Camera Perspective', 오른쪽 뷰 'Front Orthographic', 참고 그림이 머리 뒤에 있음. 글쓴이가 뒤에 '강의는 카메라 시점(넘버패드 0)으로 작업하고 있었다'고 밝힘. 검수대는 3D 뷰 하나를 다루므로 질문자가 작업하는 오른쪽 뷰만 만들었다(왼쪽 카메라 뷰는 장면 카메라로 남김). 결과는 작업 뷰가 장면 카메라로 보는지와 카메라가 그대로인지로 잰다. Ctrl+Alt+Num0도 카메라 시점이 되지만 고정해 둔 카메라를 정면 정사영 뷰 자리로 옮겨 떨어진다. 카메라를 Orthographic으로 바꾸면 두 화면이 맞아 보이지만 강의가 정한 80mm 원근 카메라를 버리므로 떨어뜨린다."
+}

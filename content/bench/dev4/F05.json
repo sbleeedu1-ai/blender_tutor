@@ -1,0 +1,206 @@
+{
+ "id": "F05",
+ "question": "왕초보 질문이에요! 긴 막대에서 양 끝 부분 모서리들만 둥글게 하고 싶어서, 편집 모드에서 양 끝 면 둘레 모서리만 골라 Ctrl + B로 베벨을 줬어요. 그런데 이렇게 준 베벨은 모디파이어 탭에 안 들어가서 나중에 수치를 바꾸기가 힘들더라고요. Ctrl + B로 준 베벨을 모디파이어에서 조절하는 방법이 있을까요? 양 끝 모서리만 둥글게 한 채로 나중에도 값을 바꿀 수 있게 하고 싶어요.",
+ "core": [
+  "Ctrl + B로 끝낸 베벨은 메시 자체가 바뀐 것이라 모디파이어로 옮기거나 나중에 값만 바꿀 수 없다(바로 직후에는 왼쪽 아래 Adjust Last Operation(F9) 창에서만 바꿀 수 있다)",
+  "Ctrl + Z로 그 베벨을 되돌리고(이미 되돌릴 수 없으면 모서리를 다시 정리하고), Modifier 탭에서 Bevel 모디파이어를 넣어 Amount(Width)로 크기를 정하면 언제든 값을 바꿀 수 있다",
+  "양 끝 모서리만 둥글게 하려면 편집 모드에서 그 모서리들을 골라 Edge > Edge Bevel Weight를 1로 주고, Bevel 모디파이어의 Limit Method를 Weight로 바꾼다(기본 Angle은 각진 모서리 전부를 둥글게 한다)",
+  "베벨된 메시 위에 그대로 Bevel 모디파이어를 더 넣으면 베벨이 두 번 들어간다"
+ ],
+ "refs": [
+  "https://docs.blender.org/manual/en/5.2/modeling/modifiers/generate/bevel.html",
+  "https://docs.blender.org/manual/en/5.2/modeling/meshes/editing/edge/edge_data.html#edge-bevel-weight",
+  "https://docs.blender.org/manual/en/5.2/modeling/meshes/editing/edge/bevel.html",
+  "https://docs.blender.org/manual/en/5.2/interface/undo_redo.html"
+ ],
+ "scene": "dv4_F05_bar_bevel",
+ "language": "en_US",
+ "kind": "scene",
+ "setup": [
+  {
+   "do": "select_elements",
+   "elem": "edge",
+   "where": "abs(abs(x) - 2) < 0.01"
+  },
+  {
+   "do": "operator",
+   "op": "mesh.bevel",
+   "props": {
+    "offset": 0.1,
+    "affect": "EDGES"
+   }
+  }
+ ],
+ "checks": [
+  {
+   "name": "Bevel 모디파이어가 있어 값을 나중에 바꿀 수 있음",
+   "expr": "any(m.type == 'BEVEL' and m.show_viewport for m in obj('Bar').modifiers)"
+  },
+  {
+   "name": "메시 자체에는 Ctrl+B 베벨이 남지 않음(점 8개 막대 그대로)",
+   "expr": "len(obj('Bar').data.vertices) == 8 and len(obj('Bar').data.polygons) == 6"
+  },
+  {
+   "name": "결과에서 양 끝 모서리는 둥글고(끝 모서리 꼭짓점 자리가 깎임) 긴 모서리는 각진 채",
+   "expr": "(lambda V: len(V) > 8 and not any(approx(abs(v.x), 2.0, 1e-3) and approx(abs(v.y), 0.5, 1e-3) and approx(abs(v.z), 0.5, 1e-3) for v in V) and any(abs(v.x) < 1.99 and approx(abs(v.y), 0.5, 1e-3) and approx(abs(v.z), 0.5, 1e-3) for v in V) and approx(max(v.x for v in V) - min(v.x for v in V), 4.0))([v.co for v in evaluated('Bar').to_mesh().vertices])"
+  }
+ ],
+ "good": {
+  "Ctrl+Z, 고른 끝 모서리에 Edge Bevel Weight 1, Bevel 모디파이어 Limit Method Weight": [
+   {
+    "do": "key",
+    "keys": "Ctrl+Z"
+   },
+   {
+    "do": "search",
+    "name": "Edge Bevel Weight"
+   },
+   {
+    "do": "type",
+    "text": "1"
+   },
+   {
+    "do": "key",
+    "keys": "Enter"
+   },
+   {
+    "do": "operator",
+    "op": "object.modifier_add",
+    "props": {
+     "type": "BEVEL"
+    },
+    "label": "Bevel"
+   },
+   {
+    "do": "set",
+    "owner": "D.objects['Bar'].modifiers['Bevel']",
+    "prop": "limit_method",
+    "value": "WEIGHT",
+    "label": "Limit Method"
+   },
+   {
+    "do": "set",
+    "owner": "D.objects['Bar'].modifiers['Bevel']",
+    "prop": "width",
+    "value": 0.1,
+    "label": "Amount"
+   }
+  ],
+  "Ctrl+Z, Tab으로 나가 Bevel 모디파이어(Weight) 넣고 다시 Tab, 끝 모서리 골라 Bevel Weight 1": [
+   {
+    "do": "key",
+    "keys": "Ctrl+Z"
+   },
+   {
+    "do": "key",
+    "keys": "Tab"
+   },
+   {
+    "do": "operator",
+    "op": "object.modifier_add",
+    "props": {
+     "type": "BEVEL"
+    },
+    "label": "Bevel"
+   },
+   {
+    "do": "set",
+    "owner": "D.objects['Bar'].modifiers['Bevel']",
+    "prop": "limit_method",
+    "value": "WEIGHT",
+    "label": "Limit Method"
+   },
+   {
+    "do": "key",
+    "keys": "Tab"
+   },
+   {
+    "do": "select_elements",
+    "elem": "edge",
+    "where": "abs(abs(x) - 2) < 0.01"
+   },
+   {
+    "do": "search",
+    "name": "Edge Bevel Weight"
+   },
+   {
+    "do": "type",
+    "text": "1"
+   },
+   {
+    "do": "key",
+    "keys": "Enter"
+   }
+  ]
+ },
+ "bad": {
+  "되돌리지 않고 Bevel 모디파이어만 넣음": [
+   {
+    "do": "operator",
+    "op": "object.modifier_add",
+    "props": {
+     "type": "BEVEL"
+    },
+    "label": "Bevel"
+   },
+   {
+    "do": "set",
+    "owner": "D.objects['Bar'].modifiers['Bevel']",
+    "prop": "width",
+    "value": 0.1,
+    "label": "Amount"
+   }
+  ],
+  "Ctrl+Z 뒤 Bevel 모디파이어 기본값(Angle)": [
+   {
+    "do": "key",
+    "keys": "Ctrl+Z"
+   },
+   {
+    "do": "operator",
+    "op": "object.modifier_add",
+    "props": {
+     "type": "BEVEL"
+    },
+    "label": "Bevel"
+   },
+   {
+    "do": "set",
+    "owner": "D.objects['Bar'].modifiers['Bevel']",
+    "prop": "width",
+    "value": 0.1,
+    "label": "Amount"
+   }
+  ],
+  "F9 창에서 Width만 바꿈": [
+   {
+    "do": "redo",
+    "props": {
+     "offset": 0.2
+    },
+    "labels": {
+     "offset": "Width"
+    }
+   }
+  ],
+  "Ctrl+Z 뒤 다시 Ctrl+B": [
+   {
+    "do": "key",
+    "keys": "Ctrl+Z"
+   },
+   {
+    "do": "key",
+    "keys": "Ctrl+B"
+   },
+   {
+    "do": "type",
+    "text": "0.2"
+   },
+   {
+    "do": "key",
+    "keys": "Enter"
+   }
+  ]
+ },
+ "notes": "장면: 긴 막대(x -2..2, 단면 1x1, 점 8개), 편집 모드·선 선택. setup이 사용자의 조작을 되풀이한다: 양 끝 면 둘레 모서리 8개를 골라 Ctrl+B(Width 0.1). 원글(dc 갤러리)은 '양 끝 엣지들만 Ctrl+B로 베벨했는데 모디파이어에 안 들어가 수치 변경이 힘들다, 방법이 있나'이고 댓글 답은 '끝난 베벨은 메시라 안 되고 모디파이어로 해야 한다'였다. 결과는 Bevel 모디파이어가 있는지, 메시 자체는 점 8개 막대로 돌아갔는지(나중에 값만 바꾸려면 파괴적 베벨이 없어야 함), 모디파이어 적용 뒤 끝 모서리 꼭짓점 자리는 깎이고 긴 모서리(|y|=|z|=0.5, |x|<2)는 각진 채인지로 잰다. 그래서 Ctrl+Z 뒤 Bevel Weight + Limit Method Weight가 통과하고, 되돌리지 않고 모디파이어를 넣으면(두 번 베벨) 점 수에서, 기본 Angle은 긴 모서리까지 둥글어 떨어진다. F9(바로 직후 조절)는 '나중에도 바꾸고 싶다'를 못 채워 떨어진다. Vertex Group 길은 이 막대의 점 8개가 모두 끝 면에 있어 긴 모서리까지 둥글어지므로 good에 두지 않았다. Edge Bevel Weight는 F3 찾기로 연다(모달, 1 입력 후 Enter)."
+}

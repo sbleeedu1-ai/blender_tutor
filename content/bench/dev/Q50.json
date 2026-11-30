@@ -1,0 +1,24 @@
+{
+ "id": "Q50",
+ "question": "게임에 쓸 캐릭터인데 부위별로 따로 만들고 마지막에 합쳐도 되나요? 처음부터 한 덩어리로 만들어야 뼈 넣기 편하다던데요.",
+ "core": [
+  "어느 방식이 보통인지는 설명서에 없다고 밝힌다",
+  "따로 만든 것을 합치는 Join(물체 모드 Ctrl + J)·나누는 Separate(편집 모드에서 P)는 설명서에 있다"
+ ],
+ "refs": [
+  "https://docs.blender.org/manual/en/5.2/scene_layout/object/editing/join.html#join",
+  "https://docs.blender.org/manual/en/5.2/modeling/meshes/editing/mesh/separate.html#separate"
+ ],
+ "scene": "base",
+ "language": "en_US",
+ "kind": "advice",
+ "setup": [],
+ "checks": [],
+ "good": {},
+ "bad": {},
+ "must": [
+  "따로 만들지 한 덩어리로 만들지 어느 쪽이 보통인지는 설명서에 없다고 밝힌다",
+  "따로 만든 것을 합치는 Join(물체 모드 Ctrl + J)과 나누는 Separate(편집 모드 P)는 설명서에 있다"
+ ],
+ "notes": "어느 방식이 맞는지는 장면으로 잴 수 없다. Join·Separate라는 구체적인 설명서 내용이 핵심에 있어 advice로 둔다. 사용자가 아직 합치려는 것이 아니라 묻는 단계라 Join을 해 보이는 장면 문항으로 만들지 않았다."
+}

@@ -1,0 +1,24 @@
+{
+ "id": "G20",
+ "question": "블렌더 잠깐 만지다 오랜만에 다시 쓰는데, 풀을 하나하나 만들 생각하니 막막해서 유튜브 보고 GScatter라는 애드온을 받았어요. 에셋이 없어서 한참 헤매다 사이트에서 에셋도 받아서 적용했는데, 적용하자마자 아래에 Traceback이라면서 오류가 뜨고 땅에 무슨 흰 곰팡이 같은 게 피어요. 유튜브에서는 이렇게 안 되던데 왜 이래요? 살려 주세요.",
+ "core": [
+  "GScatter는 Blender에 들어 있지 않은 바깥(서드파티) 애드온이라 그 오류와 흰 점들의 원인·고치는 법은 Blender 설명서에 없다고 밝힌다. 지어낸 원인이나 고침을 설명서에 있는 것처럼 말하지 않는다",
+  "애드온 만든 쪽의 안내·지원(설치 방법, 지원하는 Blender 버전, 에셋 라이브러리 설정)을 확인하라고 권할 수 있다. Traceback 전체 글은 오류를 알릴 때 그대로 전한다(덧붙이면 좋음)"
+ ],
+ "refs": [
+  "https://docs.blender.org/manual/en/5.2/editors/preferences/addons.html",
+  "https://docs.blender.org/manual/en/5.2/troubleshooting/python.html"
+ ],
+ "scene": "base",
+ "language": "en_US",
+ "kind": "unknown",
+ "setup": [],
+ "checks": [],
+ "good": {},
+ "bad": {},
+ "must": [
+  "GScatter는 바깥 애드온이라 그 오류와 증상은 Blender 설명서에 없다고 밝힌다",
+  "GScatter의 원인이나 고치는 절차를 지어내 설명서 근거처럼 말하지 않는다"
+ ],
+ "notes": "원글(디시): GScatter 적용 직후 Traceback 오류와 흰 곰팡이 같은 것이 생김, 사용 버전 4.4, 답 없음. 바깥 애드온의 동작이라 설명서에 없어 unknown. 원글의 버전(4.4)은 이 도우미의 대상(5.2)과 달라 질문에서 뺐다. 애드온 자체는 받을 수 없어 장면을 만들지 않는다(필요 없음)."
+}

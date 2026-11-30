@@ -1,0 +1,28 @@
+{
+ "id": "G11",
+ "question": "캐릭터 피부를 예전엔 복잡한 노드로 했었는데, 같은 모델에서 텍스처 맵(알베도, 노멀 등)을 뽑아서 그걸로 바꿨어요. 그런데 렌더하면 UV가 만나는 경계(등 가운데 같은 곳)에 이음매 선이 보여요. 텍스처 이미지 자체를 보면 이음매가 안 보이는데 뭘 잘못한 걸까요? 뷰포트랑 최종 렌더 둘 다, Eevee·Cycles 둘 다 그래요.",
+ "core": [
+  "원인을 좁히려면 이미지 노드를 하나씩 끊어(또는 Principled BSDF에서 하나씩 빼) 어느 맵에서 선이 생기는지 본다. UV 경계의 이음매는 노멀 맵이 가장 흔한 원인이다",
+  "노멀 맵 Image Texture의 Color Space가 Non-Color인지, Normal Map 노드(Tangent)가 그 텍스처를 만든 같은 UV 맵을 쓰는지 확인한다. 뒤집힌 노멀이나 사용자 지정 노멀이 있어도 이음매가 생길 수 있다",
+  "노멀 맵 그림의 이음매 양쪽 색이 조금만 달라도 렌더에서 크게 보인다. 맵 자체가 어긋났으면 굽기(Bake)를 다시 하거나(Margin으로 경계 밖을 채움) Texture Paint 등으로 경계를 이어 칠한다"
+ ],
+ "refs": [
+  "https://docs.blender.org/manual/en/5.2/render/shader_nodes/vector/normal_map.html",
+  "https://docs.blender.org/manual/en/5.2/render/shader_nodes/textures/image.html#properties",
+  "https://docs.blender.org/manual/en/5.2/render/cycles/baking.html#margin",
+  "https://docs.blender.org/manual/en/5.2/editors/3dview/display/overlays.html#geometry"
+ ],
+ "scene": "base",
+ "language": "en_US",
+ "kind": "advice",
+ "setup": [],
+ "checks": [],
+ "good": {},
+ "bad": {},
+ "must": [
+  "맵을 하나씩 끊어 원인을 좁히라고 하고, 노멀 맵을 가장 먼저 의심한다",
+  "노멀 맵 이미지의 Color Space를 Non-Color로, Normal Map 노드가 맞는 UV 맵을 쓰는지 확인하라고 한다",
+  "맵 자체가 경계에서 어긋났다면 다시 굽거나 경계를 이어 칠해야 한다고 한다(설정만으로 다 풀린다고 하지 않는다)"
+ ],
+ "notes": "원글(해외 포럼)은 같은 모델에서 뽑은 텍스처 맵으로 노드를 바꾸자 UV 경계에 렌더 이음매가 보이고 맵에는 안 보인다는 것. 답은 '하나씩 끊어 원인을 좁혀라, 노멀 맵을 의심한다', '뒤집힌 노멀·사용자 지정 노멀·Bump 거리도 원인일 수 있다'였고, 질문자는 노멀 입력으로 좁힌 뒤 노멀 맵 좌우가 조금 다른 것(옛 맵을 섞은 탓)을 찾아 Texture Paint로 이어 칠할까 한다고 했다. 질문자의 맵 파일이 없어 장면으로 만들 수 없고 진단 절차가 답이라 advice로 둔다. 노멀 맵은 Non-Color로 두라는 것은 설명서 Normal Map 노드 쪽에 있다(공식 문서)."
+}

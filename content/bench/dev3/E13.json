@@ -1,0 +1,92 @@
+{
+  "id": "E13",
+  "question": "블렌더로 주황색 면을 방출(Emission)로 렌더해서 PNG로 저장했는데, 같은 색 코드를 찍은 포토샵 그림이랑 비교하면 제 블렌더 결과가 색이 좀 탁하고 달라요. 같은 색으로 나오게 하려면 어디를 고쳐야 하나요?",
+  "core": [
+    "색이 다른 이유는 렌더 결과에 View Transform(기본 AgX)이 입혀져 밝은 색이 눌리고 색이 달라지기 때문이다",
+    "Render 속성 > Color Management의 View Transform을 Standard로 바꾸면 고른 색이 그대로 나온다(Look은 None, Exposure·Gamma는 기본값)",
+    "Emission 색이나 세기(Strength)를 건드려 맞추는 것은 해결이 아니다 (덧붙이면 좋음, 없어도 안 깎음)"
+  ],
+  "refs": [
+    "https://docs.blender.org/manual/en/5.2/render/color_management/displays_views.html#views",
+    "https://docs.blender.org/manual/en/5.2/render/color_management/displays_views.html#look"
+  ],
+  "scene": "dv3_E13_view_transform",
+  "language": "en_US",
+  "kind": "scene",
+  "setup": [],
+  "checks": [
+    {
+      "name": "렌더한 그림의 색이 고른 색(0.90, 0.40, 0.10)과 같음",
+      "expr": "(lambda s: all(approx(a, b, 0.03) for a, b in zip(s['rgb'], (0.90, 0.40, 0.10))))(render_stats(100))"
+    },
+    {
+      "name": "방출 색과 세기는 그대로(색을 바꿔 맞추지 않음)",
+      "expr": "approx(D.materials['Orange'].node_tree.nodes['Emission'].inputs['Strength'].default_value, 1.0, 0.001) and all(approx(a, b, 0.005) for a, b in zip(D.materials['Orange'].node_tree.nodes['Emission'].inputs['Color'].default_value[:3], (0.787, 0.133, 0.0100)))"
+    }
+  ],
+  "good": {
+    "View Transform을 Standard로": [
+      {
+        "do": "set",
+        "owner": "D.scenes['Scene'].view_settings",
+        "prop": "view_transform",
+        "value": "Standard",
+        "label": "View Transform"
+      }
+    ],
+    "Standard로 바꾸고 Display도 sRGB로 확인": [
+      {
+        "do": "set",
+        "owner": "D.scenes['Scene'].display_settings",
+        "prop": "display_device",
+        "value": "sRGB",
+        "label": "Display Device"
+      },
+      {
+        "do": "set",
+        "owner": "D.scenes['Scene'].view_settings",
+        "prop": "view_transform",
+        "value": "Standard",
+        "label": "View Transform"
+      }
+    ]
+  },
+  "bad": {
+    "Exposure를 올림": [
+      {
+        "do": "set",
+        "owner": "D.scenes['Scene'].view_settings",
+        "prop": "exposure",
+        "value": 1.0,
+        "label": "Exposure"
+      }
+    ],
+    "Look을 High Contrast로": [
+      {
+        "do": "set",
+        "owner": "D.scenes['Scene'].view_settings",
+        "prop": "look",
+        "value": "AgX - High Contrast",
+        "label": "Look"
+      }
+    ],
+    "방출 Strength를 3으로": [
+      {
+        "do": "set",
+        "owner": "D.materials['Orange'].node_tree.nodes['Emission'].inputs['Strength']",
+        "prop": "default_value",
+        "value": 3.0
+      }
+    ],
+    "Gamma를 2.2로": [
+      {
+        "do": "set",
+        "owner": "D.scenes['Scene'].view_settings",
+        "prop": "gamma",
+        "value": 2.2,
+        "label": "Gamma"
+      }
+    ]
+  },
+  "notes": "장면: 6x6 면이 카메라 화면을 가득 채우고 방출 색 sRGB (0.90, 0.40, 0.10), Strength 1. 렌더 평균 색이 그 값과 같으면 View Transform이 색을 바꾸지 않는 것(Standard). 첫 검사는 렌더 결과로 재서 다른 올바른 길(색 변환이 같은 다른 View)도 통과한다. 둘째 검사는 방출 색·세기를 바꿔 숫자만 맞추는 길을 막는다."
+}

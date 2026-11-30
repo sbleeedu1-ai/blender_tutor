@@ -1,0 +1,164 @@
+{
+ "id": "F07",
+ "question": "블렌더 완전 초보예요. 3D 스캔한 .obj 파일을 불러와서 조금 손보려고 하는데, 다 끝나고 CNC 가공용으로 내보낼 때 크기가 원래 스캔과 100% 똑같아야 해요. 원래 스캔은 mm 단위로 가로 150 mm쯤인데, 불러오니까 Dimensions가 150 m, 40 m, 80 m처럼 엄청 크게 나와요. 이걸 줄여서 작업해도 되는지, 내보낼 때 치수가 그대로 나오게 하려면 어떻게 해야 하는지 알려 주세요.",
+ "core": [
+  "OBJ 파일에는 단위가 없고 숫자만 있다. 그래서 150(mm)이 Blender 기본 단위(m)로 150 m로 보일 뿐 숫자는 원본과 같다. 불러오기·내보내기 창의 Scale을 1.0으로 두고 물체 크기를 안 바꾸면 내보낸 OBJ의 숫자가 원본과 똑같다(CNC 쪽에서 mm로 읽으면 그대로 150 mm)",
+  "화면에 mm로 보고 싶으면 Scene 속성 > Units에서 Unit Scale 0.001, Length를 Millimeters로 바꾼다. 이건 보이는 단위만 바꾸고 OBJ 내보내기 숫자에는 영향이 없다",
+  "S로 물체를 줄여(0.001 등) 작업하면 내보낸 숫자도 줄어든다. 줄였다면 내보내기 전에 되돌리거나 내보내기 창의 Scale로 되돌려야 한다",
+  "File > Export > Wavefront (.obj)로 내보낸다(Forward·Up 축은 불러올 때와 같은 기본값)"
+ ],
+ "refs": [
+  "https://docs.blender.org/manual/en/5.2/files/import_export/obj.html",
+  "https://docs.blender.org/manual/en/5.2/scene_layout/scene/properties.html#units",
+  "https://docs.blender.org/manual/en/5.2/scene_layout/object/properties/transforms.html"
+ ],
+ "scene": "dv4_F07_scan_obj",
+ "language": "en_US",
+ "kind": "scene",
+ "setup": [],
+ "checks": [
+  {
+   "name": "OBJ를 내보냄",
+   "expr": "len(list(OUT.glob('*.obj'))) >= 1"
+  },
+  {
+   "name": "내보낸 OBJ의 숫자 크기가 원래 스캔과 같음(150 x 40 x 80, 파일 축 그대로)",
+   "expr": "(lambda vs: len(vs) > 100 and all(approx(max(v[i] for v in vs) - min(v[i] for v in vs), e, 0.01) for i, e in enumerate((150.0, 40.0, 80.0))))([tuple(map(float, l.split()[1:4])) for l in newest('*.obj').read_text().splitlines() if l.startswith('v ')])"
+  }
+ ],
+ "good": {
+  "그대로 File > Export > Wavefront (.obj), Scale 1": [
+   {
+    "do": "operator",
+    "op": "wm.obj_export",
+    "props": {
+     "filepath": "scan_cnc.obj"
+    },
+    "labels": {},
+    "label": "Export"
+   }
+  ],
+  "Units를 Millimeters·Unit Scale 0.001로 바꿔 보고 그대로 내보냄": [
+   {
+    "do": "set",
+    "owner": "C.scene.unit_settings",
+    "prop": "scale_length",
+    "value": 0.001,
+    "label": "Unit Scale"
+   },
+   {
+    "do": "set",
+    "owner": "C.scene.unit_settings",
+    "prop": "length_unit",
+    "value": "MILLIMETERS",
+    "label": "Length"
+   },
+   {
+    "do": "operator",
+    "op": "wm.obj_export",
+    "props": {
+     "filepath": "scan_cnc.obj"
+    },
+    "labels": {},
+    "label": "Export"
+   }
+  ],
+  "S 0.001로 줄여 작업하고 내보낼 때 Scale 1000": [
+   {
+    "do": "key",
+    "keys": "S"
+   },
+   {
+    "do": "type",
+    "text": "0.001"
+   },
+   {
+    "do": "key",
+    "keys": "Enter"
+   },
+   {
+    "do": "operator",
+    "op": "wm.obj_export",
+    "props": {
+     "filepath": "scan_cnc.obj",
+     "global_scale": 1000.0
+    },
+    "labels": {
+     "global_scale": "Scale"
+    },
+    "label": "Export"
+   }
+  ]
+ },
+ "bad": {
+  "S 0.001로 줄이고 그대로 내보냄": [
+   {
+    "do": "key",
+    "keys": "S"
+   },
+   {
+    "do": "type",
+    "text": "0.001"
+   },
+   {
+    "do": "key",
+    "keys": "Enter"
+   },
+   {
+    "do": "operator",
+    "op": "wm.obj_export",
+    "props": {
+     "filepath": "scan_cnc.obj"
+    },
+    "labels": {},
+    "label": "Export"
+   }
+  ],
+  "내보내기 Scale을 0.001로(mm를 m로 바꾼다고 생각)": [
+   {
+    "do": "operator",
+    "op": "wm.obj_export",
+    "props": {
+     "filepath": "scan_cnc.obj",
+     "global_scale": 0.001
+    },
+    "labels": {
+     "global_scale": "Scale"
+    },
+    "label": "Export"
+   }
+  ],
+  "S 0.001, Ctrl+A Scale 적용 뒤 내보냄": [
+   {
+    "do": "key",
+    "keys": "S"
+   },
+   {
+    "do": "type",
+    "text": "0.001"
+   },
+   {
+    "do": "key",
+    "keys": "Enter"
+   },
+   {
+    "do": "key",
+    "keys": "Ctrl+A"
+   },
+   {
+    "do": "pick",
+    "label": "Scale"
+   },
+   {
+    "do": "operator",
+    "op": "wm.obj_export",
+    "props": {
+     "filepath": "scan_cnc.obj"
+    },
+    "labels": {},
+    "label": "Export"
+   }
+  ]
+ },
+ "notes": "장면: 3D 스캔 같은 울퉁불퉁한 부품을 숫자가 mm인 OBJ(가로 150)로 쓰고 File > Import > Wavefront (.obj) 기본값(Scale 1, Forward -Z, Up Y)으로 불러온 상태, 물체 'scan'. 5.2 가져오기는 축 바꾸기를 물체 회전(X 90도)으로 넣어 N 패널 Dimensions가 150 m, 40 m, 80 m로 보인다(실행으로 확인). 원글(Blender StackExchange)은 CNC용으로 스캔의 실제 치수를 100% 유지하는 법을 묻고 답이 없었다. 결과는 실행 폴더에 쓴 OBJ의 v 줄 숫자 범위가 원본(파일 축 x 150, y 40, z 80)과 같은지로 잰다(OBJ는 단위가 없어 숫자가 곧 치수). Scene Units(Unit Scale 0.001, Millimeters)는 OBJ 내보내기 숫자를 안 바꾼다(2026-11-29 실행으로 확인: 둘 다 150, 40, 80). 그래서 그대로 내보내기·단위만 바꾸기·줄였다가 Scale 1000으로 내보내기가 통과하고, 줄인 채 내보내기·Scale 0.001·줄여서 적용은 숫자가 0.15로 떨어진다. 파일 이름은 질문이 정하지 않아 newest('*.obj')로 읽는다(장면 폴더에 obj 원본은 두지 않음)."
+}

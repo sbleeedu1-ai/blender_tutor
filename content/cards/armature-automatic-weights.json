@@ -1,0 +1,61 @@
+{
+  "id": "armature-automatic-weights",
+  "situation": [
+    "뼈를 움직여도 몸 메시가 안 따라와요",
+    "아마추어에 메시를 연결하는 법을 알려주세요",
+    "리깅할 때 자동 웨이트는 어떻게 줘요"
+  ],
+  "search": "armature parent with automatic weights ctrl p bind mesh to bones weight paint vertex groups armature deform",
+  "cause": "메시가 뼈를 따라 움직이려면 메시가 아마추어의 자식이 되고(Armature 모디파이어), 점마다 어느 뼈를 얼마나 따를지(꼭짓점 그룹 웨이트)가 있어야 한다. 이것이 없으면 포즈를 잡아도 메시는 그대로다.",
+  "steps": [
+    "물체 모드에서 메시를 클릭하고, `Shift`를 누른 채 아마추어를 클릭한다(아마추어가 마지막, 밝은 주황 = 활성)",
+    "마우스를 3D 화면에 두고 `Ctrl+P`를 눌러 Set Parent To(다음으로 부모를 설정) 메뉴에서 `With Automatic Weights`(자동 웨이트와 함께)를 고른다",
+    "결과를 보려면 아마추어를 골라 `Ctrl+Tab`으로 Pose Mode(포즈 모드)에 들어가 뼈를 `R`로 돌려 본다. 따르는 정도를 고치려면 메시를 골라 Weight Paint(웨이트 페인트) 모드에서 칠한다"
+  ],
+  "check": "Pose Mode에서 뼈를 돌리면 메시가 그 뼈 둘레부터 따라 휜다",
+  "not": "고르는 차례를 바꾸면(아마추어를 먼저) 메시가 부모가 된다. `Ctrl+P` > `Object`(오브젝트)만 하면 자식은 되지만 웨이트가 없어 휘지 않는다",
+  "refs": [
+    "https://docs.blender.org/manual/en/5.2/animation/armatures/skinning/parenting.html",
+    "https://docs.blender.org/manual/en/5.2/sculpt_paint/weight_paint/introduction.html"
+  ],
+  "bench": {
+    "scene": "card_arm_unbound",
+    "setup": [],
+    "actions": [
+      {
+        "do": "select_objects",
+        "names": [
+          "Body",
+          "Armature"
+        ],
+        "active": "Armature"
+      },
+      {
+        "do": "key",
+        "keys": "Ctrl+P"
+      },
+      {
+        "do": "pick",
+        "label": "With Automatic Weights"
+      }
+    ],
+    "checks": [
+      {
+        "name": "몸 메시가 아마추어를 따르게 묶였다(Armature 모디파이어가 Armature를 가리킨다)",
+        "expr": "any(m.type == 'ARMATURE' and m.object == obj('Armature') for m in obj('Body').modifiers)"
+      },
+      {
+        "name": "두 뼈 이름의 꼭짓점 그룹이 있고 모든 점이 어느 뼈엔가 웨이트를 가진다",
+        "expr": "{'Bone', 'Bone.001'} <= set(obj('Body').vertex_groups.keys()) and all(any(g.weight > 0.01 for g in v.groups) for v in obj('Body').data.vertices)"
+      },
+      {
+        "name": "위쪽 점은 위 뼈를, 아래쪽 점은 아래 뼈를 더 따른다",
+        "expr": "(lambda ob, w: all(w(v, 'Bone.001') > w(v, 'Bone') for v in ob.data.vertices if (ob.matrix_world @ v.co).z > 3.5) and all(w(v, 'Bone') > w(v, 'Bone.001') for v in ob.data.vertices if (ob.matrix_world @ v.co).z < 0.5))(obj('Body'), lambda v, n: sum(g.weight for g in v.groups if g.group == obj('Body').vertex_groups[n].index))"
+      },
+      {
+        "name": "메시 모양과 자리는 그대로다",
+        "expr": "approx(obj('Body').matrix_world.translation.z, 2.0) and approx(obj('Body').dimensions.z, 4.0)"
+      }
+    ]
+  }
+}

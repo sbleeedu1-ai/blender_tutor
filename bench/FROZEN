@@ -1,0 +1,391 @@
+# 2026-11-26 · 첫 동결: 11-26 감사 뒤 검수대(a3f9074) + 측정 기록 줄 더한 evaluate.py · changed: first freeze
+# 2026-11-26 · 11-26 감사·외부 검토 지적 5개 고침(번역기에 검사 파일 이름 안 줌, setattr 우회 3문항, 도구 한계 따로, 엄격 채점 늘 함께, 문서), 일꾼이 찾은 검수대 빈틈 4개(Num+, 옵션 창 OK, 다른 조작 띄우는 메뉴 항목, F3 보기 조작), 확인용 50문항 추가, 번역·엄격 채점 구독 실행(--offline). 54·50·카드 모두 다시 확인: 54/54, 49/50(C23 도구 한계), 45/45 sound. · changed: bench/blender/driver.py, bench/evaluate.py, bench/strict.py, bench/translate.py, content/bench/scenes/leaf_plane/나뭇잎.blend1, (새50 파일 127개, 2026-11-30 공개 저장소로 옮기며 이름 지움)
+# 2026-11-26 · 개발 확장 dev2 20문항 추가(질문 모음에서 새 50과 같은 갈래 비율, 새 50 후보 글 제외). 54 기준선은 그대로라 다시 재지 않음, dev2는 고침 판부터 잼. · changed: content/bench/dev2/D01.json, content/bench/dev2/D02.json, content/bench/dev2/D03.json, content/bench/dev2/D04.json, content/bench/dev2/D05.json, content/bench/dev2/D06.json, content/bench/dev2/D07.json, content/bench/dev2/D08.json, content/bench/dev2/D09.json, content/bench/dev2/D10.json, content/bench/dev2/D11.json, content/bench/dev2/D12.json, content/bench/dev2/D13.json, content/bench/dev2/D14.json, content/bench/dev2/D15.json, content/bench/dev2/D16.json, content/bench/dev2/D17.json, content/bench/dev2/D18.json, content/bench/dev2/D19.json, content/bench/dev2/D20.json, content/bench/scene_scripts/dv2_D01_symmetrize.py, content/bench/scene_scripts/dv2_D02_facedots.py, content/bench/scene_scripts/dv2_D03_local_axes.py, content/bench/scene_scripts/dv2_D04_cup_dup.py, content/bench/scene_scripts/dv2_D05_cap_solidify.py, content/bench/scene_scripts/dv2_D06_cyl_ngon.py, content/bench/scene_scripts/dv2_D08_sculpt_note.py, content/bench/scene_scripts/dv2_D09_ref_front_ortho.py, content/bench/scene_scripts/dv2_D10_texpaint.py, content/bench/scene_scripts/dv2_D13_wall_cam.py, content/bench/scene_scripts/dv2_D14_arm_piece.py, content/bench/scene_scripts/dv2_D15_ugc_outline.py, content/bench/scenes/dv2_D01_symmetrize/model.blend, content/bench/scenes/dv2_D02_facedots/cube.blend, content/bench/scenes/dv2_D03_local_axes/cube.blend, content/bench/scenes/dv2_D04_cup_dup/cup.blend, content/bench/scenes/dv2_D04_cup_dup/cup.blend1, content/bench/scenes/dv2_D05_cap_solidify/cap.blend, content/bench/scenes/dv2_D05_cap_solidify/cap.blend1, content/bench/scenes/dv2_D06_cyl_ngon/untitled.blend, content/bench/scenes/dv2_D08_sculpt_note/untitled.blend, content/bench/scenes/dv2_D09_ref_front_ortho/untitled.blend, content/bench/scenes/dv2_D10_texpaint/untitled.blend, content/bench/scenes/dv2_D13_wall_cam/untitled.blend, content/bench/scenes/dv2_D14_arm_piece/untitled.blend, content/bench/scenes/dv2_D15_ugc_outline/untitled.blend
+# 2026-11-26 · ruff 고침(dv2 장면 스크립트 하나) · changed: content/bench/scene_scripts/dv2_D05_cap_solidify.py
+# 2026-11-26 · 조언 채점도 구독으로, 대리 답(--proxy), 검색어 캐시 · changed: bench/evaluate.py
+# 2026-11-26 · API 하루 상한·지출 기록 · changed: bench/budget.py, bench/evaluate.py
+# 2026-11-26 · Blender 저장 백업(.blend1)은 git에 없어 동결에서 뺌(CI 실패 원인) · changed: content/bench/scenes/dv2_D04_cup_dup/cup.blend1, content/bench/scenes/dv2_D05_cap_solidify/cap.blend1, content/bench/scenes/leaf_plane/나뭇잎.blend1, (새50 파일 9개, 2026-11-30 공개 저장소로 옮기며 이름 지움)
+# 2026-11-26 · 점검 프롬프트(spotcheck) 자동 생성, 기록용 모듈은 동결에서 뺌 · changed: bench/budget.py, bench/evaluate.py
+# 2026-11-26 · 측정 시작 때 충돌 표시 검사 · changed: bench/evaluate.py
+# 2026-11-26 · API 상한을 실행 시작 때만이 아니라 검수대의 모든 API 호출 직전에 확인(메뉴 읽기가 상한 뒤에도 돈을 씀) · changed: bench/evaluate.py, bench/run.py, bench/translate.py
+# 2026-11-26 · 엄격 채점: 판정 전에 사실 주장 목록과 참·거짓을 필수 칸으로, 거짓 주장 있으면 맞음 불가(바깥 점검에서 채점이 후함) · changed: bench/strict.py
+# 2026-11-26 · 엄격 채점: 빈 claims 목록도 거절(독립 검토 지적) · changed: bench/strict.py
+# 2026-11-26 · 검수대: F9 고치기·패널 값·버튼·물체 클릭이 실제 UI처럼 되돌리기 단계를 남김(연달은 F9 뒤 앞 물체가 사라지던 버그, Q15). 54/54, 개발2 20/20, 확인 49/50(C23 도구 한계, 전과 같음), 카드 50/50 sound · changed: bench/blender/driver.py
+# 2026-11-26 · 검수대 독립 검토 지적 2개: 화면·창·작업 공간·환경설정 값 바꾸기는 실제처럼 되돌리기 단계를 안 남김, 새 재질은 칸 넣기까지 한 되돌리기 단계. 54/54, 개발2 20/20, 확인 49/50(C23 도구 한계), 카드 50/50 sound · changed: bench/blender/driver.py
+# 2026-11-26 · 개발3 28문항 더함: 새 50과 같은 1,091 모음·같은 종류 비율에서 뽑음(새50·개발2 후보 264개 제외), 28/28 sound · changed: content/bench/dev3/E01.json, content/bench/dev3/E02.json, content/bench/dev3/E03.json, content/bench/dev3/E04.json, content/bench/dev3/E05.json, content/bench/dev3/E06.json, content/bench/dev3/E07.json, content/bench/dev3/E08.json, content/bench/dev3/E09.json, content/bench/dev3/E10.json, content/bench/dev3/E11.json, content/bench/dev3/E12.json, content/bench/dev3/E13.json, content/bench/dev3/E14.json, content/bench/dev3/E15.json, content/bench/dev3/E16.json, content/bench/dev3/E17.json, content/bench/dev3/E18.json, content/bench/dev3/E19.json, content/bench/dev3/E20.json, content/bench/dev3/E21.json, content/bench/dev3/E22.json, content/bench/dev3/E23.json, content/bench/dev3/E24.json, content/bench/dev3/E25.json, content/bench/dev3/E26.json, content/bench/dev3/E27.json, content/bench/dev3/E28.json, content/bench/scene_scripts/dv3_E01_hole_f.py, content/bench/scene_scripts/dv3_E02_wide_row.py, content/bench/scene_scripts/dv3_E03_inner_cube.py, content/bench/scene_scripts/dv3_E04_array_curve_pillars.py, content/bench/scene_scripts/dv3_E05_thin_outline.py, content/bench/scene_scripts/dv3_E07_hinge_lid.py, content/bench/scene_scripts/dv3_E08_image_plane.py, content/bench/scene_scripts/dv3_E09_brow_ridge.py, content/bench/scene_scripts/dv3_E11_glare_compositor.py, content/bench/scene_scripts/dv3_E12_light_one_object.py, content/bench/scene_scripts/dv3_E13_view_transform.py, content/bench/scene_scripts/dv3_E15_house_flipped.py, content/bench/scene_scripts/dv3_E16_hair_needles.py, content/bench/scene_scripts/dv3_E17_smooth_bake.py, content/bench/scene_scripts/dv3_E21_no_uv_black.py, content/bench/scene_scripts/dv3_E22_strip_uv.py, content/bench/scene_scripts/dv3_E23_weight_lr.py, content/bench/scene_scripts/dv3_E25_walk_rig.py, content/bench/scene_scripts/dv3_E27_other_tab.py, content/bench/scene_scripts/dv3_E28_bone_parented.py, content/bench/scenes/dv3_E01_hole_f/untitled.blend, content/bench/scenes/dv3_E02_wide_row/untitled.blend, content/bench/scenes/dv3_E03_inner_cube/untitled.blend, content/bench/scenes/dv3_E04_array_curve_pillars/untitled.blend, content/bench/scenes/dv3_E05_thin_outline/untitled.blend, content/bench/scenes/dv3_E07_hinge_lid/untitled.blend, content/bench/scenes/dv3_E08_image_plane/untitled.blend, content/bench/scenes/dv3_E09_brow_ridge/untitled.blend, content/bench/scenes/dv3_E11_glare_compositor/untitled.blend, content/bench/scenes/dv3_E12_light_one_object/untitled.blend, content/bench/scenes/dv3_E13_view_transform/untitled.blend, content/bench/scenes/dv3_E15_house_flipped/untitled.blend, content/bench/scenes/dv3_E16_hair_needles/untitled.blend, content/bench/scenes/dv3_E17_smooth_bake/untitled.blend, content/bench/scenes/dv3_E21_no_uv_black/crate.blend, content/bench/scenes/dv3_E22_strip_uv/strip.blend, content/bench/scenes/dv3_E23_weight_lr/body.blend, content/bench/scenes/dv3_E25_walk_rig/character.blend, content/bench/scenes/dv3_E27_other_tab/untitled.blend, content/bench/scenes/dv3_E28_bone_parented/robot_arm.blend
+# 2026-11-26 · 개발3 장면 스크립트 린트 고침(동작 같음), 장면 다시 만듦 · changed: content/bench/scene_scripts/dv3_E04_array_curve_pillars.py, content/bench/scene_scripts/dv3_E08_image_plane.py, content/bench/scene_scripts/dv3_E09_brow_ridge.py, content/bench/scene_scripts/dv3_E28_bone_parented.py, content/bench/scenes/dv3_E04_array_curve_pillars/untitled.blend, content/bench/scenes/dv3_E08_image_plane/untitled.blend, content/bench/scenes/dv3_E09_brow_ridge/untitled.blend, content/bench/scenes/dv3_E28_bone_parented/robot_arm.blend
+# 2026-11-26 · 개발3 독립 검토 반영: E28 모름으로(전제 틀림), E18 Fill 요점, E20 요점 줄임, E07·E09 검사 넓힘, E04 요점, E12 하위 컬렉션, 선택 요점 표시, 28/28 sound · changed: content/bench/dev3/E01.json, content/bench/dev3/E02.json, content/bench/dev3/E03.json, content/bench/dev3/E04.json, content/bench/dev3/E05.json, content/bench/dev3/E07.json, content/bench/dev3/E08.json, content/bench/dev3/E09.json, content/bench/dev3/E11.json, content/bench/dev3/E12.json, content/bench/dev3/E13.json, content/bench/dev3/E16.json, content/bench/dev3/E18.json, content/bench/dev3/E20.json, content/bench/dev3/E22.json, content/bench/dev3/E25.json, content/bench/dev3/E26.json, content/bench/dev3/E27.json, content/bench/dev3/E28.json, content/bench/scene_scripts/dv3_E28_bone_parented.py, content/bench/scenes/dv3_E28_bone_parented/robot_arm.blend
+# 2026-11-27 · E08 휨 검사를 면 방향 차로, Render Result 저장을 save_render로 (11-27) · changed: bench/blender/driver.py, content/bench/dev3/E08.json
+# 2026-11-27 · E08 휨 검사를 앞면 넓이 몫으로 (독립 검토 반례 반영, 11-27) · changed: content/bench/dev3/E08.json
+# 2026-11-27 · 작업 상태에 모디파이어의 바꾼 값을 모두 싣기 (11-27) · changed: bench/blender/describe.py
+# 2026-11-27 · E02 어느 줄이든, E22 편집 모드 UV 읽기, 상태 캐시 키에 describe (11-27) · changed: bench/blender/driver.py, bench/evaluate.py, content/bench/dev3/E02.json, content/bench/dev3/E22.json
+# 2026-11-27 · 모디파이어 값 싣기 되돌림(개발·새50 모두 효과 없음, 11-27) · changed: bench/blender/describe.py
+# 2026-11-27 · 진단 기록 검사기 bench/diagnoses.py 더함 (11-27) · changed: bench/diagnoses.py
+# 2026-11-27 · D05 질문에 아치 밝힘, E04 질문에 Array (Legacy) 밝힘 (11-27 독립 판정) · changed: content/bench/dev2/D05.json, content/bench/dev3/E04.json
+# 2026-11-27 · 진단 생성기 실험을 저장소에서 뺌(독립 검토 2번: 실제 장면에서 오진, 11-27) · changed: bench/diagnoses.py
+# 2026-11-27 · D05 들여쓰기 원래대로 (11-27) · changed: content/bench/dev2/D05.json
+# 2026-11-27 · translator: 5.2 compositor dropdowns are menu input sockets, tree ends in Group Output (checked by running 5.2.5) · changed: bench/translate.py
+# 2026-11-27 · translator: 5.2 compositor menu sockets rule, reworded after review (no repairs) · changed: bench/translate.py
+# 2026-11-27 · evaluate: record stage marks and usage for engine answers (no criteria change) · changed: bench/evaluate.py
+# 2026-11-27 · driver: OK in an options dialog confirms it; translator: never cut selections exactly at a coordinate (ceiling_classified.md E21, E07, E23) · changed: bench/blender/driver.py, bench/translate.py
+# 2026-11-27 · replayer: press OK only for a pending options dialog and match the operator; translator: never cut exactly at a coordinate (Fable review OK) · changed: bench/blender/driver.py
+# 2026-11-27 · 개발3 E01: 질문 전제와 정답지가 5.2와 어긋남(점 하나+F는 세모 면을 만든다, 설명서 Face from Single Vertex or Edge·실행 확인). 질문을 '세모만 생겨 되돌렸다'로, 정답지를 사실대로, good에 F 연달아 두 번을 더함. 검사 조건은 그대로, F 한 번은 여전히 실패. Fable 감사·Opus 독립 검토 · changed: content/bench/dev3/E01.json, content/bench/scene_scripts/dv3_E01_hole_f.py
+# 2026-11-28 · 돌리는 습관을 코드로(검사 기준 변화 없음): 새 50은 진행 줄에 개수만, 동시 Blender 3개 상한(run.jobs), 일꾼 폴더 이름에 시험 낱말이면 dump 거절 · changed: bench/cards.py, bench/cases.py, bench/evaluate.py, bench/run.py
+# 2026-11-28 · driver: menu/search confirm the options dialog their item opens (as pick does); set finds a node socket by its close name (manual 'Glare Type' = 5.2 'Type'); KeyError/RuntimeError in a step is a failed step, not an aborted run; drop action for an Outliner drag onto a light linking list (5.2 interface_template_light_linking.cc: add with Include). translator: drop action line; a bare re-bake after a shading fix with no bake setup is skipped (af13 E11 E12 E17 E22) · changed: bench/blender/driver.py, bench/translate.py
+# 2026-11-28 · evaluate: --expect 필수(점수 내거나 돈 드는 판은 돌리기 전에 기대 변화와 가르는 숫자를 적어 기록에 남김, 대리 덤프만 예외). 검사 기준 변화 없음 · changed: bench/evaluate.py
+# 2026-11-28 · evaluate: 실제 답 폴더를 --answers 없이 재생하면 거절(11-28 API에 다시 물어 $1.14 낭비); --hint는 대리 전용 진단(원인 한 줄을 답에 줌, 제품에는 안 들어감). 검사 기준 변화 없음 · changed: bench/evaluate.py
+# 2026-11-28 · 번역기가 사람이 화면에서 보는 점 좌표를 500개까지 받음(답은 애드온처럼 60개까지, 같은 dict 확인 48/48). 11-28 늘 실패 장면 9개 중 D04 D05 D06 E02가 'Alt+클릭할 고리 좌표 없음'으로 unclear였음. 근거: 설명서 Select Loops(Alt+클릭 고리 고르기)는 화면에서 할 수 있는 조작 · changed: bench/blender/driver.py, bench/evaluate.py
+# 2026-11-28 · 작업 상태에 화면에서 보이는 사실 셋 더함: 4각 넘는 면 수·최대 변 수(서브디비전이 가운데로 몰리는 원인), 이미지 텍스처가 있는데 UV Maps가 빈 물체, 주석(Annotation) 선. 늘 실패 장면 중 D08(주석)·E21(UV 없음)의 원인이 상태에 없었음 · changed: bench/blender/describe.py
+# 2026-11-28 · 작업 상태가 이미지 텍스처 있는데 UV Maps가 빈 물체와 주석(Annotation) 선을 읽음(4각 넘는 면 수는 E04 같은 흔한 뚜껑에도 떠서 뺌). 바뀌는 개발 입력 D08·E21 둘뿐(48문항 엄격 입력 비교로 확인) · changed: bench/blender/describe.py
+# 2026-11-29 · 개발4 28문항 더함: 개발2·3이 손을 타 새50보다 30점쯤 높아 고침을 못 거름. 개발3 후보·새50·개발2 후보를 뺀 같은 모음에서 개발3과 같은 종류 칸으로 뽑음, 28/28 sound · changed: content/bench/dev4/F01.json, content/bench/dev4/F02.json, content/bench/dev4/F03.json, content/bench/dev4/F04.json, content/bench/dev4/F05.json, content/bench/dev4/F06.json, content/bench/dev4/F07.json, content/bench/dev4/F08.json, content/bench/dev4/F09.json, content/bench/dev4/F10.json, content/bench/dev4/F11.json, content/bench/dev4/F12.json, content/bench/dev4/F13.json, content/bench/dev4/F14.json, content/bench/dev4/F15.json, content/bench/dev4/F16.json, content/bench/dev4/F17.json, content/bench/dev4/F18.json, content/bench/dev4/F19.json, content/bench/dev4/F20.json, content/bench/dev4/F21.json, content/bench/dev4/F22.json, content/bench/dev4/F23.json, content/bench/dev4/F24.json, content/bench/dev4/F25.json, content/bench/dev4/F26.json, content/bench/dev4/F27.json, content/bench/dev4/F28.json, content/bench/scene_scripts/dv4_F01_wall_verts.py, content/bench/scene_scripts/dv4_F02_cyl_ngon_loop.py, content/bench/scene_scripts/dv4_F03_tissue_split.py, content/bench/scene_scripts/dv4_F05_bar_bevel.py, content/bench/scene_scripts/dv4_F06_two_posts.py, content/bench/scene_scripts/dv4_F07_scan_obj.py, content/bench/scene_scripts/dv4_F08_monkey_silhouette.py, content/bench/scene_scripts/dv4_F11_output_search.py, content/bench/scene_scripts/dv4_F13_fisheye_cam.py, content/bench/scene_scripts/dv4_F15_curved_mirror.py, content/bench/scene_scripts/dv4_F16_gp_svg_color.py, content/bench/scene_scripts/dv4_F20_mirror_custom_normals.py, content/bench/scene_scripts/dv4_F21_svg_letters.py, content/bench/scene_scripts/dv4_F23_nla_override.py, content/bench/scene_scripts/dv4_F25_cup_flipped_top.py, content/bench/scene_scripts/dv4_F26_asset_rig.py, content/bench/scene_scripts/dv4_F27_layout_hidden.py, content/bench/scenes/dv4_F01_wall_verts/untitled.blend, content/bench/scenes/dv4_F02_cyl_ngon_loop/untitled.blend, content/bench/scenes/dv4_F03_tissue_split/untitled.blend, content/bench/scenes/dv4_F05_bar_bevel/untitled.blend, content/bench/scenes/dv4_F06_two_posts/untitled.blend, content/bench/scenes/dv4_F07_scan_obj/untitled.blend, content/bench/scenes/dv4_F08_monkey_silhouette/untitled.blend, content/bench/scenes/dv4_F11_output_search/untitled.blend, content/bench/scenes/dv4_F13_fisheye_cam/untitled.blend, content/bench/scenes/dv4_F15_curved_mirror/untitled.blend, content/bench/scenes/dv4_F16_gp_svg_color/untitled.blend, content/bench/scenes/dv4_F20_mirror_custom_normals/untitled.blend, content/bench/scenes/dv4_F21_svg_letters/untitled.blend, content/bench/scenes/dv4_F23_nla_override/untitled.blend, content/bench/scenes/dv4_F25_cup_flipped_top/untitled.blend, content/bench/scenes/dv4_F26_asset_rig/char_lib.blend.gz, content/bench/scenes/dv4_F26_asset_rig/untitled.blend, content/bench/scenes/dv4_F27_layout_hidden/untitled.blend
+# 2026-11-29 · 개발4 장면 스크립트 린트(가져오기 순서, 안 쓰는 변수), 동작 같음 · changed: content/bench/scene_scripts/dv4_F20_mirror_custom_normals.py, content/bench/scene_scripts/dv4_F23_nla_override.py, content/bench/scene_scripts/dv4_F25_cup_flipped_top.py
+# 2026-11-29 · 검수대: 사용자 수 숫자 단추(single_user) 동작 더함. 설명서 data_blocks.html User Count '클릭하면 단일 사용자 복사본'. 개발4 F21의 맞는 답이 도구 한계로 막혔음(실행으로 확인: 복사 뒤 S만 빨강, K·Y 파랑) · changed: bench/blender/driver.py, bench/translate.py
+# 2026-11-29 · 검수대: Editor Type 바꾸기(editor)와 NLA 스트립 클릭(select_strip) 동작. 개발4 F23의 맞는 답이 도구 한계로 막혔음. 실행으로 확인: Timeline을 Nonlinear Animation으로 바꾸고 Jump 클릭, G 40 Enter로 1→41, 검사 통과. 옮기지 않으면 실패 · changed: bench/blender/driver.py, bench/translate.py
+# 2026-11-29 · 개발5 21문항 더함(장면 11·조언·모름 10, 21/21 sound, 개발3·4·새50·개발2 후보 뺀 같은 모음, 점·면 편집·옮기기·화면·작업 판단 종류는 바닥나 빠짐). 실행기: 노드 넣기 가능 여부를 클래스 poll 대신 nodes.new로(지오메트리 노드의 Math·Vector Math·Separate XYZ를 Add 메뉴처럼 받음, 실행으로 확인, add_node 쓰는 개발 4문항 validate 그대로) · changed: bench/blender/driver.py, content/bench/dev5/G01.json, content/bench/dev5/G02.json, content/bench/dev5/G03.json, content/bench/dev5/G04.json, content/bench/dev5/G05.json, content/bench/dev5/G06.json, content/bench/dev5/G07.json, content/bench/dev5/G08.json, content/bench/dev5/G09.json, content/bench/dev5/G10.json, content/bench/dev5/G11.json, content/bench/dev5/G12.json, content/bench/dev5/G13.json, content/bench/dev5/G14.json, content/bench/dev5/G15.json, content/bench/dev5/G16.json, content/bench/dev5/G17.json, content/bench/dev5/G18.json, content/bench/dev5/G19.json, content/bench/dev5/G20.json, content/bench/dev5/G21.json, content/bench/scene_scripts/dv5_G01_drawer_bevel.py, content/bench/scene_scripts/dv5_G02_mug_handle.py, content/bench/scene_scripts/dv5_G03_flat_logo.py, content/bench/scene_scripts/dv5_G05_circles.py, content/bench/scene_scripts/dv5_G06_find_image_node.py, content/bench/scene_scripts/dv5_G07_no_camera.py, content/bench/scene_scripts/dv5_G14_head_spike.py, content/bench/scene_scripts/dv5_G15_ground_no_uv.py, content/bench/scene_scripts/dv5_G16_uv_anchor.py, content/bench/scene_scripts/dv5_G17_weight_dots.py, content/bench/scene_scripts/dv5_G19_tilted_stl.py, content/bench/scenes/dv5_G01_drawer_bevel/untitled.blend, content/bench/scenes/dv5_G02_mug_handle/untitled.blend, content/bench/scenes/dv5_G03_flat_logo/untitled.blend, content/bench/scenes/dv5_G05_circles/untitled.blend, content/bench/scenes/dv5_G06_find_image_node/untitled.blend, content/bench/scenes/dv5_G07_no_camera/untitled.blend, content/bench/scenes/dv5_G14_head_spike/head.blend, content/bench/scenes/dv5_G15_ground_no_uv/ground.blend, content/bench/scenes/dv5_G16_uv_anchor/panel.blend, content/bench/scenes/dv5_G17_weight_dots/body.blend, content/bench/scenes/dv5_G19_tilted_stl/eye.blend
+# 2026-11-29 · 검수대: 에셋 브라우저 동작 mark_asset·asset_drop(컬렉션은 화면 기본값대로 인스턴스로 놓임, 실행으로 확인), File > Open 뒤 창을 다시 찾음(옛 창으로 이벤트를 보내 Blender가 죽음), 처음 장면을 이름으로 다시 열기. 개발4 F26 core 고침: 설명서 editors/asset_browser.html#using-assets '컬렉션을 끌면 인스턴스, Make Instances Real로 푼다', 실행으로도 같음(11-29 Astra·Neon 돌파구 점검에서 찾음) · changed: bench/blender/driver.py, bench/translate.py, content/bench/dev4/F26.json
+# 2026-11-29 · 검수대: 에셋 브라우저 동작 mark_asset·asset_drop(컬렉션은 화면 기본값대로 인스턴스로 놓임, 실행으로 확인), File > Open 뒤 창을 다시 찾음(옛 창으로 이벤트를 보내 Blender가 죽음), 처음 장면을 이름으로 다시 열기, 번역기 설명에 다른 파일에서 표시·저장하는 순서. 개발4 F26 core 고침: 설명서 editors/asset_browser.html#using-assets '컬렉션을 끌면 인스턴스, Make Instances Real로 푼다', 실행으로도 같음(11-29 Astra·Neon 돌파구 점검) · changed: bench/translate.py
+# 2026-11-29 · 번역: 장면 상태에 없는 이름은 짐작하지 않고 보이는 자리로 찾기(11-29 fd4p F21·F23 엄격 맞음인데 짐작한 이름 KeyError) · changed: bench/translate.py
+# 2026-11-30 · 검수대: 앞 단계가 이미 대화 상자 OK를 누른 뒤의 'OK' 고르기를 그 누름으로 봄. U 메뉴로 고른 Smart UV Project는 LAST_KEY가 남아 OK가 '아무것도 안 돎'으로 떨어졌음(11-29 E21·G15, 5.2.5 실행으로 확인, test_driver 새 시험이 고치기 전 실패·뒤 통과) · changed: bench/blender/driver.py
+# 2026-11-30 · 2026-11-30 공개 저장소로 옮김(Actions 무료 분 바닥): 새50 문항·장면·장면 스크립트를 저장소 밖(bench/private.py: BT_PRIVATE, ../blender-tutor-private, /mnt/project-files/private/bench)으로, FROZEN에는 그 묶음 해시 한 줄만(파일 이름 없음). 내용은 그대로라 다시 잴 것 없음 · changed: bench/cases.py, bench/evaluate.py, bench/private.py, private/check-set
+e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  bench/__init__.py
+9a03d9529152be314abd8fc207950e76223f573128edcefc5562ff4d157942da  bench/blender/describe.py
+38b7e3a1400a116c5e4c804b9bdb68f6399cc263eb8a84f42c33bb9a047d5633  bench/blender/driver.py
+338a30084d90e588f68103bf0808c157b6e6932f8cb5d1f8bf5e56bf9855f8aa  bench/cards.py
+1c0f5c1c69e5542eeb9c610c147980f41a368882e71625604fd1f3876ce5bfb5  bench/cases.py
+8efba85836a8bcd841adeb43ee6d57c5a54552c71605d0112c1e1bc972713fe0  bench/evaluate.py
+a4bae2b0e2a9baf6b6d82861f38af0d43d9a03c9089b8334fce88cf3422a09d3  bench/private.py
+f9bad4b641226682fa707900af5d3f3b65e63fad7c133be4a2c3fdf07ec3d74a  bench/run.py
+62b784476a6fedbc4dee7423e6dc496fb9ac147ee34e681513481fc40eeb0bca  bench/strict.py
+53ab726460f6ae52a860152a36620862386d1822c759bfec8d68311cf8e551f3  bench/strict_rubric.md
+bfed1a7336eafee2308f257e659013a8515a9c38ad82a103858010ddf09a9c28  bench/translate.py
+97165453b9b87f94267ae93be0a9ca14630ec188f77f10d65c2ffa9a713709bc  content/bench/dev/Q01.json
+e17d466c58e6f97a30eecf3c429e373bf35e2a15830b20bffe196d1bd11bd4c5  content/bench/dev/Q02.json
+dd4bee99e3001849a6fbb250a121c072e8af14af2772ae47968f1e6b5ff4dee0  content/bench/dev/Q03.json
+7b415251c9e0f3dbe88bd140bd673cd85409246493529ad68eca3b226290bce4  content/bench/dev/Q04-1.json
+6e7b17b73c5bd8b5eee374c807774d65af78d5e6e1eeacc10b39af0c948afc2e  content/bench/dev/Q04-2.json
+4454cbc6f075fad7c58fe86df395e9b3b924893d5726c24c507b0f0476b19aa6  content/bench/dev/Q05.json
+ccd220482496cdfd3d80f7399ce1f0daae5a5eccf24f758d99e98a666fb0a17d  content/bench/dev/Q06.json
+a26fadf55e0d573810c8d049860f9266e31e93da8f3cffffe8cb8fb959c0918a  content/bench/dev/Q07.json
+5ac949d28f0aef9204127e47d8b870129363fb76fe263723ac1f672d38852f39  content/bench/dev/Q08.json
+3dafc49923bfbfffeff20cfe9ce68d734d2daf9a6348c8017db67efb1151e71b  content/bench/dev/Q09.json
+67d0a2fc934ac27256c806098d1cbd64f06353f2cc29279863958dae71a3be28  content/bench/dev/Q10.json
+d71c7e02e4d6bcb07fbcd9ea0e53941c9b7dcd559cac455f4edd33d97d331cc8  content/bench/dev/Q11.json
+5fb5976425208817b17a20c435396415f7a393d61b4dc4a4ee519d4b08826bfa  content/bench/dev/Q12-1.json
+d2f0b1b877fff3be275624b88618db554e5a7a9da5222db70b3c758d87270f7e  content/bench/dev/Q12-2.json
+f35c2e2765137d3ea322db8f56229e323e15e9d7aea7f804e0370e0bd8a9ff44  content/bench/dev/Q13.json
+ba66ef23302948fcaf4e59ef8ef1aa908cf35e9c241c7f612d4e95458a4f7174  content/bench/dev/Q14.json
+8709fef4457e5fede73e301fd4c993cb94ddaadb0a120eb44ff411128fcf796a  content/bench/dev/Q15.json
+721055244362e452ca8cb98d5d160ea2e352cd19abbecb567c56f8c238525214  content/bench/dev/Q16.json
+b2608c061d483aa7b94f148e460cf2b1b22f85743e6886cec75eb4e8863a21e3  content/bench/dev/Q17.json
+f0b960b2041881c9dcc04e65dcc3e24be81aeb43736831b016f857aeab758a9f  content/bench/dev/Q18-1.json
+fed44295054733ca32a7a0f175b26a45853a7fbaf3ee7f34bfcc7c73994f92ce  content/bench/dev/Q18-2.json
+3b4982369d4dd364dd78693df2b4d5b07c5bb562069fd6e432c0ee51be4fd2e6  content/bench/dev/Q19.json
+ba405f94dcf7717cb97efc63dcf9e195c81ca0849ac6630a08c7008469758f34  content/bench/dev/Q20.json
+976d9b2cbc1e70c4f38a60970339c4f63d3bfa5b075fc682cb1f8c7631d16ed9  content/bench/dev/Q21.json
+a3cdc09afe76edff328bd583925edcd1849df71f039903e2909c2c5e1a26d2b1  content/bench/dev/Q22.json
+191003fb040890269de815e703ce071ebbc418ddf5843bbee053a22478c5da15  content/bench/dev/Q23.json
+949000223dd0844a6948c1d96840d6308d43a1b27c8caca268cbc94142ca52c8  content/bench/dev/Q24.json
+5d4683e998f5fa1418d30b5aba044db8baf11bb623062bbadb3d03bc1deb06f4  content/bench/dev/Q25.json
+7d78037152afb1631047d94d7bf9d0afbf1201cf126d25df4967986bc5b33565  content/bench/dev/Q26.json
+6cfc37f272e4dd7aa0fbf48d0155134ef37db0a1f852698ab8da4194ec5dc754  content/bench/dev/Q27.json
+646514fa1ec930ede4c1148aadf6bba3d1c4617cbbbd3263ad93325250177548  content/bench/dev/Q28.json
+1c27ce24d30a95fa064d1dcd83034fb44beaf1fe853bb1577cb97435bb8b67ab  content/bench/dev/Q29.json
+4e5f6417b27ccd1456f446086d3f3013be546922a65ad3dd0ae3a6d456e80c87  content/bench/dev/Q30.json
+3b5f709d9e2174a50e1ca8792a5c541339be7512b4d92c0ee7face6dc72a61f2  content/bench/dev/Q31.json
+fccbb6c644c084d04e20449a2abe7aaa564c030f3ea0db4918abafb931eb29dd  content/bench/dev/Q32.json
+599722353cce8f23ae7e27a447f21e57e499bb388a045f6e7071127608583ecd  content/bench/dev/Q33.json
+3d020a9d8f1e144cf8b3999bee16ce4be470b4b955dcd974ac17f69747f230c5  content/bench/dev/Q34.json
+3a34546b38233e551f25d2e7441223a4f65e9834ffdc9006822cc8f6113e1385  content/bench/dev/Q35-1.json
+f7fdae8a064d330d0b262e8bd47e511ae67ad9c01991047d0512473decfd055a  content/bench/dev/Q35-2.json
+ac4e7357817d0762edb503e850dedc531efd8d9958a86a507c6dbbdbfe3bd526  content/bench/dev/Q36.json
+88ec06194f1dcef60fd93db8f0a118334932e856c6c3cea84d6473f484de327c  content/bench/dev/Q37.json
+4f3ca126d117406fe82728c2c010dfa3eab5d819e51e00c50018251c061581b7  content/bench/dev/Q38.json
+6dd7e33485ed288256de8b90864e1ed9c36110a5593906e5ed19125e9f2daf02  content/bench/dev/Q39.json
+58f05c8505e0417b71bc5c986803e7119e34dd621c3290a0f387cd17ff4926ce  content/bench/dev/Q40.json
+f0860fffce6e8ba645b8e88c360cd25e780e2691f3c33688f497c0983a86c3e6  content/bench/dev/Q41.json
+46542456fe74b54f2b378970eb173799801ab493386ff1c42b848e37716c5a93  content/bench/dev/Q42.json
+1fd8e234e93af9a5238e0123e5b45effc9fc7df2763de3c6dd144ae4c2a17e17  content/bench/dev/Q43.json
+14941df6ee3d47c4a9968e1df0c99f9d84e704bd65874fa267c3a2dc0e4a6afa  content/bench/dev/Q44.json
+0b36fb4d9a163227058a8717782c0ef2ac660af399ae95c452926ab0b0daf8a8  content/bench/dev/Q45.json
+922f6be37604cdf346d47a0149b0280a358361c9fdb76a286d6b7be7ddd95f73  content/bench/dev/Q46.json
+c5e52c2366c4ba278f9f9fdfc66c2d48305a7a19f759458200d68590282614e2  content/bench/dev/Q47.json
+d83e5363996ec3865c927df45ece0cf4e6824de0449ecfe1d56f1204d5abc792  content/bench/dev/Q48.json
+58d681496abf81bce3952df32b78bb0405e795a40b68cd554d50f44a6d726743  content/bench/dev/Q49.json
+9839122ebaa6cae82450fae06391cd062116bbb0d725395bad08457ef3a042fe  content/bench/dev/Q50.json
+809b4ef1ed3948c3fd147fdf95b839b3d131df17585f27751ad746b21adec8be  content/bench/dev2/D01.json
+0c96a29e8ad6fe186fd21824ff9ed87945a56b78be0c0ec20bc1d7e8205030e8  content/bench/dev2/D02.json
+267d2776415e0672fc9813098734f10f50bbd0509a715bc74a6db340ee92c648  content/bench/dev2/D03.json
+7cf145dd2afdc395b5245eddc12a447734c9c7ebd16a0ed23db93ea988496491  content/bench/dev2/D04.json
+36f4fd3817d92ff815cec349b5b3477e227fb2127d7ee036cbb674e21f64f5bf  content/bench/dev2/D05.json
+970ed9f567f5caa64d6fc480952cf92faa1fc0c1088634debb5084f72b78c51e  content/bench/dev2/D06.json
+6a61a860aaa6428ca3566bbd706f79b4b76a3595b9463bbb1db3e4625be91aab  content/bench/dev2/D07.json
+61c4e3723f804ad5abf3dc7fd6bb3dff2b80534cc72f68559fae0af032f41475  content/bench/dev2/D08.json
+08cd8e74ceb0ef0f96867dc6e26fc5909286c7baa4e6ad4a47a154043b6ceaf8  content/bench/dev2/D09.json
+7532180782dc146fae62f7e8eb7cb0fd7facd97fd5e942ff19acf84e3030ccf6  content/bench/dev2/D10.json
+842dd8e5508c5a614ff18b2e171cc5d01e57372d67e861f08c437e954ecaceed  content/bench/dev2/D11.json
+8ebdc78368755880653c430aa639ce153fccf76c5e082d5cce00f32bb7633cfd  content/bench/dev2/D12.json
+f693f2331ea02a3d8f8b0b6b731eb31ecbb21b215b2a25f4a580cc5490580c63  content/bench/dev2/D13.json
+041d21dddf2b4f0ae9b2d690567115ce9883547742e3272190420864b89f24b7  content/bench/dev2/D14.json
+1bb5f14b20940a5ef2b4e6aa9a0d4989718f6a37c73ec1bdfdbc8d47e19a7303  content/bench/dev2/D15.json
+0b22a07180b65c388da6856a5bc07bb3307515ee04e2fc3a62826958efe5a75b  content/bench/dev2/D16.json
+e82623b04914f34e45c38688466df040e3eda47240de4d337b2bd1b7fa02b536  content/bench/dev2/D17.json
+f0583e64cdc5f8a4e86726d6a76aff0467910804f6e99045144049a0fcb0187d  content/bench/dev2/D18.json
+fd077cf5b7a4b7134de58a1f9adbce0f076cae4f8bfca74bab79693e94f34a43  content/bench/dev2/D19.json
+8e7bfe5030cfaf3d1bc571891a6cf5e0c9a9e526defb7dd8a4230434c53ac7c7  content/bench/dev2/D20.json
+d79fd001c108fcbe642a7aabbe9e881a7f36da062c913d9496ab1ba194aa87c4  content/bench/dev3/E01.json
+31bbdce4da4a614a854010f4050b23eeda01727e64e39a98ae2678740107953b  content/bench/dev3/E02.json
+f0247bf28cf7d82b3205a8d7491bba7ac91867d73b8bf95d4862eb3fe5e79a2e  content/bench/dev3/E03.json
+6d1790f89995ebd202d70e590fb9a42027f937ecc24e0180ab17ad7ca8ae8343  content/bench/dev3/E04.json
+ea38e01c98894a51707ab528ebe11010d3d677f9356005c5076943d84251b405  content/bench/dev3/E05.json
+822b493dd07f8a6d2d43271ac58371dad41f78884ee9b9e69cbf5f52165f4089  content/bench/dev3/E06.json
+e76106685d72c918fc8f596ca62917645e8cc9cf9e32c273766ffae140c7daa9  content/bench/dev3/E07.json
+f1a64d445bad2eb2acf7a5b981c8b6781f7bbb91be8aa7125c24d3aca4d4f339  content/bench/dev3/E08.json
+cad6b2d172f49c64e1589eac501a347ba579570d98ad7aa745c059a0545667de  content/bench/dev3/E09.json
+5eb785ad52fee5a5f2445b33bb0005f5726427cac93c4bfc2fdeae35944e327d  content/bench/dev3/E10.json
+2b9bd157a5c52c36c46a8ddd5bbf732aba5602e43bfc7e41d53495c289fb5758  content/bench/dev3/E11.json
+80f8eabafd7ef1987c7a4a96914183d01337d4839f0c840517ecac8573c5fb6c  content/bench/dev3/E12.json
+85f79ced009642f48ee174843405353c2ef77d57af337a9aeb238c6a0c292b1f  content/bench/dev3/E13.json
+a01bec0713c5013211bdf7aa89c205b51ae2e23a6070ebaf6a97fcfaa1504c73  content/bench/dev3/E14.json
+34e0b12cd14b45f382ba6f21f4bcc1911f8789f21cb6cce6d919341d5f9a2cfb  content/bench/dev3/E15.json
+6abf944a61bcc5c9bbabe97c29c9f1a38c2aad01b72165f9167c69ee03939ecc  content/bench/dev3/E16.json
+d5f85ea6daea1ac24b6aa833dcbe5e164fe7b7ce26bb01057d77d2b35eeb86fe  content/bench/dev3/E17.json
+9c4293287c42efc845bb72e999ed245717a07613bf2d11fcaff4ccbc7116b2c4  content/bench/dev3/E18.json
+a01116da790b2139ca1e30d1adcd371e6828ee6b6bf4b12e7195d4ccc3e0f231  content/bench/dev3/E19.json
+8f09edabe89ff74ee25c4dd863867973793ad6ca1bb8d0789c4e5d75af2579d4  content/bench/dev3/E20.json
+0a24e3de2fbf3384b513112a75a5dad4084111ab903cd8d59fc7dc5cf6b786a5  content/bench/dev3/E21.json
+62663112053a4c2b595144e57661ec02377892487afaa52137547bb0460fb4e1  content/bench/dev3/E22.json
+09eb587ff9d1e7c68cd2eab16673e4fd891322033d1fdceda1dfa13f88885a7f  content/bench/dev3/E23.json
+2a3b12b831085a08bf0071473bb2d941c53f24e8e07aa790919b903817770de8  content/bench/dev3/E24.json
+26e0305fc2a34b634457aa0c3acf01b48d68927c764d2eb0ee57c9b1f48cc0bf  content/bench/dev3/E25.json
+1b45a09d26048f8265df73da49cf8d46e6f30427e35a4883e7e78fb5f4464a62  content/bench/dev3/E26.json
+7b9cc88ef41fd1fdea5a44313b5d296b1a3bda83f4e6ab5a110cc50a0d44127b  content/bench/dev3/E27.json
+43393ffd5b410a281d5c0f496f82ec8e11cc35431ae0144b9dc91dd3bce9ce7f  content/bench/dev3/E28.json
+79d09aef4ce804a3f00250a026e2fa90c1fd318cecfec27f2fd911f59456c70e  content/bench/dev4/F01.json
+5d341c5408ad7427181b90f545f7f179c2fcb98551c83f4f0d1d7f8fd893f5fc  content/bench/dev4/F02.json
+19aea1006ee909d12f9539f317db07d2c86e1078e046d0ae51e3b9619dfd38d2  content/bench/dev4/F03.json
+c5651108113e5d3e8c94e0447ef89c535f61136ffa3d0886d798ff39a16c7deb  content/bench/dev4/F04.json
+d3e97a3e9b95e09e500971d8901469e16e4a9d15cbef11dc270a0909eb96d49e  content/bench/dev4/F05.json
+b8be544fd72e47523169612d6e89540f21360722d23c9119d2cdedcbd48f3dba  content/bench/dev4/F06.json
+ee2b3c59fd1fab8b8b872f615e2ab85d012d00032af690ce81ea1ac8544e5958  content/bench/dev4/F07.json
+92f346121953cea3b738a89d30b04786609c06dff37f5793bacb677b8500abe1  content/bench/dev4/F08.json
+c436d55085ca6241da9e6ade58be711b7e34e57154f0a92fee601d468da03265  content/bench/dev4/F09.json
+be20029c74a5ac5e9fcdb1e950cd33d4293f24181556716c64acd7c85e8942ee  content/bench/dev4/F10.json
+ca2c8290a6d127c509f363405f0d60f2fedee18817a42f41c552d6bdd2e50760  content/bench/dev4/F11.json
+12713fe4327cfd3dd7b1f596e4dadfd39c1414ba2bcb138bd7424090eb2af5e5  content/bench/dev4/F12.json
+ec521b83938f17f2738dbde7a320bda507f1ab6ab5894396e32dbdebd6933223  content/bench/dev4/F13.json
+2d40a3c18d45302c71f349c8ce9ba553c13bb24d799fcba58f5bf1dd8d484677  content/bench/dev4/F14.json
+2deadfbaca55a7ad884cfe72b0f3e4999f846a54d13c899f17e67c72dd0e9530  content/bench/dev4/F15.json
+cb1af254b1868c0129cd765eaf075090a4ee4ff8142aa1e62170d6b67c7d4a50  content/bench/dev4/F16.json
+4e41248b5cf79b87965c7b4bb58cbf5b0d540d0381a7f72cbf22c85f4fb53b3e  content/bench/dev4/F17.json
+6a640e19b033562d174176feb47306e6d734d07cb1fc52e2f68c5d2e56c06a25  content/bench/dev4/F18.json
+c40bdbe7a2875cc3ade6fe0fcf0115bfff38221b5954a452508fd1f40d0d65dd  content/bench/dev4/F19.json
+c7119496430a6b943fffd74dae4ac37dc8191a47c9cea9605a47169667741b41  content/bench/dev4/F20.json
+1eb0df2597e228d4e6a0cd7dfa42501c5413569b36a39618b1739983f176dc11  content/bench/dev4/F21.json
+3c39c5d93ad5c385d0e5a1fbaf1dc403bca198bd212b2c0d1e1c7d88d8239d1a  content/bench/dev4/F22.json
+a4fc2d805b3f811e3e8e2c24c9540633254a70d58739f0a64fd08b91fb5bd01f  content/bench/dev4/F23.json
+a23dcecbf39f2418b35f78fb203f9490152caea6540e617b948e11e66c85fc50  content/bench/dev4/F24.json
+c9e23562452b1dff76e408e8263d2446d2da77c1779c0ff4a9a584489f3fd641  content/bench/dev4/F25.json
+eb35c8010dfeaa0290baa1acd14b7fa6178c32d0b8ae166057704d3b87124465  content/bench/dev4/F26.json
+730a2e46496e8cdcc60cb7318da3f568bd6b1313d76010d7bca112d0f38d02cb  content/bench/dev4/F27.json
+cd64e13538a2e1d1cc4d44146afb38d29d008a8734a87f31b254e14ec5d46d26  content/bench/dev4/F28.json
+ecc0e7dca0cc568a34dccea660d2880a55a418d9e2b34664b0aeb4be00005d95  content/bench/dev5/G01.json
+8aa7c92914764811a8a464653e675088da349f2956bf87cd6a90dc9d966f51a4  content/bench/dev5/G02.json
+e650d3c4cb99f98c7114ff4bb8b9003668a05f475bfb64196d27c81561e5d1c9  content/bench/dev5/G03.json
+3b0455de114b0fd07a625a501d30b7c154c29e76d63a0acd8d34f5cff4a7605b  content/bench/dev5/G04.json
+90efe2700adff6708e51497064e041bd67dcacffcd36c7426a556a7478d0b624  content/bench/dev5/G05.json
+5f07cf7fe3128adedb1e7a0d5840b9912a8cc937eb3511d26c8069a7da05d6a0  content/bench/dev5/G06.json
+3b774150dc2f713016731820c0aa7023fe6f998d9ca88003af8d15dd48d21616  content/bench/dev5/G07.json
+53c9de9bf7957aba391e7bb9896583fb3326835a2dc3db3b8faf0d59c46e0854  content/bench/dev5/G08.json
+7c836670ccb7dc358998cab8ef7c13b6a784d4a87ee9fbf1799510a8fdb59061  content/bench/dev5/G09.json
+fb855b980fd6ad153974bc851d46c2b73c5b0e8f7825ed3cbfdabebeb5370e4a  content/bench/dev5/G10.json
+13cec1f4f1d67b04485e1b21d6b350cbe63cbf117a1aa930547510ff1b667f0b  content/bench/dev5/G11.json
+d04f68212d17e7c0a6bf83f4de9e2328268911245de3fb220df9dad481768e19  content/bench/dev5/G12.json
+5a4c7c772bd343ca7c62ab1e36e45458ddd2695ea675883bc145094b1238803a  content/bench/dev5/G13.json
+f11270ec0924acb660fa98520307bfa50f90e20c4ebd846deca609477198f7d7  content/bench/dev5/G14.json
+9eac7d4344f04ede932d1ba5deba985bd7cc3e0bc38d72b3e33f2b55620bdaaa  content/bench/dev5/G15.json
+38a5e7b7fccff1c3691fff4520b3186b5649067dbbcf319cae42387447ebb50a  content/bench/dev5/G16.json
+a6423297127b2c7ae75a958417959fd1fd018a148451b4c95598c47d2ef00bf2  content/bench/dev5/G17.json
+baa88e825ae0fa1c0fd6b2b004093e2d95e4ba2d070891a6ded3b067a7c061d9  content/bench/dev5/G18.json
+727fe6e3d3ceb1eb052abd3b1202fb8ae30cff452e08b55bf37500e8b32dadfa  content/bench/dev5/G19.json
+654474bb1083fca0676e8464c07ae90686c0149e05349e244f839f2f6c3c294c  content/bench/dev5/G20.json
+98e47193801efaae635f0ca6f9ade5c411df309e9ac0756e50cf26f253b66096  content/bench/dev5/G21.json
+c64d53beaf7b64008f6d37af01dd13b88ba436ed4bf91884a491f7c2f31dd2b1  content/bench/scene_scripts/base_nav_off.py
+8517dc0adaceaf7287f91574d72cbeb42750c25ceb04b2654d08c80f430dd2d9  content/bench/scene_scripts/card_arm_unbound.py
+692daaf14a0e3d2611518508c424489838a714e972f30471513e19a32bd5b228  content/bench/scene_scripts/card_image_texture.py
+49e48a22d2598be1c15d51e22b7860fc33b5e172adbf1852cb3a34c0f5b18316  content/bench/scene_scripts/card_sculpt_masked.py
+591e42b25a56fd3e9eb5288ff6b30db56acb18c9ed2ccc58f402ef4d823c879d  content/bench/scene_scripts/card_uv_collapsed.py
+4ec9bf44d5086aa95c569fe1337e36ffc7475d0c99783d566c05b13c3c1ea240  content/bench/scene_scripts/dv2_D01_symmetrize.py
+b46027776a40e2e8821a78594dcc31ef6f2eae1f1cbae5e16a15b198e21f79f8  content/bench/scene_scripts/dv2_D02_facedots.py
+963b409cd736ded3f58cafdd79edaa4b9db4128cd9f499dc1dc2d0fba93e7815  content/bench/scene_scripts/dv2_D03_local_axes.py
+f905cf9b9f6fdaf11c9098b4df4068e86529872de763a77e24ce5888dad07674  content/bench/scene_scripts/dv2_D04_cup_dup.py
+b23dfdf8554aabc98fb5987191c270a167b41fe60f4cede3a116503dbadfff4a  content/bench/scene_scripts/dv2_D05_cap_solidify.py
+e3af8bf561686d3f2694c2226ddadb7431b6cdeda2809a8647a041ff5532f4c8  content/bench/scene_scripts/dv2_D06_cyl_ngon.py
+59bcb59d5f622c5f0f24c6fb4cda9010c9c3d0d5ee196af69cd06f11da07f302  content/bench/scene_scripts/dv2_D08_sculpt_note.py
+08f243e453241e5e09bb2e1a4b7bbbc158abb5b21f66c8d13f4c8b1af648eb38  content/bench/scene_scripts/dv2_D09_ref_front_ortho.py
+bc3fb7637feafa99d486a88ec46ac33e1ea5bafcd2435bfd1afc62fb454d0ef4  content/bench/scene_scripts/dv2_D10_texpaint.py
+11ca957fec1e58be61f01b37899fe0f2b950113a2099a5331aacf2471d80d2b1  content/bench/scene_scripts/dv2_D13_wall_cam.py
+5312095eef3fd1236ca13532f31aa29d1abee1dc7ea1e0993798cb9c6146436c  content/bench/scene_scripts/dv2_D14_arm_piece.py
+6b620c2e3bc1b89124bc471f88906ec31e0790de887fd1b8c1e3669c922d256c  content/bench/scene_scripts/dv2_D15_ugc_outline.py
+abc261858ba02d570a54e6b18638ffccdf4ada1e334eb4e852d8bc7bbb6bcd29  content/bench/scene_scripts/dv3_E01_hole_f.py
+66ea106c40b474dfd9017cf99f30bd95c4f439b63f82ea8cc325cb045c104788  content/bench/scene_scripts/dv3_E02_wide_row.py
+4b07ed642edf80d59276ab92e84c06e529a5db90fb2183b5a91ee53a2007bdb0  content/bench/scene_scripts/dv3_E03_inner_cube.py
+95ca17b83c9f67155b0d1b541f6e91d543a7e99ea44c8e559eec68fd140f3cf5  content/bench/scene_scripts/dv3_E04_array_curve_pillars.py
+57bd75d601ab1b9af5f8f401ae03dd3259d349711a8d41acd15ef9b9d7064d58  content/bench/scene_scripts/dv3_E05_thin_outline.py
+ae5a80e06c81104810558e71ebad6e1d36172edad5fbc3b734af7401f1d3fd11  content/bench/scene_scripts/dv3_E07_hinge_lid.py
+c21d41ad260587ff90cac91be5bc02905dd0672a73c2a2a2b8635cef6089564e  content/bench/scene_scripts/dv3_E08_image_plane.py
+11f85fdaf3859c2a0d03337a2e34f1bd9efd70706cd1f488116740bffef288f0  content/bench/scene_scripts/dv3_E09_brow_ridge.py
+0d70b5ac91a0c14ffa95132e2f26175f809f239d0351b7aeaef07a280a55f5c3  content/bench/scene_scripts/dv3_E11_glare_compositor.py
+5db671f6a3693798881739e5542f8cc4eccae888b7865f13f47a12f167a11ef4  content/bench/scene_scripts/dv3_E12_light_one_object.py
+222682b9fc0b96876e2527a4673267d4d6022dd0b4b25bbc3df5a781ccc21428  content/bench/scene_scripts/dv3_E13_view_transform.py
+8748e7dfb648c4948c4dd2c29fd49ffc7fb1a755bb12f81c1beccc9cfef302af  content/bench/scene_scripts/dv3_E15_house_flipped.py
+ece5c07b50081be833b65bed12e87f3ea8993db9e928df89333443c7b5a58df4  content/bench/scene_scripts/dv3_E16_hair_needles.py
+9951effd4dce71f447f2069ca7dc323ab0e0b9035c3f1001112a4784775e285a  content/bench/scene_scripts/dv3_E17_smooth_bake.py
+2959ed6bf99250317c80c87500e780cd810df71e1bf64ca3279416387c1d040e  content/bench/scene_scripts/dv3_E21_no_uv_black.py
+e68f73b56ce1148a0dd57f209de3e89dfc5028b9b804a26047179c531dd61bc2  content/bench/scene_scripts/dv3_E22_strip_uv.py
+8e46d6f51955a2c780c26a9ff5c615cb40f1199b3a6528f4ff3524565c46743e  content/bench/scene_scripts/dv3_E23_weight_lr.py
+88edffe67b380d4639661bd8363902f5e6767661fde87501e7ad7e150f4fcd02  content/bench/scene_scripts/dv3_E25_walk_rig.py
+a68965d35c95b73d6b9c95b926ea4fd8b92ba71ea1e1c54e9b3edc3cc67e32f9  content/bench/scene_scripts/dv3_E27_other_tab.py
+d307079d721135e74740a8074c31edac73747c6c39f0d2fe21a6bd7bff34921f  content/bench/scene_scripts/dv4_F01_wall_verts.py
+95ef672509b658b86ad0f23511592ad8f1b0cec577d9dab31ea6f2a4a1fc466a  content/bench/scene_scripts/dv4_F02_cyl_ngon_loop.py
+e4aeb1aa56eabcded221facbb6450e1ecf3c2f18ad3f6a2c40a5fa6c195b63d7  content/bench/scene_scripts/dv4_F03_tissue_split.py
+02d1b78b8fdd3d101e738c0d0abbb5dee716d7c9b027a244ee58076a55b96add  content/bench/scene_scripts/dv4_F05_bar_bevel.py
+5b4399faa9fe0a581417770002087e78b9ab9c82028aaec7745dc1c418e196b9  content/bench/scene_scripts/dv4_F06_two_posts.py
+e90edd5e55ba3dcbde0b77c69d5d2ce35128bc1a3bb3817ffef4ad66b0b26741  content/bench/scene_scripts/dv4_F07_scan_obj.py
+37036abe85bec8b9a336119fdc21d2407a0f8a9cbafaa1692ba9fcd14018e2e8  content/bench/scene_scripts/dv4_F08_monkey_silhouette.py
+e11983d941a9525f839033c188e0185a1ac857538c2da309003ddfeb9bce8000  content/bench/scene_scripts/dv4_F11_output_search.py
+e9df0178cf64fd79758f0bcf605a80da864e71e07b3bfd6f08a802e3718711be  content/bench/scene_scripts/dv4_F13_fisheye_cam.py
+8bb8c081e7e3742a348734e31a7f6d040b1908d2b0c66cb48a25a57dd182c9fc  content/bench/scene_scripts/dv4_F15_curved_mirror.py
+0a824580e13d02ce69490d941cdc7d668280249ad7bf0881052bb8dbee8ff2df  content/bench/scene_scripts/dv4_F16_gp_svg_color.py
+e88ce3f234d466bca987b2256ff71de06b002aee669f2d20b4aa42dbddcb66a4  content/bench/scene_scripts/dv4_F20_mirror_custom_normals.py
+3d34f49cc0c5ce3a4d611291d42fec0a17d26f3abd655a86b0857d51c3bb6a99  content/bench/scene_scripts/dv4_F21_svg_letters.py
+c6286008094bfba70388048f14cc8860d444c3ee454f4893822b57ff214cc945  content/bench/scene_scripts/dv4_F23_nla_override.py
+f56715c1cde9d5cc0764674ddab6b5ca4db9e668ce5542d0d49143e134d01c30  content/bench/scene_scripts/dv4_F25_cup_flipped_top.py
+a039334231c644a1128a138d4f6bad9e6c0d413e4ff3ced7736e58b6ae72b89d  content/bench/scene_scripts/dv4_F26_asset_rig.py
+92e3badfd8fca6b07eed6f83d34f4b830eea2fd3b605d8174ecd6dd03fba9057  content/bench/scene_scripts/dv4_F27_layout_hidden.py
+8f3eaaad842d9fb0675ca05a83c4937f3f9f9556274bc9a3dc350c685e661d29  content/bench/scene_scripts/dv5_G01_drawer_bevel.py
+920406d8f881f51a0f9818d2656910af0634575b37f8635d6a947c130dc956cd  content/bench/scene_scripts/dv5_G02_mug_handle.py
+43c9a2ede74036cbb9dec0f2f3d7080133686326bd6feeec6a38a6773fbaf966  content/bench/scene_scripts/dv5_G03_flat_logo.py
+93092c49ddae2bb8e1354893e1ef89481727adc261ac1fb690fcb7f194664c61  content/bench/scene_scripts/dv5_G05_circles.py
+6aa4f85a8559b4ba10c8b04f3de1a7381d1202795d7706ee7e37f225822e0b98  content/bench/scene_scripts/dv5_G06_find_image_node.py
+44134e6cbc64e4f59288e85579096ca06e40d76b1c87a8c8e4a40303da201099  content/bench/scene_scripts/dv5_G07_no_camera.py
+be037ec3cc903fc139937f28034555ecec03e97ec73658dbdbcca0e1e896b2cc  content/bench/scene_scripts/dv5_G14_head_spike.py
+0c27d979f30930816559722e66aa7db568beca374d4e899d431a5702e8c777a8  content/bench/scene_scripts/dv5_G15_ground_no_uv.py
+18847a68cda27605f6edef682ee69a1704394573d93f9dfd74717f07513b92c7  content/bench/scene_scripts/dv5_G16_uv_anchor.py
+0f265ab4eb926c70d72bb41f33b3c26edabeda72efdd90259b467bab72fbcd7d  content/bench/scene_scripts/dv5_G17_weight_dots.py
+858a770e5b944ea44d1cd7420946e893b3cf313e3d7866541987369bd7c03cc2  content/bench/scene_scripts/dv5_G19_tilted_stl.py
+4a2a2c3ce94aac1a4fe429501dfaa63e7c9a138fc3987cf076747920a87128d6  content/bench/scene_scripts/fbx_char.py
+77e3b3fbc532a8f050ffc8c8460be11c798bd5e91d0c52cbe9ec4d373f1dd67d  content/bench/scene_scripts/gn_windows.py
+6e7e7e77953ca16803282b6172b569d518534cf59c49f90b4a0954356fe8d6ba  content/bench/scene_scripts/grip_before_add.py
+69584a18202eea973b5dd7327423f3084ac9894d2d7eb7d7a74e93819f021175  content/bench/scene_scripts/leaf_plane.py
+858f4cdddf8064006067e331ff5783470ca5e4ff819147a661b3777ad1e65646  content/bench/scene_scripts/tip_before_merge.py
+16f408f9bd1a8e82d06ae89045816c2354c0b46639bdadc50babc57804de70a3  content/bench/scenes/armature_wrong_active/캐릭터.blend
+0d3a5d35da77858e96cb6fe0b83a58e31b91a9c419ea45cdeac8d2541f2cfc52  content/bench/scenes/base/untitled.blend
+b8a4c02a7d1f17524a570fa1b373b6908ee8dd5d1f0d1e13f2122ffb1b45c16d  content/bench/scenes/base_moved/untitled.blend
+8a9a3ab77bb31986b1f49bc5b6c71203903ffc02a7d55de9fa651b8d0c21cf2f  content/bench/scenes/base_nav_off/untitled.blend
+1ff21635a686135aa42a33ff768a3bd340a93fd70d9a30dd133361f09d54a92e  content/bench/scenes/boolean_wrong/상자.blend
+4e2b401df77c9fe5aafa3516e23b17f3b4ac4364be575d6ed26da37c6c49c981  content/bench/scenes/card_arm_unbound/untitled.blend
+8a9a3ab77bb31986b1f49bc5b6c71203903ffc02a7d55de9fa651b8d0c21cf2f  content/bench/scenes/card_image_texture/untitled.blend
+b09cba6746a9a3eb61584d210c62f08ff4f69ef7341ee994248405cc2f171d5b  content/bench/scenes/card_image_texture/wood.png
+557d8621447e9b9a989485717275436ec3b51e6ee6cbc3ca8fb5df741ace4150  content/bench/scenes/card_sculpt_masked/untitled.blend
+cc1c02b7d2c536bd55a65be89e9f5382872e694c88535ce1404620ca88c999f5  content/bench/scenes/card_small/카드.blend
+9a29b6c442a9ebb3973b71e0905728ee71a7de03934c5bf4a7d9a6bf36cca715  content/bench/scenes/card_uv_collapsed/untitled.blend
+cecc7cbf0e2510f79ee61dcdc81d62d2c40472e0bd6a7b613f2b61b8b1d2b31b  content/bench/scenes/cube_front_verts/상자.blend
+3093030f60fc32e3653842f7d5ef1a8102fe0bccb8dd32b41fd4bb2b99d0c242  content/bench/scenes/cube_top_face/상자.blend
+1fd4273729a5cae3735066e25d0cc0c01fe3babd9396d96dea5ef1280747dffa  content/bench/scenes/cyl_normals_panel/원기둥.blend
+0b6885108da483b4d9ed6bbbc42abacf67b1458ccb26dded1d2fdd1ba078e5d4  content/bench/scenes/cyl_origin_only/원기둥.blend
+cbb5e141ae1e53e60d96a41e671772cc1f5727c10d40cfa07f8165ba788c16cb  content/bench/scenes/dark_render/검.blend
+6cfba5c59affd7676dab2a413af1e602e658a08f47efb21e9c4e910a4c6f4b24  content/bench/scenes/disc_all_faces/방패.blend
+4bab94aa6ec44b5320228b01b49fdbeda04a387d232230dc8076ef368be14b96  content/bench/scenes/dv2_D01_symmetrize/model.blend
+65a0f4aabed76f353cffa9ae244caa5a6896835f4bb8a229709e362637e21217  content/bench/scenes/dv2_D02_facedots/cube.blend
+c4ce86dcd675262a78609b21a4a85f03491f5af81d9a6e697caf9a0bce80d6e1  content/bench/scenes/dv2_D03_local_axes/cube.blend
+3b3b9c7613a414acbc9101bd1d304b0fed7090442284e45d692a181726fd1253  content/bench/scenes/dv2_D04_cup_dup/cup.blend
+8069f7bdf6574c3b5b39ab141492eb03974417b016b6a500875340890a5f75a7  content/bench/scenes/dv2_D05_cap_solidify/cap.blend
+f269a0133e818368cccf7c4e47487d5b3b6b8e6ef410c0a297d3bc6eead7012f  content/bench/scenes/dv2_D06_cyl_ngon/untitled.blend
+fe2b83830a441193b055fe3f4fd6c34684719b1b959f0cee1cce381b99a636b8  content/bench/scenes/dv2_D08_sculpt_note/untitled.blend
+3d1146a45f44ee58da6344c0c502336f2d8e37d18ec77bf6031e835d5453b4bf  content/bench/scenes/dv2_D09_ref_front_ortho/untitled.blend
+3a75b29ce75502f0c3a50c36a1f8a27e1ad372b5f83f7b7257ebc6b5496bd406  content/bench/scenes/dv2_D10_texpaint/untitled.blend
+ad5ba10b467353459ca89fe309ed01bf5f80a9126e718455c312a23b43531bfc  content/bench/scenes/dv2_D13_wall_cam/untitled.blend
+8a9e90581326fb3464b8bc6e39e0eb79786ca898787135a3c0139a9f482f0fdd  content/bench/scenes/dv2_D14_arm_piece/untitled.blend
+3b1cf5bcecaa1114de0f62e7b1a24075caddda96ab6177f1908fb7a0e7d0e33c  content/bench/scenes/dv2_D15_ugc_outline/untitled.blend
+d87ae227332f7355ed2f35928bf383893da17255aa197f5d1105bf623677ef4a  content/bench/scenes/dv3_E01_hole_f/untitled.blend
+43d68942bfa1b2f53862fb098d0435185b0c4799153f14c1e62e531d496b5435  content/bench/scenes/dv3_E02_wide_row/untitled.blend
+c10417f3ad453f97a6a4d5128ce554737a609b2c7c6438596bca75a311788002  content/bench/scenes/dv3_E03_inner_cube/untitled.blend
+3f2ccf3d6216568764ef6b8b160a944a30f118283f12a09e6cb4508537a51678  content/bench/scenes/dv3_E04_array_curve_pillars/untitled.blend
+d4e815b0497b2056e30fc7dc9f58e18f1b39800388748670b0ae16a2ff38502a  content/bench/scenes/dv3_E05_thin_outline/untitled.blend
+17b7c439a8f450585882b410818e027c9bd5f5ce81493efc00a81472f544d824  content/bench/scenes/dv3_E07_hinge_lid/untitled.blend
+d6c518a3316997e256371c183c46ffdf672b466a7d8187ffa07b0124e9e7b402  content/bench/scenes/dv3_E08_image_plane/untitled.blend
+c5c86e194baa708b748ed926fff544241130f795cf4fb9b5abec1cfff691a1f8  content/bench/scenes/dv3_E09_brow_ridge/untitled.blend
+eac195c2aab4fdc4e083de2ca1ccdd1ab76b99faf5c0f845ae9795dde4072253  content/bench/scenes/dv3_E11_glare_compositor/untitled.blend
+5d091966ba29030f22163bc2302ab5def5e9ec3ef45d5d6d06cba56e741961d0  content/bench/scenes/dv3_E12_light_one_object/untitled.blend
+40c6b3efaac9ec0dd58879b7392214684c6f7d1486829a9fe0a23ffa36c8631e  content/bench/scenes/dv3_E13_view_transform/untitled.blend
+6ca558a76fe003b3a10738aae5e4627727af82752d48d69475115d626d83faf3  content/bench/scenes/dv3_E15_house_flipped/untitled.blend
+aa03df584c5921767ad1a6b648da82e92bbc61dc45cc3a3d183798e8366ca565  content/bench/scenes/dv3_E16_hair_needles/untitled.blend
+3d7233edc1521348426c5ff40a12c37ff5ad48e71f18b8b4f97bb18d8d296234  content/bench/scenes/dv3_E17_smooth_bake/untitled.blend
+1da84c023bf001bda4917d97ab07d7d95ba495be45969bb0d7b0cf4f522b85bf  content/bench/scenes/dv3_E21_no_uv_black/crate.blend
+111e5466d2fdd29dbd82086431ce841e01fcc262887cd8ba07314a89e2c1dd6c  content/bench/scenes/dv3_E22_strip_uv/strip.blend
+c0fba48c858bf9313752d526ded453a4b56b4422a0fbbd5d460aac1f3254375f  content/bench/scenes/dv3_E23_weight_lr/body.blend
+45b73a414f9ff03e2734998e0a8551af4b0bcba2860cf694c790d61cf444a662  content/bench/scenes/dv3_E25_walk_rig/character.blend
+1d38b71764df191bb78bb31c2ea831a20a1ab7f7cb2e649a911939a00cc57644  content/bench/scenes/dv3_E27_other_tab/untitled.blend
+b421d41d9b324be5142cabe9ee62468b946bfa39d486b46ca610b2e47eb0587d  content/bench/scenes/dv4_F01_wall_verts/untitled.blend
+d5498a4ec9bf1255cdc31b25db1c4563ee9153e60d5a7aa27662892e0050edaf  content/bench/scenes/dv4_F02_cyl_ngon_loop/untitled.blend
+c945f41a240312e08050dc9b7bbd09b30113b8f2cab0ac0aa38d89fa76aca054  content/bench/scenes/dv4_F03_tissue_split/untitled.blend
+978044bd12906b4018bda00f58dfda04dcd5ae8e8bdc65c6aee93b8c424db9aa  content/bench/scenes/dv4_F05_bar_bevel/untitled.blend
+63f7e8b09ac8d26e9dc134ea5f58d91cd63553dfa0d0ca7109170834afd7a5d6  content/bench/scenes/dv4_F06_two_posts/untitled.blend
+148a52e52e192c946ab596402e6d855707fa467c38e86514acda55495608cf4e  content/bench/scenes/dv4_F07_scan_obj/untitled.blend
+5d00d2fb1d77146bc36c45eb9404498daa7f13879d518169a3678785c18a4e27  content/bench/scenes/dv4_F08_monkey_silhouette/untitled.blend
+6e071b08335f4bcfa70e4a2a8bcf5e19fcf1aa859e9827870a0256ff453186ad  content/bench/scenes/dv4_F11_output_search/untitled.blend
+447cd72ffc43c662c7ae0720551634d6b56463bfb8ae10b194fb63ac34396ded  content/bench/scenes/dv4_F13_fisheye_cam/untitled.blend
+13b063b861267064106a47fedb70b0f33fd018dc40758c48e1bf192e2c790d84  content/bench/scenes/dv4_F15_curved_mirror/untitled.blend
+b19a2697d8038db01b97bbd4706542ada9c0453b1df0a1ac4cfcd933be839f6f  content/bench/scenes/dv4_F16_gp_svg_color/untitled.blend
+2a6c2d2557c54f8129eef3099efc3dffd33b189f4ea28025b51a0951a18646d5  content/bench/scenes/dv4_F20_mirror_custom_normals/untitled.blend
+f0de3ad5f3fb76c2170e9df9aa24dfa8fb688903780be999b54fbf16b272050b  content/bench/scenes/dv4_F21_svg_letters/untitled.blend
+2fe9046286a5e6432379c6af062838f8de1dc4bd8d0e5126d8aa90cb503d22d9  content/bench/scenes/dv4_F23_nla_override/untitled.blend
+c7edc43c07cd89a1ff3a6eeacd507997ff618f764c2cc93d026ef5cc5c4ba8b7  content/bench/scenes/dv4_F25_cup_flipped_top/untitled.blend
+dfb842964abbcc2de3f639e079917b507da155090179677c4169839aa626d011  content/bench/scenes/dv4_F26_asset_rig/char_lib.blend.gz
+e5b0072ba9c44a98581a5ad31ecc32cf526ba253b057e6e7ffcb43a14193b20a  content/bench/scenes/dv4_F26_asset_rig/untitled.blend
+b062a330f225d230fb76f8c3cd251dfbc7aadb6654e0c94c353086508f1f765e  content/bench/scenes/dv4_F27_layout_hidden/untitled.blend
+60a63b70fb1e8189759f791495f270a4650e1ba568ecba285910a235e838e1c8  content/bench/scenes/dv5_G01_drawer_bevel/untitled.blend
+b803a42c0dac2d1d4c18b99816dc9a6b31d7927b37c8faedcebaa471f889a18a  content/bench/scenes/dv5_G02_mug_handle/untitled.blend
+25ca28ecd81ed075e7dabd857b2d514c72e891a331627082b6f9e975f9519034  content/bench/scenes/dv5_G03_flat_logo/untitled.blend
+897db418389278a5e8ff32e27f9a8a39ae0cfd21c543ae8ee82a06bf6cf41dcd  content/bench/scenes/dv5_G05_circles/untitled.blend
+f513f98823386fab697af5fce863bca3a7ef7c3b356fe84bf4388c3d59180e71  content/bench/scenes/dv5_G06_find_image_node/untitled.blend
+bde0576733d85c28dba5fbee418b72453ffd8b2a3bfdf077efc7eaabaea87847  content/bench/scenes/dv5_G07_no_camera/untitled.blend
+37363fb122da076f9e2c27d48a8918c8a098149df10258ff40806b23ec706f40  content/bench/scenes/dv5_G14_head_spike/head.blend
+223611a6122da72097cc7eee5228c262d65ffbfddcb4afdb6fbd190d43e432cf  content/bench/scenes/dv5_G15_ground_no_uv/ground.blend
+899d2ed38b7d6d0da61d16dced4c4b9f3cfc465efedd2243f5e385cefe161b04  content/bench/scenes/dv5_G16_uv_anchor/panel.blend
+3dc393a53e53b216625cbd029036a2ff9557a747d306c19042976644a3d4a6d9  content/bench/scenes/dv5_G17_weight_dots/body.blend
+24159024aae8c1c726ce18b0b2b5f261964327656c5661177bac530adb78e490  content/bench/scenes/dv5_G19_tilted_stl/eye.blend
+aa8ee2a5538ccf76d85f12e9bca3f531761cf2dab83937dd6a2380fd9d64455f  content/bench/scenes/fbx_char/캐릭터.blend
+f85314bae3e1000f51d251def235f557151da4358d5c7091655d287cd6bb6069  content/bench/scenes/flipped_groove/전구.blend
+04df98e779d16926c78ffdfce5a0b2a553d7f9878ab966fde440677a0cb9cce2  content/bench/scenes/follow_path_offset/카메라.blend
+55dda0496ef570db291b08c83dd618ee4d55a6a5b892e58a22c462242779e32a  content/bench/scenes/gn_windows/창문.blend
+ab9adf216c305376adbb3dc50e3782d35621ce63b0fefde47c60d1c50b4b171e  content/bench/scenes/grip_before_add/검.blend
+c9cdc271a693e6276178d564d083c18425ebf910978314eb220e1c24c2063766  content/bench/scenes/grip_new/검.blend
+ceb90e328611266f746fa306a430fab3c0dcf7671169885e1708b30848565df0  content/bench/scenes/grip_scaled/검.blend
+75538909c27883781443c7330af697d40c2d5a31026fd9778c192f5114050c57  content/bench/scenes/guard_tilted/검.blend
+79cc79c46d8f4c9d5acbd57b43dd23ba61e42bdaaf307414643b4cdab5a2e696  content/bench/scenes/leaf_plane/나뭇잎.blend
+f0b92bfc8d1c4b25bfa68307ca9543d082497e2ea08f8fce8a7d4b7552682e8b  content/bench/scenes/local_view/검.blend
+46b6493807505957ea010ba9bb1c1b745ac20cb8a57e709c52b73462a43591d7  content/bench/scenes/mirror_clipped/얼굴.blend
+fc1fc7b45ec89b2f42853b29c5255d4f3d0898df6edd97f5c2d4b518e0d490c7  content/bench/scenes/mirror_gap/얼굴.blend
+0392f9352527e0c5688e16599e3180321d02f67a94cb0a4da7f2b2c062d61eeb  content/bench/scenes/mirror_half/기사.blend
+1a714ef68a5bac6c049de625f579cb8d8afb1619ecce9506144f03cc44a3aa92  content/bench/scenes/noise_mat/상자.blend
+376de7754a617886d1025718fcc76b4000d8a910ade9e24d44123e1268d78345  content/bench/scenes/ortho_camera/장면.blend
+faec2222826a13adfe89442d78ea2759866b8feccdb9cd038b507bfed9e8e61c  content/bench/scenes/outline_joined/판.blend
+745a59bd9babaebc335e1c99f973884e615b7f375f842141f00b064216d999eb  content/bench/scenes/overlap_cyl/원기둥.blend
+d60142d0bbb380923640c27fd3e3bf4f1fc0250943542bd54bffcdfcca387e4e  content/bench/scenes/plane_displace/평면.blend
+d09c814ce03fd07c2ac043efc19e78d89d8f39db7b3f00ffba0e4779b06afcbc  content/bench/scenes/red_cube/상자.blend
+20cdec9520f6be5ad76ce2d88536f06184c6ef3d907ec20729c9ad59a07987a6  content/bench/scenes/sculpt_mask/옷.blend
+2e5a1c0b312678ea888c174934bc86cde3510c660054ded3f678fbdcebc7fa45  content/bench/scenes/shield_bevel_seg1/방패.blend
+5e1edab7a23a0b194329cd1ad4af3c0eb800f234fc876cac3b89c6735e6751a3  content/bench/scenes/shield_one_mat/방패.blend
+24c6f4b61f40f1a83c47184f5788fd9193da90c5d9054f17cc20289c10d5dc08  content/bench/scenes/shield_rot_applied/방패.blend
+dc5431931b46322fa5eab57e43bb14f9122c337b2c263a911fdd6e24d6ffb05c  content/bench/scenes/shield_standing/방패.blend
+038e3d806c0f663da49a6ca06106397573fd4747e6875bd2c1edfc7ed5e50878  content/bench/scenes/sword_bevel_unapplied/검.blend
+73d926420382f3db2747b68c82bb35496a3aa3d3a9540ccda3c43c4f2c372f2d  content/bench/scenes/sword_colored_solid/검.blend
+aacfff3e2911f5487f90516806d08e9ce9b2ed78c1ee55158681cabdd1f0188a  content/bench/scenes/sword_ortho_below/검.blend
+cba106aaecc195aebf84ffa9e0165a8dab5e975cfff2dfae1f16f319698a6503  content/bench/scenes/sword_with_mat/검.blend
+1f1dde0aa0ef59d1d0e1140112ca1ebeea9af7a65a1ea10f3d16dc0079688802  content/bench/scenes/sword_zoomed/검.blend
+5eac2013ac3e952285c60c3a051207845141b580fc040562d55b2104902cf4ac  content/bench/scenes/tip_before_merge/검.blend
+8a1495729f464303e1b9293fee68ddbc5b8cfd1dd25136c6426d695ab8780530  content/bench/scenes/tip_one_left/검.blend
+b0a83e4786107b23d21ed09583cb6927966788ac5a322994d44589c943d31e6a  content/bench/scenes/two_outlines/판.blend
+0a338a19bc408cc83f1a3598e650cdedfb5c796cdb6e81c9b46335b6d1df47b5  content/bench/scenes/uv_prop/상자.blend
+6f4fbd268ae2947d8dffd84aae8049463d77aae46928a0bff5198163ac85840b  private/check-set

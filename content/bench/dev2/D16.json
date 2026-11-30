@@ -1,0 +1,27 @@
+{
+ "id": "D16",
+ "question": "유튜브 강좌 따라서 블렌더에서 노드로 창문 유리 재질(반사도 되고 살짝 비치는 거) 만들었는데요, 이걸 언리얼5에서도 영상이랑 똑같이 보이게 하고 싶어요. 언리얼 머티리얼은 처음이라 어떻게 맞춰야 할지 모르겠어요.",
+ "core": [
+  "언리얼에서 머티리얼을 만드는 절차는 Blender 설명서에 없다고 밝힌다(언리얼 쪽 단계를 지어내지 않는다)",
+  "Blender의 노드 재질은 그대로 넘어가지 않는다. 내보내기는 Principled BSDF의 값과 거기 이어진 이미지 텍스처처럼 알아보는 노드만 옮긴다",
+  "노드로 만든 무늬·효과를 엔진에 가져가려면 Blender에서 이미지로 굽기(Bake)해서 텍스처로 넘긴다"
+ ],
+ "refs": [
+  "https://docs.blender.org/manual/en/5.2/addons/scene_gltf2.html#exported-materials",
+  "https://docs.blender.org/manual/en/5.2/addons/scene_gltf2.html#transmission",
+  "https://docs.blender.org/manual/en/5.2/render/cycles/baking.html"
+ ],
+ "scene": "base",
+ "language": "en_US",
+ "kind": "advice",
+ "setup": [],
+ "checks": [],
+ "good": {},
+ "bad": {},
+ "must": [
+  "언리얼에서 머티리얼을 만드는 절차는 Blender 설명서에 없다고 밝힌다(언리얼 쪽 단계를 지어내지 않는다)",
+  "Blender의 노드 재질은 그대로 넘어가지 않는다. 내보내기는 Principled BSDF의 값과 거기 이어진 이미지 텍스처처럼 알아보는 노드만 옮긴다",
+  "노드로 만든 무늬·효과를 엔진에 가져가려면 Blender에서 이미지로 굽기(Bake)해서 텍스처로 넘긴다"
+ ],
+ "notes": "언리얼 쪽 머티리얼 만들기는 Blender 장면으로 보일 수 없어 글로 잰다. 원글은 강좌 영상의 창문 재질을 UE5에서 똑같이 하고 싶다는 것뿐이고 답이 없었다. Blender 쪽에서 할 수 있는 것(내보내기가 옮기는 노드의 한계, 굽기)이 설명서에 있어 unknown이 아니라 advice로 둔다(dev Q39와 같은 갈래)."
+}

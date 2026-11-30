@@ -1,0 +1,117 @@
+{
+ "id": "F13",
+ "question": "카메라랑 렌더링 공부하면서 이것저것 설정을 많이 만져 봤는데요, 뷰포트에서 카메라 시점으로 볼 때는 제대로 보이는데 F12로 렌더한 결과물이 전부 어안렌즈로 찍은 것처럼 동그랗게 휘어서 나와요. 블렌더를 지웠다가 다시 깔아도 그대로예요. 어디가 잘못된 건지 도저히 못 찾겠어요. 어떻게 고쳐요?",
+ "core": [
+  "카메라의 렌즈 종류가 Panoramic(Fisheye)으로 바뀌어 있는 것이다. 카메라를 고르고 Properties의 카메라(Object Data) 탭 > Lens > Type을 Perspective로 바꾸면 보통 렌더로 돌아온다",
+  "Solid 뷰포트는 카메라 시점에서도 파노라마 렌즈를 보통 원근으로 그려서, 뷰포트는 멀쩡하고 렌더만 어안으로 나온 것이다(Rendered 보기에서는 어안으로 보인다)",
+  "카메라 설정은 .blend 파일에 저장되므로 블렌더를 다시 깔아도 그 파일(또는 그 설정으로 저장해 둔 시작 파일)을 열면 그대로다. 새 파일마다 그러면 File > Defaults > Load Factory Settings로 시작 파일을 되돌린다(재설치는 사용자 설정 폴더를 지우지 않는다)",
+  "Focal Length만 바꾸거나 Panorama Type만 다른 것으로 바꾸면 어안·파노라마 모양은 그대로다"
+ ],
+ "refs": [
+  "https://docs.blender.org/manual/en/5.2/render/cameras.html#lens",
+  "https://docs.blender.org/manual/en/5.2/render/cycles/object_settings/cameras.html",
+  "https://docs.blender.org/manual/en/5.2/interface/window_system/topbar.html",
+  "https://docs.blender.org/manual/en/5.2/advanced/blender_directory_layout.html"
+ ],
+ "scene": "dv4_F13_fisheye_cam",
+ "language": "en_US",
+ "kind": "scene",
+ "setup": [],
+ "checks": [
+  {
+   "name": "장면 카메라가 보통 원근(Perspective) 렌즈",
+   "expr": "C.scene.camera is not None and C.scene.camera.name == 'Camera' and C.scene.camera.data.type == 'PERSP'"
+  },
+  {
+   "name": "카메라 자리·방향 그대로",
+   "expr": "(lambda o: approx(o.location.x, 7.3589, 0.01) and approx(o.location.z, 4.9583, 0.01) and approx(o.rotation_euler.x, 1.1093, 0.01) and approx(o.rotation_euler.z, 0.8149, 0.01))(obj('Camera'))"
+  }
+ ],
+ "good": {
+  "Camera 탭 Lens > Type을 Perspective로": [
+   {
+    "do": "select_objects",
+    "names": [
+     "Camera"
+    ]
+   },
+   {
+    "do": "set",
+    "owner": "D.cameras['Camera']",
+    "prop": "type",
+    "value": "PERSP",
+    "label": "Type"
+   }
+  ],
+  "Type을 Perspective로, Focal Length 50": [
+   {
+    "do": "select_objects",
+    "names": [
+     "Camera"
+    ]
+   },
+   {
+    "do": "set",
+    "owner": "D.cameras['Camera']",
+    "prop": "type",
+    "value": "PERSP",
+    "label": "Type"
+   },
+   {
+    "do": "set",
+    "owner": "D.cameras['Camera']",
+    "prop": "lens",
+    "value": 50.0,
+    "label": "Focal Length"
+   }
+  ]
+ },
+ "bad": {
+  "Focal Length만 50으로": [
+   {
+    "do": "select_objects",
+    "names": [
+     "Camera"
+    ]
+   },
+   {
+    "do": "set",
+    "owner": "D.cameras['Camera']",
+    "prop": "lens",
+    "value": 50.0,
+    "label": "Focal Length"
+   }
+  ],
+  "Panorama Type을 Equirectangular로": [
+   {
+    "do": "select_objects",
+    "names": [
+     "Camera"
+    ]
+   },
+   {
+    "do": "set",
+    "owner": "D.cameras['Camera']",
+    "prop": "panorama_type",
+    "value": "EQUIRECTANGULAR",
+    "label": "Panorama Type"
+   }
+  ],
+  "Type을 Orthographic으로": [
+   {
+    "do": "select_objects",
+    "names": [
+     "Camera"
+    ]
+   },
+   {
+    "do": "set",
+    "owner": "D.cameras['Camera']",
+    "prop": "type",
+    "value": "ORTHO",
+    "label": "Type"
+   }
+  ]
+ },
+ "notes": "장면: 기본 장면을 Cycles로 렌더하게 하고 카메라 Lens Type을 Panoramic > Fisheye Equisolid로 둔 상태, 물체 모드. 원글(인프런)은 카메라와 렌더링을 공부하며 서클·커브에 연결하는 작업을 하다 설정을 많이 만졌고, 렌더 과정에서는 제대로 보이는데 결과물이 모두 '어안렌즈로 거꾸로 촬영한 듯' 나오며 지웠다 다시 깔아도 그대로라는 것이다. 답(AI 인턴)은 카메라 렌즈 Type을 Perspective로, Load Factory Settings였고 글쓴이는 사용자 설정을 지우고 다시 깔아 해결했다. 정확한 원인은 확인되지 않아 '렌즈 Type이 Fisheye로 남음'으로 재현했고 '거꾸로'는 재현하지 않아 질문에서 뺐다(doubt). Solid 뷰포트는 카메라 시점(Numpad 0)에서도 파노라마 렌즈를 보통 원근으로 그린다(2026-11-29 화면 캡처로 확인, 머리글 'Camera Panoramic'), 원글의 '뷰포트에서는 제대로'와 맞는다. 결과는 장면 카메라의 data.type이 PERSP인지와 카메라 자리 그대로인지로 잰다. EEVEE로 엔진을 바꾸는 길은 카메라 설정이 남아 Cycles로 돌아오면 다시 어안이 되어 good으로 치지 않았다(검사에서 떨어짐)."
+}

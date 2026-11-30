@@ -1,0 +1,71 @@
+{
+  "id": "loop-cut-direction",
+  "situation": [
+    "Ctrl+R을 눌러도 노란 선이 안 나와요",
+    "루프 컷이 제가 원하는 방향과 반대로 잘려요",
+    "상자 허리를 가로로 한 바퀴 자르고 싶어요"
+  ],
+  "search": "loop cut and slide ctrl+r direction edit mode hover edge",
+  "cause": "Loop Cut은 Edit Mode에서만 된다(Object Mode에서는 Ctrl+R이 아무것도 안 함). 잘리는 고리는 마우스를 올린 모서리를 가로지르는 방향으로 생긴다: 세로 모서리 위에 두면 가로로 한 바퀴 잘린다.",
+  "steps": [
+    "`Tab`으로 Edit Mode (에디트 모드)에 들어간다",
+    "마우스를 3D 화면에 두고 `Ctrl+R`(Loop Cut and Slide (루프를 잘라내고 슬라이드))을 누른다",
+    "자를 방향을 가로지르는 모서리 위에 마우스를 올린다: 가로로 자르려면 세로 모서리 위. 노란 미리보기 선이 원하는 방향인지 본다",
+    "왼쪽 클릭으로 정하고, 가운데에 두려면 바로 우클릭(또는 `Esc`). 위치를 옮기려면 마우스를 움직여 다시 왼쪽 클릭"
+  ],
+  "check": "상자 둘레를 가로로 도는 새 고리(점 4개)가 높이 가운데에 생긴다",
+  "not": "여러 줄이 필요하면 클릭하기 전에 휠을 굴리거나, 끝낸 뒤 왼쪽 아래 패널의 Number of Cuts (잘라내기의 수)를 바꾼다",
+  "refs": [
+    "https://docs.blender.org/manual/en/5.2/modeling/meshes/editing/edge/loopcut_slide.html",
+    "https://docs.blender.org/manual/en/5.2/modeling/meshes/tools/loop.html"
+  ],
+  "bench": {
+    "scene": "base",
+    "setup": [],
+    "actions": [
+      {
+        "do": "key",
+        "keys": "Tab"
+      },
+      {
+        "do": "key",
+        "keys": "Ctrl+R"
+      },
+      {
+        "do": "hover",
+        "at": [
+          1.0,
+          -1.0,
+          0.1
+        ]
+      },
+      {
+        "do": "click",
+        "at": [
+          1.0,
+          -1.0,
+          0.1
+        ]
+      },
+      {
+        "do": "click",
+        "at": [
+          1.0,
+          -1.0,
+          0.1
+        ],
+        "button": "RIGHTMOUSE"
+      }
+    ],
+    "checks": [
+      {
+        "name": "a horizontal ring in the middle",
+        "expr": "sum(1 for v in world_verts('Cube') if approx(v.z, 0.0, 0.01) and approx(abs(v.x), 1.0) and approx(abs(v.y), 1.0)) == 4"
+      },
+      {
+        "name": "only that ring was added",
+        "expr": "len(obj('Cube').data.vertices) == 12"
+      }
+    ]
+  }
+}

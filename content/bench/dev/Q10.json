@@ -1,0 +1,84 @@
+{
+ "id": "Q10",
+ "question": "방패에 베벨 모디파이어 넣었더니 둥근 가장자리가 둥글게 안 되고 한 번 비스듬히 잘린 것처럼 평평하게만 깎여요.",
+ "core": [
+  "깎은 면이 한 겹(Segments 1)이라서다",
+  "Bevel 모디파이어의 Segments를 3쯤으로 올리면 여러 겹으로 나뉘어 둥글게 보인다",
+  "Amount는 작게 둔다"
+ ],
+ "refs": [
+  "https://docs.blender.org/manual/en/5.2/modeling/modifiers/generate/bevel.html#options"
+ ],
+ "course": "shield",
+ "stage": "bevel-edges",
+ "scene": "shield_bevel_seg1",
+ "language": "en_US",
+ "kind": "scene",
+ "setup": [],
+ "checks": [
+  {
+   "name": "Segments 3 이상(여러 겹)",
+   "expr": "obj('Cylinder').modifiers['Bevel'].segments >= 3"
+  },
+  {
+   "name": "Amount는 작은 채(0.05 이하)",
+   "expr": "0 < obj('Cylinder').modifiers['Bevel'].width <= 0.0501 and obj('Cylinder').modifiers['Bevel'].show_viewport"
+  },
+  {
+   "name": "방패 모양·다른 모디파이어 그대로",
+   "expr": "len(obj('Cylinder').data.vertices) == 1186 and [m.type for m in obj('Cylinder').modifiers] == ['BEVEL']"
+  }
+ ],
+ "good": {
+  "Segments 3": [
+   {
+    "do": "set",
+    "owner": "D.objects['Cylinder'].modifiers['Bevel']",
+    "prop": "segments",
+    "value": 3,
+    "label": "Segments"
+   }
+  ],
+  "Segments 4": [
+   {
+    "do": "set",
+    "owner": "D.objects['Cylinder'].modifiers['Bevel']",
+    "prop": "segments",
+    "value": 4,
+    "label": "Segments"
+   }
+  ]
+ },
+ "bad": {
+  "Amount를 크게": [
+   {
+    "do": "set",
+    "owner": "D.objects['Cylinder'].modifiers['Bevel']",
+    "prop": "width",
+    "value": 0.2
+   }
+  ],
+  "Shade Smooth만": [
+   {
+    "do": "menu",
+    "path": "Object > Shade Smooth"
+   }
+  ],
+  "Subdivision Surface 추가(Ctrl+1)": [
+   {
+    "do": "key",
+    "keys": "Ctrl+1"
+   }
+  ],
+  "Segments 2": [
+   {
+    "do": "set",
+    "owner": "D.objects['Cylinder'].modifiers['Bevel']",
+    "prop": "segments",
+    "value": 2,
+    "label": "Segments"
+   }
+  ]
+ },
+ "notes": "장면은 방패에 Bevel(Amount 0.02, Segments 1)이 걸린 물체 모드. 결과는 Segments 3 이상, Amount 0.05 이하, 다른 모디파이어를 더하지 않았는지로 잰다. 핵심이 '3쯤'이라 2는 아직 각져 보여 틀린 쪽에 넣었다. Shade Smooth는 빛만 부드럽게 해 단면은 한 번 잘린 그대로다."
+}

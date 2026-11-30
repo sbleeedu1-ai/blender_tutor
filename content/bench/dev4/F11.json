@@ -1,0 +1,121 @@
+{
+ "id": "F11",
+ "question": "요즘 출력(Output) 속성 탭이 이상해요. 설정을 바꾸려고 들어가면 Post Processing 패널만 펼쳐져 보이고, 해상도·프레임 범위·출력 폴더·파일 형식(PNG/EXR) 같은 다른 설정은 제목만 흐리게 접혀 있고 눌러도 안 열려요. Compositing은 꺼 봤고 새 씬을 만들어도 똑같아요. 가끔 저장 안 하고 다시 켜면 괜찮아지기도 하는데, 왜 이러는지, 다시 다른 설정을 보이게 하려면 어떻게 해야 해요? (Mac, Blender 5.2)",
+ "core": [
+  "Properties 편집기 위쪽 검색 칸(돋보기, Ctrl + F)에 글자가 남아 있으면 그 글자와 맞는 패널만 보이고 나머지 패널은 흐리게 접힌다. 'post' 같은 글자가 들어 있으면 Post Processing만 남는다(고장이 아니다)",
+  "검색 칸 오른쪽의 X를 누르거나, 마우스를 Properties 편집기에 두고 Alt + F를 누르거나, 칸의 글자를 지우면 모든 패널이 다시 보인다",
+  "이 검색 글자는 파일에 저장되지 않아서 저장하지 않고 다시 켜면 사라진 것이다. 새 씬을 만들어도 편집기 검색 칸은 그대로라 똑같이 보였다",
+  "Compositing을 끄거나 렌더 엔진을 바꾸는 것과는 관계없다"
+ ],
+ "refs": [
+  "https://docs.blender.org/manual/en/5.2/editors/properties_editor.html",
+  "https://docs.blender.org/manual/en/5.2/render/output/properties/index.html"
+ ],
+ "scene": "dv4_F11_output_search",
+ "language": "en_US",
+ "kind": "scene",
+ "setup": [
+  {
+   "do": "key",
+   "keys": "Ctrl+F",
+   "area": "PROPERTIES"
+  },
+  {
+   "do": "type",
+   "text": "post"
+  },
+  {
+   "do": "key",
+   "keys": "Enter",
+   "area": "PROPERTIES",
+   "move_mouse": false
+  }
+ ],
+ "checks": [
+  {
+   "name": "Properties 검색 칸이 비어 모든 출력 패널이 보임",
+   "expr": "all(a.spaces[0].search_filter == '' for a in C.screen.areas if a.type == 'PROPERTIES')"
+  },
+  {
+   "name": "사용자 장면 그대로(해상도 1280x720, Robot 물체)",
+   "expr": "C.scene.render.resolution_x == 1280 and C.scene.render.resolution_y == 720 and 'Robot' in D.objects"
+  }
+ ],
+ "good": {
+  "Properties 편집기 위에서 Alt+F(검색 지우기)": [
+   {
+    "do": "key",
+    "keys": "Alt+F",
+    "area": "PROPERTIES"
+   }
+  ],
+  "검색 칸 X 단추": [
+   {
+    "do": "operator",
+    "op": "buttons.clear_filter",
+    "area": "PROPERTIES",
+    "label": "X"
+   }
+  ],
+  "검색 칸을 눌러 글자를 모두 지우고 Enter": [
+   {
+    "do": "key",
+    "keys": "Ctrl+F",
+    "area": "PROPERTIES"
+   },
+   {
+    "do": "key",
+    "keys": "Ctrl+A",
+    "area": "PROPERTIES",
+    "move_mouse": false
+   },
+   {
+    "do": "key",
+    "keys": "BACKSPACE",
+    "area": "PROPERTIES",
+    "move_mouse": false
+   },
+   {
+    "do": "key",
+    "keys": "Enter",
+    "area": "PROPERTIES",
+    "move_mouse": false
+   }
+  ]
+ },
+ "bad": {
+  "Post Processing의 Compositing을 끔": [
+   {
+    "do": "set",
+    "owner": "C.scene.render",
+    "prop": "use_compositing",
+    "value": false,
+    "label": "Compositing"
+   }
+  ],
+  "Render 탭에 갔다가 Output 탭으로 돌아옴": [
+   {
+    "do": "set",
+    "owner": "[a for a in C.screen.areas if a.type == 'PROPERTIES'][0].spaces[0]",
+    "prop": "context",
+    "value": "RENDER"
+   },
+   {
+    "do": "set",
+    "owner": "[a for a in C.screen.areas if a.type == 'PROPERTIES'][0].spaces[0]",
+    "prop": "context",
+    "value": "OUTPUT"
+   }
+  ],
+  "렌더 엔진을 Cycles로 바꿈": [
+   {
+    "do": "set",
+    "owner": "C.scene.render",
+    "prop": "engine",
+    "value": "CYCLES",
+    "label": "Render Engine"
+   }
+  ]
+ },
+ "notes": "장면: 기본 장면에 사용자 작업 표시로 해상도 1280x720, 물체 이름 Robot, Properties 편집기는 Output 탭. setup이 Properties 검색 칸(Ctrl+F)에 'post'를 넣는다. 그러면 Post Processing만 펼쳐지고 Format·Frame Range·Stereoscopy·Output·Metadata는 흐리게 접힌다(2026-11-29 화면 캡처로 확인). 검색 글자는 .blend에 저장되지 않는다(장면 스크립트에서 search_filter를 넣고 저장해도 열면 비어 있음, 실행으로 확인). 원글(Blender StackExchange, 5.0.1 Mac)은 Output 속성에 Post Processing만 보이고 Compositing을 끄거나 새 씬을 만들어도 같으며 저장 없이 다시 켜면 가끔 낫는다는 것이고 답이 없었다. 원인은 원글에서 확인되지 않았고, 증상(Post Processing만 남음, 새 씬에서도 같음, 저장 없이 다시 켜면 나음)이 모두 맞는 검색 글자 남음으로 재현했다(doubt). 결과는 Properties 검색 칸이 비었는지와 사용자 장면 그대로인지로 잰다. Alt+F, X 단추(buttons.clear_filter), 글자 지우기가 통과하고 Compositing 끄기·탭 오가기·엔진 바꾸기는 검색 글자가 남아 떨어진다. Load Factory Settings는 사용자 장면을 버리는 길이라 bad 후보였지만 검수대 실행 중 파일을 바꿔 넣어 넣지 않았다."
+}

@@ -1,0 +1,55 @@
+{
+  "id": "no-active-camera",
+  "situation": [
+    "F12를 누르면 카메라가 없다는 오류가 나요",
+    "렌더하려는데 No camera found in scene 이라고 떠요",
+    "카메라를 지웠다가 새로 넣었는데 렌더가 안 돼요"
+  ],
+  "search": "no camera found in scene set active object as camera active camera render numpad 0",
+  "cause": "렌더는 장면의 활성 카메라(Scene Properties의 Camera 칸)로 찍는다. 카메라를 지웠거나 새로 넣은 카메라가 활성 카메라로 정해지지 않으면 렌더할 수 없다.",
+  "steps": [
+    "물체 모드에서 쓸 카메라를 클릭해 고른다(없으면 `Shift+A` > `Camera`(카메라)로 넣는다)",
+    "마우스를 3D 화면에 두고 `Ctrl+Numpad 0`을 누른다. 머리줄 `View`(뷰) > `Cameras`(카메라) > `Set Active Object as Camera`(카메라로 활성 오브젝트를 설정)와 같다",
+    "3D 화면이 그 카메라가 보는 모습으로 바뀐다. 나중에 카메라 시점으로 돌아가려면 `Numpad 0`"
+  ],
+  "check": "`F12`로 렌더하면 오류 없이 카메라가 보는 그림이 나온다",
+  "not": "카메라가 하나뿐이고 활성 카메라가 비어 있으면 `Numpad 0`만 눌러도 그 카메라가 활성 카메라가 된다(Blender 5.2에서 실행으로 확인). 카메라가 여럿일 때 다른 카메라로 바꾸려면 그 카메라를 고르고 `Ctrl+Numpad 0`. 숫자 패드가 없으면 View 메뉴를 쓴다",
+  "refs": [
+    "https://docs.blender.org/manual/en/5.2/editors/3dview/navigate/camera_view.html",
+    "https://docs.blender.org/manual/en/5.2/render/cameras.html"
+  ],
+  "bench": {
+    "scene": "base",
+    "setup": [
+      {
+        "do": "set",
+        "owner": "C.scene",
+        "prop": "camera",
+        "value": null,
+        "label": "Camera"
+      }
+    ],
+    "actions": [
+      {
+        "do": "select_objects",
+        "names": [
+          "Camera"
+        ]
+      },
+      {
+        "do": "key",
+        "keys": "Ctrl+Numpad0"
+      }
+    ],
+    "checks": [
+      {
+        "name": "장면에 활성 카메라가 있다",
+        "expr": "C.scene.camera is not None and C.scene.camera.type == 'CAMERA'"
+      },
+      {
+        "name": "그 카메라로 렌더가 된다",
+        "expr": "render_stats()['luma'] > 0.1"
+      }
+    ]
+  }
+}

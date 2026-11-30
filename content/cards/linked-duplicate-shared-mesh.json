@@ -1,0 +1,33 @@
+{
+  "id": "linked-duplicate-shared-mesh",
+  "situation": ["복사한 물체 하나를 고쳤더니 다른 것도 같이 바뀌어요", "Alt+D로 복제했더니 모양이 같이 움직여요", "복제본만 따로 편집하고 싶어요"],
+  "search": "duplicate linked alt d shared mesh data make single user object data shift d duplicate objects",
+  "cause": "`Alt + D`(Duplicate Linked (연결된 복제))로 만든 복제본은 메시 데이터를 원본과 함께 쓴다. 그래서 Edit Mode에서 한쪽을 고치면 다른 쪽도 바뀐다. `Shift + D`(Duplicate Objects (오브젝트를 복제))는 메시를 따로 복사한다.",
+  "steps": [
+    "Object Mode (오브젝트 모드)에서 따로 고칠 복제본을 고른다",
+    "머리줄 `Object > Relations > Make Single User > Object & Data` (오브젝트 > 관계 > 싱글 유저를 만들기 > 오브젝트 & 데이터)",
+    "또는 Properties (속성) 창의 Object Data Properties (오브젝트 데이터 프로퍼티스, 초록 삼각형) 탭에서 메시 이름 옆의 숫자(함께 쓰는 물체 수)를 누른다"
+  ],
+  "check": "Object Data 탭의 메시 이름 옆 숫자가 사라지고, 복제본을 Edit Mode에서 고쳐도 원본은 그대로다",
+  "not": "처음부터 따로 고칠 복사본이 필요하면 `Shift + D`로 복제한다. 위치·회전·크기는 `Alt + D`로 복제해도 원래 따로다",
+  "refs": ["https://docs.blender.org/manual/en/5.2/scene_layout/object/editing/duplicate_linked.html", "https://docs.blender.org/manual/en/5.2/scene_layout/object/editing/duplicate.html"],
+  "bench": {
+    "scene": "base",
+    "setup": [
+      {"do": "select_objects", "names": ["Cube"]},
+      {"do": "key", "keys": "Alt+D"},
+      {"do": "key", "keys": "X"},
+      {"do": "type", "text": "3"},
+      {"do": "key", "keys": "Enter"}
+    ],
+    "actions": [
+      {"do": "select_objects", "names": ["Cube.001"]},
+      {"do": "menu", "path": "Object > Relations > Make Single User > Object & Data"}
+    ],
+    "checks": [
+      {"name": "두 물체가 메시를 따로 쓴다", "expr": "obj('Cube').data != obj('Cube.001').data"},
+      {"name": "두 물체 모양은 그대로다", "expr": "len(obj('Cube').data.vertices) == 8 and len(obj('Cube.001').data.vertices) == 8"},
+      {"name": "복제본은 옮긴 자리에 있다", "expr": "approx(obj('Cube.001').location.x, 3)"}
+    ]
+  }
+}

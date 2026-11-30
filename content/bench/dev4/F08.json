@@ -1,0 +1,223 @@
+{
+ "id": "F08",
+ "question": "지금 카메라로 보고 있는 원숭이(Suzanne) 모양을 그대로 평평한 판 메시로 만들고 싶어요. 실루엣 용도로 쓸 거라 이 카메라 시점에서 봤을 때 윤곽만 똑같으면 되고, 원래 원숭이는 그대로 남겨 둬야 해요. 지금 보이는 시점의 모양을 평면 메시로 바꾸는 방법이 있나요?",
+ "core": [
+  "원숭이를 Shift + D로 복제(바로 Esc나 오른쪽 클릭으로 제자리)하고, 복제본을 편집 모드에서 A로 다 고른 뒤 카메라가 보는 방향으로 크기를 0으로 납작하게 누르면(S, 축, 0) 카메라에서 본 윤곽 그대로의 평면 메시가 된다",
+  "카메라 방향 축은 카메라 시점(Numpad 0)에서 Transform Orientation을 View로 두고 Z를 쓰거나, 카메라를 골라 Orientation + 로 만든 사용자 방향을 쓴다. Global Z로 누르면 위에서 본 모양이 된다",
+  "다른 길: Grease Pencil의 Line Art(Silhouette)로 윤곽선을 만든 뒤 메시로 바꾸고 카메라 방향으로 납작하게 한다. 이때는 선만 생기므로 면은 따로 채워야 한다",
+  "원본에 바로 하면 원숭이가 납작해진다(복제본에 한다)"
+ ],
+ "refs": [
+  "https://docs.blender.org/manual/en/5.2/scene_layout/object/editing/duplicate.html",
+  "https://docs.blender.org/manual/en/5.2/editors/3dview/controls/orientation.html",
+  "https://docs.blender.org/manual/en/5.2/scene_layout/object/editing/transform/scale.html",
+  "https://docs.blender.org/manual/en/5.2/grease_pencil/modifiers/generate/line_art.html"
+ ],
+ "scene": "dv4_F08_monkey_silhouette",
+ "language": "en_US",
+ "kind": "scene",
+ "setup": [],
+ "checks": [
+  {
+   "name": "원숭이는 그대로(점 507개, 크기 그대로)",
+   "expr": "len(obj('Suzanne').data.vertices) == 507 and approx(obj('Suzanne').dimensions.x, 2.734, 0.01) and approx(obj('Suzanne').dimensions.y, 1.703, 0.01) and approx(obj('Suzanne').dimensions.z, 1.969, 0.01) and all(approx(s, 1.0) for s in obj('Suzanne').scale)"
+  },
+  {
+   "name": "새 메시(또는 커브)가 카메라 시선에 수직인 한 평면 위에 있음",
+   "expr": "(lambda ax, pts: any((lambda P: len(P) > 3 and max(abs((p - P[0]).dot(ax[2])) for p in P) < 0.01)(pts(o)) for o in [o for o in D.objects if o.type in ('MESH', 'CURVE') and o.name != 'Suzanne']))((lambda m: [m.col[i].normalized() for i in range(3)])(D.objects['Camera'].matrix_world.to_3x3()), (lambda o: [o.matrix_world @ v.co for v in evaluated(o.name).to_mesh().vertices]))"
+  },
+  {
+   "name": "그 평면 모양을 카메라 방향으로 보면 원숭이 윤곽과 같음(볼록 껍질 넓이·가로·세로 5% 안)",
+   "expr": "(lambda ax, pts, G: (lambda prof: (lambda ref: any((lambda P: max(abs((p - P[0]).dot(ax[2])) for p in P) < 0.01 and all(abs(a - b) <= 0.05 * b for a, b in zip(prof(P), ref)))(pts(o)) for o in [o for o in D.objects if o.type in ('MESH', 'CURVE') and o.name != 'Suzanne']))(prof(pts(D.objects['Suzanne']))))(lambda P: (lambda Q: (lambda H: [0.5 * abs(sum(Q[H[i]][0] * Q[H[i - 1]][1] - Q[H[i - 1]][0] * Q[H[i]][1] for i in range(len(H)))), max(q[0] for q in Q) - min(q[0] for q in Q), max(q[1] for q in Q) - min(q[1] for q in Q)])(G.convex_hull_2d(Q)))([(p.dot(ax[0]), p.dot(ax[1])) for p in P])))((lambda m: [m.col[i].normalized() for i in range(3)])(D.objects['Camera'].matrix_world.to_3x3()), (lambda o: [o.matrix_world @ v.co for v in evaluated(o.name).to_mesh().vertices]), __import__('mathutils').geometry)"
+  }
+ ],
+ "good": {
+  "Shift+D Esc, 카메라 시점 Orientation View, 편집 모드 A, S Z 0": [
+   {
+    "do": "key",
+    "keys": "Shift+D"
+   },
+   {
+    "do": "key",
+    "keys": "Esc"
+   },
+   {
+    "do": "set",
+    "owner": "C.scene.transform_orientation_slots[0]",
+    "prop": "type",
+    "value": "VIEW",
+    "label": "Transform Orientation"
+   },
+   {
+    "do": "key",
+    "keys": "Tab"
+   },
+   {
+    "do": "key",
+    "keys": "A"
+   },
+   {
+    "do": "key",
+    "keys": "S Z"
+   },
+   {
+    "do": "type",
+    "text": "0"
+   },
+   {
+    "do": "key",
+    "keys": "Enter"
+   },
+   {
+    "do": "key",
+    "keys": "Tab"
+   }
+  ],
+  "Shift+D Esc, 카메라 골라 Orientation +로 사용자 방향 만들고 복제본을 그 Z로 0": [
+   {
+    "do": "key",
+    "keys": "Shift+D"
+   },
+   {
+    "do": "key",
+    "keys": "Esc"
+   },
+   {
+    "do": "select_objects",
+    "names": [
+     "Camera"
+    ]
+   },
+   {
+    "do": "operator",
+    "op": "transform.create_orientation",
+    "props": {
+     "use": true
+    },
+    "label": "+"
+   },
+   {
+    "do": "select_objects",
+    "names": [
+     "Suzanne.001"
+    ]
+   },
+   {
+    "do": "key",
+    "keys": "Tab"
+   },
+   {
+    "do": "key",
+    "keys": "A"
+   },
+   {
+    "do": "key",
+    "keys": "S Z"
+   },
+   {
+    "do": "type",
+    "text": "0"
+   },
+   {
+    "do": "key",
+    "keys": "Enter"
+   },
+   {
+    "do": "key",
+    "keys": "Tab"
+   }
+  ]
+ },
+ "bad": {
+  "Shift+D Esc, Global 방향 그대로 S Z 0(위에서 본 모양)": [
+   {
+    "do": "key",
+    "keys": "Shift+D"
+   },
+   {
+    "do": "key",
+    "keys": "Esc"
+   },
+   {
+    "do": "key",
+    "keys": "Tab"
+   },
+   {
+    "do": "key",
+    "keys": "A"
+   },
+   {
+    "do": "key",
+    "keys": "S Z"
+   },
+   {
+    "do": "type",
+    "text": "0"
+   },
+   {
+    "do": "key",
+    "keys": "Enter"
+   },
+   {
+    "do": "key",
+    "keys": "Tab"
+   }
+  ],
+  "복제 없이 원숭이를 View 방향 S Z 0": [
+   {
+    "do": "set",
+    "owner": "C.scene.transform_orientation_slots[0]",
+    "prop": "type",
+    "value": "VIEW",
+    "label": "Transform Orientation"
+   },
+   {
+    "do": "key",
+    "keys": "Tab"
+   },
+   {
+    "do": "key",
+    "keys": "A"
+   },
+   {
+    "do": "key",
+    "keys": "S Z"
+   },
+   {
+    "do": "type",
+    "text": "0"
+   },
+   {
+    "do": "key",
+    "keys": "Enter"
+   },
+   {
+    "do": "key",
+    "keys": "Tab"
+   }
+  ],
+  "Shift+D Esc, 물체 모드에서 S Z 0(Global)": [
+   {
+    "do": "key",
+    "keys": "Shift+D"
+   },
+   {
+    "do": "key",
+    "keys": "Esc"
+   },
+   {
+    "do": "key",
+    "keys": "S Z"
+   },
+   {
+    "do": "type",
+    "text": "0"
+   },
+   {
+    "do": "key",
+    "keys": "Enter"
+   }
+  ]
+ },
+ "notes": "장면: 원숭이(Suzanne, 점 507개)를 원점에 Z로 30도 돌려 두고, 3D View는 기본 카메라(7.36, -6.93, 4.96에서 원점을 봄) 시점(Numpad 0), 물체 모드·원숭이 골라짐. 원글(Blender StackExchange)은 '지금 시점에서 보이는 모양을 실루엣용 평면 그리드(또는 커브)로 바꾸는 법'이고 채택 답은 Grease Pencil Line Art(Silhouette) → 메시로 바꾸기 → 카메라로 만든 사용자 Transform Orientation의 Z로 0 크기, 면은 따로 채워야 함이었다. 질문의 '지금 시점'을 검수대가 잴 수 있게 카메라 시점으로 정했다. 결과는 원숭이 그대로, 원숭이가 아닌 메시·커브 하나가 카메라 시선(카메라 로컬 Z)에 수직인 한 평면 위에 있는지(0.01 안), 그 점들을 카메라 X·Y로 비췄을 때 볼록 껍질 넓이·가로·세로가 원숭이를 같은 방향으로 비춘 값의 5% 안인지로 잰다(오목한 부분까지는 재지 않음, 카메라 방향 정사영으로 견줌). 복제본을 편집 모드에서 View 방향(카메라 시점의 View = 카메라 축) 또는 카메라로 만든 사용자 방향의 Z로 0 크기 하면 통과하고(실행으로 확인), Global Z로 누르면 평면이 카메라 시선과 어긋나 떨어지고, 복제 없이 원본을 누르면 원숭이 검사에서 떨어진다. Line Art 길은 Grease Pencil을 메시로 바꾸고 면을 채우는 단계가 길어 good에 넣지 않았다(검사는 메시·커브면 받도록 열어 둠, 선만 있는 경우 볼록 껍질 견줌은 통과할 수 있음)."
+}

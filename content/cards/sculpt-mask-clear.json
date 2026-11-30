@@ -1,0 +1,39 @@
+{
+  "id": "sculpt-mask-clear",
+  "situation": [
+    "스컬프트 브러시가 한쪽에서는 안 먹어요",
+    "모델 일부가 까맣게 칠해져 있고 조각이 안 돼요",
+    "스컬프트 마스크를 지우는 법을 알려주세요"
+  ],
+  "search": "sculpt mask clear mask alt m mask menu brush not working dark area sculpt mode",
+  "cause": "Sculpt Mode(스컬프트 모드)에서 마스크가 칠해진 곳(어둡게 보이는 부분)은 브러시가 바꾸지 못하게 막혀 있다. Mask 브러시나 Box Mask로 칠한 마스크는 지울 때까지 남는다.",
+  "steps": [
+    "Sculpt Mode(스컬프트 모드)에서 마우스를 3D 화면에 둔다",
+    "`Alt+M`을 눌러 마스크를 모두 지운다. 머리줄 `Mask`(마스크) 메뉴 > `Clear Mask`(마스크를 지우기)와 같다"
+  ],
+  "check": "어둡게 보이던 부분이 없어지고 브러시가 모델 어디에서나 먹는다",
+  "not": "마스크가 화면에 안 보이면 3D 화면 머리줄 Overlays(오버레이) 메뉴에서 Sculpt Mode의 Mask 표시가 꺼졌을 수 있다. 마스크를 지우는 대신 뒤집으려면 `Mask`(마스크) > `Invert Mask`(마스크를 반전)",
+  "refs": [
+    "https://docs.blender.org/manual/en/5.2/sculpt_paint/sculpting/editing/mask.html"
+  ],
+  "bench": {
+    "scene": "card_sculpt_masked",
+    "setup": [],
+    "actions": [
+      {
+        "do": "key",
+        "keys": "Alt+M"
+      }
+    ],
+    "checks": [
+      {
+        "name": "마스크가 남은 점이 없다",
+        "expr": "'.sculpt_mask' not in obj('Sphere').data.attributes or max(d.value for d in obj('Sphere').data.attributes['.sculpt_mask'].data) < 1e-4"
+      },
+      {
+        "name": "모양은 그대로다",
+        "expr": "len(obj('Sphere').data.vertices) == 482 and approx(obj('Sphere').dimensions.z, 2.0, 0.01)"
+      }
+    ]
+  }
+}

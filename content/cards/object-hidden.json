@@ -1,0 +1,27 @@
+{
+  "id": "object-hidden",
+  "situation": ["물체가 갑자기 사라졌어요", "키를 잘못 눌렀더니 큐브가 안 보여요", "아웃라이너에는 이름이 있는데 화면에는 없어요"],
+  "search": "hide show hidden objects H Alt+H outliner eye icon hide in viewport disappeared",
+  "cause": "`H`(Hide Selected)를 눌러 물체를 숨긴 것이다. 숨긴 물체는 지워진 것이 아니라 Outliner(아웃라이너)에 이름이 남고 눈 아이콘이 닫혀 있다.",
+  "steps": [
+    "마우스를 3D 화면 위에 두고 Object Mode (오브젝트 모드)에서 `Alt + H`를 누른다. 머리줄 `Object > Show/Hide > Show Hidden Objects` (오브젝트 > 표시/숨기기 > 숨겨진 오브젝트를 표시)와 같다",
+    "하나만 다시 보이게 하려면 Outliner (아웃라이너)에서 그 물체 줄 오른쪽의 닫힌 눈 아이콘을 누른다"
+  ],
+  "check": "사라졌던 물체가 제자리에 다시 보인다",
+  "not": "새로 만들거나 `Ctrl + Z`를 여러 번 누를 필요는 없다. 다시 숨기려면 고른 뒤 `H`, 고른 것만 남기려면 `Shift + H`",
+  "refs": ["https://docs.blender.org/manual/en/5.2/scene_layout/object/editing/show_hide.html", "https://docs.blender.org/manual/en/5.2/editors/outliner/interface.html"],
+  "bench": {
+    "scene": "base",
+    "setup": [
+      {"do": "select_objects", "names": ["Cube"]},
+      {"do": "key", "keys": "H"}
+    ],
+    "actions": [
+      {"do": "key", "keys": "Alt+H"}
+    ],
+    "checks": [
+      {"name": "큐브가 다시 보인다", "expr": "obj('Cube').visible_get()"},
+      {"name": "큐브는 그대로다(지우고 새로 만들지 않음)", "expr": "len(obj('Cube').data.vertices) == 8 and obj('Cube').location.length < 1e-4"}
+    ]
+  }
+}

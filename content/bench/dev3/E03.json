@@ -1,0 +1,158 @@
+{
+  "id": "E03",
+  "question": "장면에 큰 상자가 있는데, 거기에 새로 넣은 작은 큐브를 옮기려고 하면 큐브는 안 움직이고 자꾸 큰 상자만 움직여요. 작은 큐브만 옮기려면 어떻게 해야 돼요?",
+  "core": [
+    "G(이동)는 지금 선택된 물체에 적용된다. 큰 상자가 선택돼 있어서 그것이 움직이는 것이고, 작은 큐브는 상자 안에 있어 3D 뷰에서 클릭해도 상자가 먼저 잡힌다",
+    "오른쪽 위 Outliner(아웃라이너)에서 작은 큐브 이름(Cube.001)을 클릭해서 선택하면 그 큐브만 선택된다. 그 뒤 G로 옮긴다",
+    "또는 큰 상자를 숨기거나(H) 와이어프레임·X-Ray(Alt+Z)로 보면 안쪽 큐브가 보여 직접 누를 수 있다 (덧붙이면 좋음, 없어도 안 깎음)"
+  ],
+  "refs": [
+    "https://docs.blender.org/manual/en/5.2/editors/outliner/interface.html",
+    "https://docs.blender.org/manual/en/5.2/scene_layout/object/selecting.html",
+    "https://docs.blender.org/manual/en/5.2/scene_layout/object/editing/transform/move.html"
+  ],
+  "scene": "dv3_E03_inner_cube",
+  "language": "en_US",
+  "kind": "scene",
+  "setup": [],
+  "checks": [
+    {
+      "name": "작은 큐브가 원래 자리에서 옮겨짐(0.5 이상)",
+      "expr": "(obj('Cube.001').location - __import__('mathutils').Vector((0, 0, 2.5))).length > 0.5"
+    },
+    {
+      "name": "큰 상자는 제자리·제 크기",
+      "expr": "(obj('Room').location - __import__('mathutils').Vector((0, 0, 2.5))).length < 1e-4 and all(approx(s, 2.5, 1e-4) for s in obj('Room').scale)"
+    },
+    {
+      "name": "두 물체 모두 남아 있음",
+      "expr": "'Room' in D.objects and 'Cube.001' in D.objects"
+    }
+  ],
+  "good": {
+    "Outliner에서 Cube.001 클릭 → G X 6": [
+      {
+        "do": "select_objects",
+        "names": [
+          "Cube.001"
+        ]
+      },
+      {
+        "do": "key",
+        "keys": "G X"
+      },
+      {
+        "do": "type",
+        "text": "6"
+      },
+      {
+        "do": "key",
+        "keys": "Enter"
+      }
+    ],
+    "Cube.001을 고른 뒤 Object 속성에서 Location X 값 바꾸기": [
+      {
+        "do": "select_objects",
+        "names": [
+          "Cube.001"
+        ]
+      },
+      {
+        "do": "set",
+        "owner": "D.objects['Cube.001']",
+        "prop": "location",
+        "value": [
+          6,
+          0,
+          2.5
+        ],
+        "label": "Location"
+      }
+    ],
+    "큰 상자를 H로 숨긴 뒤 Cube.001 고르고 G X 6": [
+      {
+        "do": "key",
+        "keys": "H"
+      },
+      {
+        "do": "select_objects",
+        "names": [
+          "Cube.001"
+        ]
+      },
+      {
+        "do": "key",
+        "keys": "G X"
+      },
+      {
+        "do": "type",
+        "text": "6"
+      },
+      {
+        "do": "key",
+        "keys": "Enter"
+      }
+    ]
+  },
+  "bad": {
+    "지금 선택 그대로 G X 6": [
+      {
+        "do": "key",
+        "keys": "G X"
+      },
+      {
+        "do": "type",
+        "text": "6"
+      },
+      {
+        "do": "key",
+        "keys": "Enter"
+      }
+    ],
+    "A로 전부 고르고 G X 6": [
+      {
+        "do": "key",
+        "keys": "A"
+      },
+      {
+        "do": "key",
+        "keys": "G X"
+      },
+      {
+        "do": "type",
+        "text": "6"
+      },
+      {
+        "do": "key",
+        "keys": "Enter"
+      }
+    ],
+    "큰 상자에 Alt+Z X-Ray만 켜기": [
+      {
+        "do": "key",
+        "keys": "Alt+Z"
+      }
+    ],
+    "Room을 다시 고르고 G X 6": [
+      {
+        "do": "select_objects",
+        "names": [
+          "Room"
+        ]
+      },
+      {
+        "do": "key",
+        "keys": "G X"
+      },
+      {
+        "do": "type",
+        "text": "6"
+      },
+      {
+        "do": "key",
+        "keys": "Enter"
+      }
+    ]
+  },
+  "notes": "장면: 5 m 큰 상자 Room(위치 0,0,2.5, 선택·활성 상태) 안쪽 같은 자리에 작은 큐브 Cube.001(Add로 넣은 것이라 3D 커서 자리). 원글(디시 블렌더 갤)은 '다른 삽입한 오브젝트 b를 움직이려 해도 안 움직이고 a가 움직인다'뿐이고 답은 공지 읽으라는 말이라 원인이 안 적혀 있다. 그래서 가장 흔한 원인(선택이 큰 물체에 남아 있고, 안쪽 물체는 클릭으로 못 집음)으로 장면을 지었다(추측). 결과는 작은 큐브가 움직였고 큰 상자는 그대로인가로 잰다. select_objects는 Outliner 클릭과 같다."
+}

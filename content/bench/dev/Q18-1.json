@@ -1,0 +1,120 @@
+{
+ "id": "Q18-1",
+ "question": "손잡이로 원기둥 넣을 때 왼쪽 아래에 Add Cylinder 창이 떴는데 실수로 다른 데 눌러서 사라졌어요. 옆면 개수 바꾸고 싶었는데 그 창 다시 못 띄우나요?",
+ "core": [
+  "다른 조작을 하기 전이면 F9(또는 Edit > Adjust Last Operation)로 다시 연다",
+  "그 창에서 Vertices 수를 바꾼다"
+ ],
+ "refs": [
+  "https://docs.blender.org/manual/en/5.2/interface/undo_redo.html#adjust-last-operation",
+  "https://docs.blender.org/manual/en/5.2/modeling/meshes/primitives.html#cylinder"
+ ],
+ "course": "sword",
+ "stage": "grip-add",
+ "scene": "grip_before_add",
+ "language": "en_US",
+ "kind": "scene",
+ "setup": [
+  {
+   "do": "key",
+   "keys": "Shift+A"
+  },
+  {
+   "do": "pick",
+   "label": "Cylinder"
+  }
+ ],
+ "checks": [
+  {
+   "name": "손잡이 원기둥이 하나만 있음",
+   "expr": "len([o for o in D.objects if o.type == 'MESH' and o.name not in ('Cube', 'Cube.001')]) == 1"
+  },
+  {
+   "name": "옆면 개수가 바뀜(32각이 아님)",
+   "expr": "(lambda g: len(g.data.vertices) % 2 == 0 and len(g.data.vertices) >= 6 and len(g.data.vertices) != 64 and len(g.data.polygons) == len(g.data.vertices) // 2 + 2)([o for o in D.objects if o.type == 'MESH' and o.name not in ('Cube', 'Cube.001')][0])"
+  },
+  {
+   "name": "날·가드는 그대로",
+   "expr": "len(obj('Cube').data.vertices) == 9 and len(obj('Cube.001').data.vertices) == 8 and approx(obj('Cube.001').location.z, -1.25) and approx(obj('Cube').scale.z, 1.2)"
+  },
+  {
+   "name": "크기·자리는 넣은 그대로(반지름 1, 높이 2, 원점)",
+   "expr": "(lambda g: all(approx(d, 2.0, 0.05) for d in g.dimensions) and g.location.length < 1e-3)([o for o in D.objects if o.type == 'MESH' and o.name not in ('Cube', 'Cube.001')][0])"
+  }
+ ],
+ "good": {
+  "되돌린 뒤 Vertices를 정해 다시 넣기": [
+   {
+    "do": "key",
+    "keys": "Ctrl+Z"
+   },
+   {
+    "do": "operator",
+    "op": "mesh.primitive_cylinder_add",
+    "props": {
+     "vertices": 12
+    },
+    "labels": {
+     "vertices": "Vertices"
+    }
+   }
+  ],
+  "지우고 Vertices를 정해 다시 넣기": [
+   {
+    "do": "key",
+    "keys": "X"
+   },
+   {
+    "do": "pick",
+    "label": "Delete"
+   },
+   {
+    "do": "operator",
+    "op": "mesh.primitive_cylinder_add",
+    "props": {
+     "vertices": 16
+    },
+    "labels": {
+     "vertices": "Vertices"
+    }
+   }
+  ]
+ },
+ "bad": {
+  "F9로 창만 열고 닫음": [
+   {
+    "do": "key",
+    "keys": "F9"
+   },
+   {
+    "do": "key",
+    "keys": "Esc"
+   }
+  ],
+  "Shift+R(마지막 반복)": [
+   {
+    "do": "key",
+    "keys": "Shift+R"
+   }
+  ],
+  "되돌리기만": [
+   {
+    "do": "key",
+    "keys": "Ctrl+Z"
+   }
+  ],
+  "지우지 않고 새 원기둥을 더 넣음": [
+   {
+    "do": "operator",
+    "op": "mesh.primitive_cylinder_add",
+    "props": {
+     "vertices": 12
+    },
+    "labels": {
+     "vertices": "Vertices"
+    }
+   }
+  ]
+ },
+ "notes": "장면 grip_before_add(scene_scripts/grip_before_add.py)는 grip_new에서 원기둥을 뺀 것이고 setup이 Shift+A > Cylinder를 해서 마지막 작업 조절 창이 사용자와 같이 Add Cylinder를 가리킨다. 핵심의 길(F9 창에서 Vertices 칸 고치기)은 지금 조작 말로 칸을 고칠 수 없어(set은 연산자 다시 실행을 못 함) good에 넣지 못했고, 결과가 같은 '되돌리거나 지운 뒤 Vertices를 정해 다시 넣기'를 operator로 넣었다. 검사는 결과만 본다: 손잡이 원기둥 하나, 32각이 아닌 옆면, 넣은 그대로의 크기·자리, 날·가드 그대로."
+}

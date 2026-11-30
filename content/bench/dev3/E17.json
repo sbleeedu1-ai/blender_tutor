@@ -1,0 +1,170 @@
+{
+ "id": "E17",
+ "question": "하이폴리를 로우폴리로 구워서 노멀 맵을 만들었는데, 로우폴리 안쪽으로 움푹 들어간 부분 모서리를 따라 지저분한 얼룩이 생겨요. 로우폴리를 Shade Flat로 하면 얼룩이 없는데, 둥근 옆면은 부드럽게 보이게 하고 싶어서 Shade Smooth를 쓰고 있어요. 얼룩 없이 부드럽게 하려면 어떻게 해야 하나요?",
+ "core": [
+  "둥근 옆면처럼 완만하게 이어지는 면은 부드럽게 두고, 직각으로 꺾인 모서리는 부드러운 셰이딩이 못 버텨서 얼룩이 생긴다. 그 모서리를 날카롭게(Sharp) 나눠야 한다",
+  "편집 모드에서 직각 모서리 선들을 고르고 Edge > Mark Sharp, 또는 Object > Shade Auto Smooth / Shade Smooth by Angle로 각도 기준으로 날카로운 모서리를 자동으로 나눈다",
+  "전체를 Shade Flat로 되돌리는 것은 둥근 옆면까지 각져 보여 원하는 결과가 아니다. 바꾼 뒤 노멀 맵을 다시 굽는다"
+ ],
+ "refs": [
+  "https://docs.blender.org/manual/en/5.2/modeling/modifiers/normals/smooth_by_angle.html#smooth-by-angle-modifier",
+  "https://docs.blender.org/manual/en/5.2/modeling/meshes/editing/mesh/shading.html#smooth-sharp-edges"
+ ],
+ "scene": "dv3_E17_smooth_bake",
+ "language": "en_US",
+ "kind": "scene",
+ "setup": [],
+ "checks": [
+  {
+   "name": "90도로 꺾인 모서리 전부에서 셰이딩이 나뉨(날카로움)",
+   "expr": "(lambda ns: (exec('\\nef = {}\\nnat = {}\\nfor p in me.polygons:\\n    for l in p.loop_indices:\\n        ef.setdefault(me.loops[l].edge_index, []).append(p)\\n        nat[(p.index, me.loops[l].vertex_index)] = me.corner_normals[l].vector\\nhard_split = True\\nsoft_smooth = True\\nn_hard = n_soft = 0\\nfor e, ps in ef.items():\\n    if len(ps) != 2:\\n        continue\\n    d = ps[0].normal.dot(ps[1].normal)\\n    v = me.edges[e].vertices[0]\\n    s = nat[(ps[0].index, v)].dot(nat[(ps[1].index, v)])\\n    if d < 0.5:\\n        n_hard += 1\\n        hard_split = hard_split and s < 0.9\\n    elif 0.7 < d < 0.99:\\n        n_soft += 1\\n        soft_smooth = soft_smooth and s > 0.99\\nresult = (n_hard, n_soft, hard_split, soft_smooth)\\n', ns), ns['result'][0] >= 10 and ns['result'][2])[1])({'me': evaluated('Pad').data})"
+  },
+  {
+   "name": "완만한 옆면(22.5도) 모서리는 여전히 부드러움",
+   "expr": "(lambda ns: (exec('\\nef = {}\\nnat = {}\\nfor p in me.polygons:\\n    for l in p.loop_indices:\\n        ef.setdefault(me.loops[l].edge_index, []).append(p)\\n        nat[(p.index, me.loops[l].vertex_index)] = me.corner_normals[l].vector\\nhard_split = True\\nsoft_smooth = True\\nn_hard = n_soft = 0\\nfor e, ps in ef.items():\\n    if len(ps) != 2:\\n        continue\\n    d = ps[0].normal.dot(ps[1].normal)\\n    v = me.edges[e].vertices[0]\\n    s = nat[(ps[0].index, v)].dot(nat[(ps[1].index, v)])\\n    if d < 0.5:\\n        n_hard += 1\\n        hard_split = hard_split and s < 0.9\\n    elif 0.7 < d < 0.99:\\n        n_soft += 1\\n        soft_smooth = soft_smooth and s > 0.99\\nresult = (n_hard, n_soft, hard_split, soft_smooth)\\n', ns), ns['result'][1] >= 10 and ns['result'][3])[1])({'me': evaluated('Pad').data})"
+  }
+ ],
+ "good": {
+  "Object > Shade Auto Smooth(각도 기준)": [
+   {
+    "do": "select_objects",
+    "names": [
+     "Pad"
+    ]
+   },
+   {
+    "do": "menu",
+    "path": "Object > Shade Auto Smooth"
+   }
+  ],
+  "각진 모서리 선을 골라 Ctrl+E > Mark Sharp": [
+   {
+    "do": "select_objects",
+    "names": [
+     "Pad"
+    ]
+   },
+   {
+    "do": "key",
+    "keys": "Tab"
+   },
+   {
+    "do": "key",
+    "keys": "2"
+   },
+   {
+    "do": "select_elements",
+    "elem": "edge",
+    "where": "abs(z) < 0.01 or abs(z - 0.75) < 0.01 or abs(z - 1.0) < 0.01"
+   },
+   {
+    "do": "key",
+    "keys": "Ctrl+E"
+   },
+   {
+    "do": "pick",
+    "label": "Mark Sharp"
+   },
+   {
+    "do": "key",
+    "keys": "Tab"
+   }
+  ],
+  "Object > Shade Smooth by Angle": [
+   {
+    "do": "select_objects",
+    "names": [
+     "Pad"
+    ]
+   },
+   {
+    "do": "operator",
+    "op": "object.shade_smooth_by_angle"
+   }
+  ]
+ },
+ "bad": {
+  "Shade Flat로 바꿈": [
+   {
+    "do": "select_objects",
+    "names": [
+     "Pad"
+    ]
+   },
+   {
+    "do": "menu",
+    "path": "Object > Shade Flat"
+   }
+  ],
+  "Shade Smooth를 다시 누름": [
+   {
+    "do": "select_objects",
+    "names": [
+     "Pad"
+    ]
+   },
+   {
+    "do": "menu",
+    "path": "Object > Shade Smooth"
+   }
+  ],
+  "편집 모드에서 모두 골라 Recalculate Outside": [
+   {
+    "do": "select_objects",
+    "names": [
+     "Pad"
+    ]
+   },
+   {
+    "do": "key",
+    "keys": "Tab"
+   },
+   {
+    "do": "key",
+    "keys": "A"
+   },
+   {
+    "do": "key",
+    "keys": "Shift+N"
+   },
+   {
+    "do": "key",
+    "keys": "Tab"
+   }
+  ],
+  "각진 모서리를 골라 Clear Sharp": [
+   {
+    "do": "select_objects",
+    "names": [
+     "Pad"
+    ]
+   },
+   {
+    "do": "key",
+    "keys": "Tab"
+   },
+   {
+    "do": "key",
+    "keys": "2"
+   },
+   {
+    "do": "select_elements",
+    "elem": "edge",
+    "where": "abs(z) < 0.01 or abs(z - 0.75) < 0.01 or abs(z - 1.0) < 0.01"
+   },
+   {
+    "do": "key",
+    "keys": "Ctrl+E"
+   },
+   {
+    "do": "pick",
+    "label": "Clear Sharp"
+   },
+   {
+    "do": "key",
+    "keys": "Tab"
+   }
+  ]
+ },
+ "notes": "장면: 16각 원통 위 면을 안쪽으로 0.25 들인 낮은 폴리 패드, 전체 Shade Smooth. 90도로 꺾인 모서리(바닥 둘레, 윗면 바깥·안쪽 둘레, 안쪽 바닥 둘레)는 면 노멀 사이각이 60도를 넘고, 옆면 모서리는 22.5도다. 검사는 모디파이어까지 적용된 모양의 모서리 구석 노멀로 재서, 90도 모서리의 양쪽 면 노멀이 같지 않고(나뉨) 22.5도 모서리의 노멀은 같은지(부드러움)를 본다. 그래서 Mark Sharp, Shade Auto Smooth(모디파이어), Shade Smooth by Angle이 모두 통과하고, Shade Flat은 옆면까지 나뉘어 떨어진다. 굽기 자체는 하이폴리가 필요해 장면에 넣지 않았고, 얼룩의 원인(부드러운 셰이딩이 직각 오목 모서리를 못 버팀)은 원 글의 답을 따랐다."
+}

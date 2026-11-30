@@ -1,0 +1,300 @@
+{
+  "id": "E07",
+  "question": "상자 위에 뚜껑 같은 판을 하나 올려놨어요. 이 뚜껑을 상자랑 맞닿은 뒤쪽 모서리를 축으로 해서 열듯이 돌리고 싶은데, 그냥 R로 돌리면 뚜껑이 제 가운데를 중심으로 빙글 돌아버려요. 상자는 그대로 두고 뚜껑만 그 모서리를 축으로 돌리려면 어떻게 해요? 상자가 비스듬하게 놓여 있어서 X나 Y 축으로는 안 맞는 것 같아요.",
+  "core": [
+    "회전은 기본으로 선택한 물체의 가운데(Pivot)를 중심으로 도니까, 돌릴 축이 될 모서리 자리로 중심(피벗)을 옮겨야 한다",
+    "뚜껑을 편집 모드에서 그 모서리를 골라 Shift + S > Cursor to Selected로 3D 커서를 모서리에 놓는다. 물체 모드로 돌아와 Pivot Point를 3D Cursor로 바꾸거나, Object > Set Origin > Origin to 3D Cursor로 뚜껑의 원점을 모서리로 옮긴다",
+    "비스듬한 모서리 방향으로 돌리려면 뚜껑 자신의 축(Local)으로 돌린다: R을 누르고 모서리 방향 축 글자(X)를 두 번 눌러 Local 축으로 한 뒤 각도를 입력한다. 전역 X·Y·Z로는 그 방향이 안 나온다",
+    "상자는 선택하지 않고 뚜껑만 선택된 상태에서 돌리므로 상자는 움직이지 않는다"
+  ],
+  "refs": [
+    "https://docs.blender.org/manual/en/5.2/scene_layout/object/editing/transform/rotate.html",
+    "https://docs.blender.org/manual/en/5.2/editors/3dview/controls/pivot_point/index.html",
+    "https://docs.blender.org/manual/en/5.2/scene_layout/object/origin.html",
+    "https://docs.blender.org/manual/en/5.2/editors/3dview/3d_cursor.html",
+    "https://docs.blender.org/manual/en/5.2/scene_layout/object/editing/transform/control/axis_locking.html"
+  ],
+  "scene": "dv3_E07_hinge_lid",
+  "language": "en_US",
+  "kind": "scene",
+  "setup": [],
+  "checks": [
+    {
+      "name": "물체 모드, 뚜껑·상자 둘 다 있음",
+      "expr": "mode == 'OBJECT' and 'Lid' in D.objects and 'Base' in D.objects"
+    },
+    {
+      "name": "상자는 제자리(위치·회전·크기 그대로)",
+      "expr": "(obj('Base').location - __import__('mathutils').Vector((0, 0, 0.5))).length < 1e-4 and approx(obj('Base').rotation_euler.z, math.radians(30), 1e-4) and approx(obj('Base').rotation_euler.x, 0, 1e-4) and approx(obj('Base').rotation_euler.y, 0, 1e-4) and all(approx(s, 1.0, 1e-4) for s in obj('Base').scale)"
+    },
+    {
+      "name": "뚜껑이 모서리(축) 둘레로 돌았음: 뚜껑 모든 점의 축까지 거리가 처음과 같고 모서리 두 점은 축 위",
+      "expr": "(lambda mu: (lambda H0, H1, M0: (lambda d: (lambda dist: (lambda orig, cur: len(orig) == 8 and all(abs(a - b) < 2e-3 for a, b in zip(orig, cur)))(sorted(dist(M0 @ mu.Vector((sx, sy, sz))) for sx in (-1, 1) for sy in (-0.75, 0.75) for sz in (-0.05, 0.05)), sorted(dist(obj('Lid').matrix_world @ v.co) for v in obj('Lid').data.vertices)))(lambda p: ((p - H0) - d * (p - H0).dot(d)).length))((H1 - H0).normalized()))(obj('Base').matrix_world @ mu.Vector((-1, 0.75, 0.5)), obj('Base').matrix_world @ mu.Vector((1, 0.75, 0.5)), mu.Matrix.Translation((0, 0, 1.05)) @ mu.Matrix.Rotation(math.radians(30), 4, 'Z')))(__import__('mathutils'))"
+    },
+    {
+      "name": "뚜껑 윗면(가장 넓은 두 면 중 위를 향한 쪽)의 세계 좌표 법선이 30도 이상 기울어짐",
+      "expr": "(lambda m, ps: max((m @ p.normal).normalized().z for p in sorted(ps, key=lambda q: -q.area)[:2]) < 0.87)(obj('Lid').matrix_world.to_3x3(), obj('Lid').data.polygons)"
+    }
+  ],
+  "good": {
+    "뚜껑 편집 모드에서 모서리 고르고 Cursor to Selected → Origin to 3D Cursor → R X X 60": [
+      {
+        "do": "key",
+        "keys": "Tab"
+      },
+      {
+        "do": "select_elements",
+        "elem": "edge",
+        "where": "abs(x + 0.375) < 0.01 and abs(y - 0.6495) < 0.01 and abs(z - 1.0) < 0.01"
+      },
+      {
+        "do": "key",
+        "keys": "Shift+S"
+      },
+      {
+        "do": "pick",
+        "label": "Cursor to Selected"
+      },
+      {
+        "do": "key",
+        "keys": "Tab"
+      },
+      {
+        "do": "menu",
+        "path": "Object > Set Origin > Origin to 3D Cursor"
+      },
+      {
+        "do": "key",
+        "keys": "R X X"
+      },
+      {
+        "do": "type",
+        "text": "60"
+      },
+      {
+        "do": "key",
+        "keys": "Enter"
+      }
+    ],
+    "Cursor to Selected → Pivot Point를 3D Cursor로 → R X X 60": [
+      {
+        "do": "key",
+        "keys": "Tab"
+      },
+      {
+        "do": "select_elements",
+        "elem": "edge",
+        "where": "abs(x + 0.375) < 0.01 and abs(y - 0.6495) < 0.01 and abs(z - 1.0) < 0.01"
+      },
+      {
+        "do": "key",
+        "keys": "Shift+S"
+      },
+      {
+        "do": "pick",
+        "label": "Cursor to Selected"
+      },
+      {
+        "do": "key",
+        "keys": "Tab"
+      },
+      {
+        "do": "set",
+        "owner": "C.scene.tool_settings",
+        "prop": "transform_pivot_point",
+        "value": "CURSOR",
+        "label": "Transform Pivot Point"
+      },
+      {
+        "do": "key",
+        "keys": "R X X"
+      },
+      {
+        "do": "type",
+        "text": "60"
+      },
+      {
+        "do": "key",
+        "keys": "Enter"
+      }
+    ]
+  },
+  "bad": {
+    "그냥 R X X 60(중심은 뚜껑 가운데 그대로)": [
+      {
+        "do": "key",
+        "keys": "R X X"
+      },
+      {
+        "do": "type",
+        "text": "60"
+      },
+      {
+        "do": "key",
+        "keys": "Enter"
+      }
+    ],
+    "커서·Pivot은 맞췄지만 전역 Z로 R Z 60": [
+      {
+        "do": "key",
+        "keys": "Tab"
+      },
+      {
+        "do": "select_elements",
+        "elem": "edge",
+        "where": "abs(x + 0.375) < 0.01 and abs(y - 0.6495) < 0.01 and abs(z - 1.0) < 0.01"
+      },
+      {
+        "do": "key",
+        "keys": "Shift+S"
+      },
+      {
+        "do": "pick",
+        "label": "Cursor to Selected"
+      },
+      {
+        "do": "key",
+        "keys": "Tab"
+      },
+      {
+        "do": "set",
+        "owner": "C.scene.tool_settings",
+        "prop": "transform_pivot_point",
+        "value": "CURSOR",
+        "label": "Transform Pivot Point"
+      },
+      {
+        "do": "key",
+        "keys": "R Z"
+      },
+      {
+        "do": "type",
+        "text": "60"
+      },
+      {
+        "do": "key",
+        "keys": "Enter"
+      }
+    ],
+    "커서·Pivot은 맞췄지만 전역 X로 R X 60": [
+      {
+        "do": "key",
+        "keys": "Tab"
+      },
+      {
+        "do": "select_elements",
+        "elem": "edge",
+        "where": "abs(x + 0.375) < 0.01 and abs(y - 0.6495) < 0.01 and abs(z - 1.0) < 0.01"
+      },
+      {
+        "do": "key",
+        "keys": "Shift+S"
+      },
+      {
+        "do": "pick",
+        "label": "Cursor to Selected"
+      },
+      {
+        "do": "key",
+        "keys": "Tab"
+      },
+      {
+        "do": "set",
+        "owner": "C.scene.tool_settings",
+        "prop": "transform_pivot_point",
+        "value": "CURSOR",
+        "label": "Transform Pivot Point"
+      },
+      {
+        "do": "key",
+        "keys": "R X"
+      },
+      {
+        "do": "type",
+        "text": "60"
+      },
+      {
+        "do": "key",
+        "keys": "Enter"
+      }
+    ],
+    "커서·Pivot은 맞췄지만 Local Y로 R Y Y 60": [
+      {
+        "do": "key",
+        "keys": "Tab"
+      },
+      {
+        "do": "select_elements",
+        "elem": "edge",
+        "where": "abs(x + 0.375) < 0.01 and abs(y - 0.6495) < 0.01 and abs(z - 1.0) < 0.01"
+      },
+      {
+        "do": "key",
+        "keys": "Shift+S"
+      },
+      {
+        "do": "pick",
+        "label": "Cursor to Selected"
+      },
+      {
+        "do": "key",
+        "keys": "Tab"
+      },
+      {
+        "do": "set",
+        "owner": "C.scene.tool_settings",
+        "prop": "transform_pivot_point",
+        "value": "CURSOR",
+        "label": "Transform Pivot Point"
+      },
+      {
+        "do": "key",
+        "keys": "R Y Y"
+      },
+      {
+        "do": "type",
+        "text": "60"
+      },
+      {
+        "do": "key",
+        "keys": "Enter"
+      }
+    ],
+    "Pivot 설정 없이 3D 커서만 옮기고 R X X 60": [
+      {
+        "do": "key",
+        "keys": "Tab"
+      },
+      {
+        "do": "select_elements",
+        "elem": "edge",
+        "where": "abs(x + 0.375) < 0.01 and abs(y - 0.6495) < 0.01 and abs(z - 1.0) < 0.01"
+      },
+      {
+        "do": "key",
+        "keys": "Shift+S"
+      },
+      {
+        "do": "pick",
+        "label": "Cursor to Selected"
+      },
+      {
+        "do": "key",
+        "keys": "Tab"
+      },
+      {
+        "do": "key",
+        "keys": "R X X"
+      },
+      {
+        "do": "type",
+        "text": "60"
+      },
+      {
+        "do": "key",
+        "keys": "Enter"
+      }
+    ]
+  },
+  "notes": "장면: 30도 돌려 놓은 상자 Base(2x1.5x1)와 그 위 뚜껑 Lid(2x1.5x0.1, 원점은 가운데). 뚜껑이 상자 뒷모서리(뚜껑 아래 뒷변)를 축으로 열려야 한다. 원글(Stack Exchange)은 맞닿은 모서리 고리 축으로 한 물체만 돌리기(해결: 고리에 3D 커서와 사용자 방향을 만들고 커서 기준 회전)이고, 장면은 이 상황을 상자·뚜껑으로 줄여 지은 것이다. 검사는 뚜껑 여덟 점의 모서리 직선까지 거리가 처음 값과 같은지(그 직선을 축으로 한 강체 회전이어야 거리가 모두 그대로)로 잰다: 다른 물체 회전축·피벗을 쓴 길은 거리가 달라져 실패. 옮김 거리는 윗면 기울기 30도 이상으로 잰다. 기울기 검사는 뚜껑 물체 변환이 아니라 메시 면의 세계 좌표 법선으로 잰다(편집 모드에서 돌려도 통과)."
+}

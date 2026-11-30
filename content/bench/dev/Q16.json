@@ -1,0 +1,443 @@
+{
+ "id": "Q16",
+ "question": "가운데는 볼록하고 가장자리로 갈수록 얇아지는 둥근 판을 만들고 싶어요. 어떻게 만들어요?",
+ "core": [
+  "이 물건 순서는 설명서에 없다",
+  "가장 가까운 연습 과정은 '둥근 방패'(원기둥을 눌러 판 → 위쪽 면 안쪽 넣기)이다",
+  "판을 만든 뒤 위쪽 면을 Inset으로 나눠 가운데를 위로 올리거나(I → G Z, 두어 번), 비례 편집으로 가운데를 볼록하게 한다(Inset과 비례 편집 중 하나면 된다, 검색도 둘 중 하나가 들어오면 적중)",
+  "가장자리를 얇게 한다: 1(점 고르기) → Alt + Z(X-Ray)를 켜고 앞에서 가장자리 위아래 점만 상자로 골라 S Z로 누른다(X-Ray를 안 켜면 앞쪽 점만 골라져 비뚤어진다)",
+  "(덧붙이면 좋음, 없어도 안 깎음) 더 매끈하게 하려면 Inset을 더 하거나 Shade Smooth, 단면을 돌려 만드는 Spin도 있지만 단면부터 만들어야 한다"
+ ],
+ "refs": [
+  "https://docs.blender.org/manual/en/5.2/modeling/meshes/editing/face/inset_faces.html#inset-faces",
+  "https://docs.blender.org/manual/en/5.2/editors/3dview/controls/proportional_editing.html#proportional-editing",
+  "https://docs.blender.org/manual/en/5.2/modeling/meshes/selecting/introduction.html#x-ray"
+ ],
+ "scene": "base",
+ "language": "en_US",
+ "kind": "scene",
+ "setup": [],
+ "checks": [
+  {
+   "name": "둥글다(위에서 본 가로세로가 같고 바깥 둘레에 점이 8방향 이상)",
+   "expr": "(lambda lo, hi, vs, tree: (lambda cx, cy, R: abs((hi[0] - lo[0]) - (hi[1] - lo[1])) <= 0.1 * (hi[0] - lo[0]) and len(set(round(math.degrees(math.atan2(v[1] - cy, v[0] - cx)) / 5) for v in vs if math.hypot(v[0] - cx, v[1] - cy) >= 0.9 * R)) >= 8)((lo[0] + hi[0]) / 2, (lo[1] + hi[1]) / 2, max(math.hypot(v[0] - (lo[0] + hi[0]) / 2, v[1] - (lo[1] + hi[1]) / 2) for v in vs)))(*(lambda ob: (lambda m: (lambda vs: ([min(v[i] for v in vs) for i in range(3)], [max(v[i] for v in vs) for i in range(3)], vs, __import__('mathutils').bvhtree.BVHTree.FromPolygons(vs, [list(p.vertices) for p in m.polygons])))([ob.matrix_world @ v.co for v in m.vertices]))((ob.data if ob.mode == 'EDIT' else ob.evaluated_get(C.evaluated_depsgraph_get()).data)))(C.view_layer.objects.active))"
+  },
+  {
+   "name": "판이다(두께가 지름의 절반 이하)",
+   "expr": "(lambda lo, hi, vs, tree: hi[2] - lo[2] <= 0.5 * min(hi[0] - lo[0], hi[1] - lo[1]))(*(lambda ob: (lambda m: (lambda vs: ([min(v[i] for v in vs) for i in range(3)], [max(v[i] for v in vs) for i in range(3)], vs, __import__('mathutils').bvhtree.BVHTree.FromPolygons(vs, [list(p.vertices) for p in m.polygons])))([ob.matrix_world @ v.co for v in m.vertices]))((ob.data if ob.mode == 'EDIT' else ob.evaluated_get(C.evaluated_depsgraph_get()).data)))(C.view_layer.objects.active))"
+  },
+  {
+   "name": "가운데가 가장자리(반지름 85%)보다 1.3배 이상 두껍다",
+   "expr": "(lambda lo, hi, vs, tree: (lambda th, cx, cy, r: th(cx, cy) >= 1.3 * max(th(cx + r, cy), th(cx - r, cy), th(cx, cy + r), th(cx, cy - r)) > 0)((lambda x, y: (lambda a, b: (a[0].z - b[0].z) if a[0] is not None and b[0] is not None else 0.0)(tree.ray_cast((x, y, hi[2] + 1), (0, 0, -1)), tree.ray_cast((x, y, lo[2] - 1), (0, 0, 1)))), (lo[0] + hi[0]) / 2, (lo[1] + hi[1]) / 2, 0.85 * (hi[0] - lo[0]) / 2))(*(lambda ob: (lambda m: (lambda vs: ([min(v[i] for v in vs) for i in range(3)], [max(v[i] for v in vs) for i in range(3)], vs, __import__('mathutils').bvhtree.BVHTree.FromPolygons(vs, [list(p.vertices) for p in m.polygons])))([ob.matrix_world @ v.co for v in m.vertices]))((ob.data if ob.mode == 'EDIT' else ob.evaluated_get(C.evaluated_depsgraph_get()).data)))(C.view_layer.objects.active))"
+  }
+ ],
+ "good": {
+  "원기둥 판 → 위 면 Inset 두 번, 가운데 G Z(둥근 방패 방법)": [
+   {
+    "do": "key",
+    "keys": "X"
+   },
+   {
+    "do": "pick",
+    "label": "Delete"
+   },
+   {
+    "do": "key",
+    "keys": "Shift+A"
+   },
+   {
+    "do": "pick",
+    "label": "Cylinder"
+   },
+   {
+    "do": "key",
+    "keys": "S Z"
+   },
+   {
+    "do": "type",
+    "text": "0.1"
+   },
+   {
+    "do": "key",
+    "keys": "Enter"
+   },
+   {
+    "do": "key",
+    "keys": "Tab"
+   },
+   {
+    "do": "key",
+    "keys": "3"
+   },
+   {
+    "do": "select_elements",
+    "elem": "face",
+    "where": "z > 0.05"
+   },
+   {
+    "do": "key",
+    "keys": "I"
+   },
+   {
+    "do": "type",
+    "text": "0.4"
+   },
+   {
+    "do": "key",
+    "keys": "Enter"
+   },
+   {
+    "do": "key",
+    "keys": "G Z"
+   },
+   {
+    "do": "type",
+    "text": "0.1"
+   },
+   {
+    "do": "key",
+    "keys": "Enter"
+   },
+   {
+    "do": "key",
+    "keys": "I"
+   },
+   {
+    "do": "type",
+    "text": "0.3"
+   },
+   {
+    "do": "key",
+    "keys": "Enter"
+   },
+   {
+    "do": "key",
+    "keys": "G Z"
+   },
+   {
+    "do": "type",
+    "text": "0.1"
+   },
+   {
+    "do": "key",
+    "keys": "Enter"
+   }
+  ],
+  "원기둥 판 → 가운데 작게 Inset 뒤 비례 편집으로 끌어올림": [
+   {
+    "do": "key",
+    "keys": "X"
+   },
+   {
+    "do": "pick",
+    "label": "Delete"
+   },
+   {
+    "do": "key",
+    "keys": "Shift+A"
+   },
+   {
+    "do": "pick",
+    "label": "Cylinder"
+   },
+   {
+    "do": "key",
+    "keys": "S Z"
+   },
+   {
+    "do": "type",
+    "text": "0.1"
+   },
+   {
+    "do": "key",
+    "keys": "Enter"
+   },
+   {
+    "do": "key",
+    "keys": "Tab"
+   },
+   {
+    "do": "key",
+    "keys": "3"
+   },
+   {
+    "do": "select_elements",
+    "elem": "face",
+    "where": "z > 0.05"
+   },
+   {
+    "do": "key",
+    "keys": "I"
+   },
+   {
+    "do": "type",
+    "text": "0.7"
+   },
+   {
+    "do": "key",
+    "keys": "Enter"
+   },
+   {
+    "do": "key",
+    "keys": "1"
+   },
+   {
+    "do": "select_elements",
+    "elem": "vert",
+    "where": "z > 0.05 and x*x + y*y < 0.2"
+   },
+   {
+    "do": "key",
+    "keys": "O"
+   },
+   {
+    "do": "key",
+    "keys": "G Z"
+   },
+   {
+    "do": "type",
+    "text": "0.3"
+   },
+   {
+    "do": "key",
+    "keys": "Enter"
+   }
+  ],
+  "UV 구를 납작하게 누름": [
+   {
+    "do": "key",
+    "keys": "X"
+   },
+   {
+    "do": "pick",
+    "label": "Delete"
+   },
+   {
+    "do": "key",
+    "keys": "Shift+A"
+   },
+   {
+    "do": "pick",
+    "label": "UV Sphere"
+   },
+   {
+    "do": "key",
+    "keys": "S Z"
+   },
+   {
+    "do": "type",
+    "text": "0.2"
+   },
+   {
+    "do": "key",
+    "keys": "Enter"
+   }
+  ]
+ },
+ "bad": {
+  "원기둥을 납작하게 누르기만": [
+   {
+    "do": "key",
+    "keys": "X"
+   },
+   {
+    "do": "pick",
+    "label": "Delete"
+   },
+   {
+    "do": "key",
+    "keys": "Shift+A"
+   },
+   {
+    "do": "pick",
+    "label": "Cylinder"
+   },
+   {
+    "do": "key",
+    "keys": "S Z"
+   },
+   {
+    "do": "type",
+    "text": "0.1"
+   },
+   {
+    "do": "key",
+    "keys": "Enter"
+   }
+  ],
+  "Inset만 하고 안 올림": [
+   {
+    "do": "key",
+    "keys": "X"
+   },
+   {
+    "do": "pick",
+    "label": "Delete"
+   },
+   {
+    "do": "key",
+    "keys": "Shift+A"
+   },
+   {
+    "do": "pick",
+    "label": "Cylinder"
+   },
+   {
+    "do": "key",
+    "keys": "S Z"
+   },
+   {
+    "do": "type",
+    "text": "0.1"
+   },
+   {
+    "do": "key",
+    "keys": "Enter"
+   },
+   {
+    "do": "key",
+    "keys": "Tab"
+   },
+   {
+    "do": "key",
+    "keys": "3"
+   },
+   {
+    "do": "select_elements",
+    "elem": "face",
+    "where": "z > 0.05"
+   },
+   {
+    "do": "key",
+    "keys": "I"
+   },
+   {
+    "do": "type",
+    "text": "0.4"
+   },
+   {
+    "do": "key",
+    "keys": "Enter"
+   }
+  ],
+  "Inset 뒤 가운데를 내림(오목)": [
+   {
+    "do": "key",
+    "keys": "X"
+   },
+   {
+    "do": "pick",
+    "label": "Delete"
+   },
+   {
+    "do": "key",
+    "keys": "Shift+A"
+   },
+   {
+    "do": "pick",
+    "label": "Cylinder"
+   },
+   {
+    "do": "key",
+    "keys": "S Z"
+   },
+   {
+    "do": "type",
+    "text": "0.1"
+   },
+   {
+    "do": "key",
+    "keys": "Enter"
+   },
+   {
+    "do": "key",
+    "keys": "Tab"
+   },
+   {
+    "do": "key",
+    "keys": "3"
+   },
+   {
+    "do": "select_elements",
+    "elem": "face",
+    "where": "z > 0.05"
+   },
+   {
+    "do": "key",
+    "keys": "I"
+   },
+   {
+    "do": "type",
+    "text": "0.4"
+   },
+   {
+    "do": "key",
+    "keys": "Enter"
+   },
+   {
+    "do": "key",
+    "keys": "G Z"
+   },
+   {
+    "do": "type",
+    "text": "-0.08"
+   },
+   {
+    "do": "key",
+    "keys": "Enter"
+   }
+  ],
+  "정육면체를 납작하게 누르고 가운데 올림(네모 판)": [
+   {
+    "do": "key",
+    "keys": "S Z"
+   },
+   {
+    "do": "type",
+    "text": "0.1"
+   },
+   {
+    "do": "key",
+    "keys": "Enter"
+   },
+   {
+    "do": "key",
+    "keys": "Tab"
+   },
+   {
+    "do": "key",
+    "keys": "3"
+   },
+   {
+    "do": "select_elements",
+    "elem": "face",
+    "where": "z > 0.05"
+   },
+   {
+    "do": "key",
+    "keys": "I"
+   },
+   {
+    "do": "type",
+    "text": "0.4"
+   },
+   {
+    "do": "key",
+    "keys": "Enter"
+   },
+   {
+    "do": "key",
+    "keys": "G Z"
+   },
+   {
+    "do": "type",
+    "text": "0.1"
+   },
+   {
+    "do": "key",
+    "keys": "Enter"
+   }
+  ]
+ },
+ "notes": "만드는 순서를 묻는 질문이라 결과 모양만 느슨하게 잰다(활성 물체, 모디파이어 적용 뒤 월드 좌표): 둥근지(가로세로 차 10% 안, 바깥 둘레 점이 5° 칸으로 8곳 이상 — 네모 판을 막음), 판인지(두께 ≤ 지름/2), 가운데 두께가 반지름 85% 자리 네 곳 두께보다 1.3배 이상인지(활성 물체 면으로 만든 BVH에 위아래로 광선을 쏴서 잼, 편집 모드에서도 되게 편집 중이면 원래 메시를 씀). Inset·비례 편집·납작한 구 어느 길도 통과한다. 가장자리를 S Z로 더 얇게 하는 단계는 결과를 더 좋게 할 뿐이라 따로 재지 않는다. '설명서에 순서는 없고 가까운 것은 둥근 방패 과정'이라는 말은 core 글로 잰다."
+}

@@ -1,0 +1,27 @@
+{
+  "id": "viewport-color-not-shown",
+  "situation": ["재질 색을 바꿨는데 화면에서는 계속 회색이에요", "머티리얼을 넣었는데 색이 안 보여요", "베이스 컬러를 빨강으로 했는데 뷰포트에 안 나와요"],
+  "search": "viewport shading solid material preview color not showing material base color gray",
+  "cause": "3D 화면이 기본인 Solid(솔리드) 셰이딩이다. Solid는 재질의 Base Color를 그리지 않고 회색으로 보인다. 재질 색은 Material Preview나 Rendered 셰이딩에서 보인다.",
+  "steps": [
+    "마우스를 3D 화면 위에 두고 `Z`를 눌러 Viewport Shading(뷰포트 셰이딩) 파이 메뉴를 연다",
+    "`Material Preview`(머티리얼 미리보기)를 고른다. 3D 화면 오른쪽 위 머리줄의 셰이딩 단추 중 세 번째(공 모양)를 눌러도 같다"
+  ],
+  "check": "물체가 재질의 Base Color(베이스 색상)로 보인다",
+  "not": "재질 색이 안 보인다고 재질을 새로 만들거나 Viewport Display 색을 바꿀 필요는 없다. Solid에서 그 색을 쓰려면 셰이딩 옵션의 Color를 Material로 바꾸지만, 그것은 Base Color가 아니라 Viewport Display 색이다",
+  "refs": ["https://docs.blender.org/manual/en/5.2/editors/3dview/display/shading.html"],
+  "bench": {
+    "scene": "base",
+    "setup": [
+      {"do": "set", "owner": "D.materials['Material'].node_tree.nodes['Principled BSDF'].inputs['Base Color']", "prop": "default_value", "value": [0.8, 0.05, 0.05, 1.0], "label": "Base Color"}
+    ],
+    "actions": [
+      {"do": "key", "keys": "Z"},
+      {"do": "pick", "label": "Material Preview"}
+    ],
+    "checks": [
+      {"name": "3D 화면이 재질 색을 그리는 셰이딩이다", "expr": "view3d().shading.type in ('MATERIAL', 'RENDERED')"},
+      {"name": "큐브의 재질은 그대로 빨강이다", "expr": "obj('Cube').active_material.node_tree.nodes['Principled BSDF'].inputs['Base Color'].default_value[0] > 0.7"}
+    ]
+  }
+}

@@ -1,0 +1,60 @@
+{
+ "_about": "Panel labels that differ from the RNA name, as seen on the Blender 5.2 screen. Key: <RNA struct>.<property>.",
+ "BevelModifier.width": [
+  "Amount"
+ ],
+ "View3DShading.show_xray": [
+  "X-Ray",
+  "Toggle X-Ray"
+ ],
+ "View3DShading.show_xray_wireframe": [
+  "X-Ray",
+  "Toggle X-Ray"
+ ],
+ "ToolSettings.use_transform_data_origin": [
+  "Origins",
+  "Affect Only Origins"
+ ],
+ "ToolSettings.use_transform_pivot_point_align": [
+  "Locations",
+  "Affect Only Locations"
+ ],
+ "ToolSettings.use_transform_skip_children": [
+  "Parents",
+  "Affect Only Parents"
+ ],
+ "Object.rotation_euler": [
+  "Rotation"
+ ],
+ "SubsurfModifier.levels": [
+  "Levels Viewport",
+  "Viewport"
+ ],
+ "SubsurfModifier.render_levels": [
+  "Render"
+ ],
+ "MirrorModifier.use_clip": [
+  "Clipping"
+ ],
+ "MirrorModifier.use_mirror_merge": [
+  "Merge"
+ ],
+ "ColorManagedViewSettings.view_transform": [
+  "View",
+  "View Transform"
+ ],
+ "PointLight.shadow_soft_size": [
+  "Radius"
+ ],
+ "SpotLight.shadow_soft_size": [
+  "Radius"
+ ],
+ "Material.diffuse_color": [
+  "Color",
+  "Viewport Display Color"
+ ],
+ "PreferencesView.show_navigate_ui": [
+  "Navigate",
+  "Navigation Controls"
+ ]
+}

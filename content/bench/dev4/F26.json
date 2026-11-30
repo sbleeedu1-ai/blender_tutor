@@ -1,0 +1,205 @@
+{
+ "id": "F26",
+ "question": "리깅한 캐릭터를 다른 파일에서도 쓰려고 에셋 라이브러리를 만들었어요. 캐릭터 파일(char_lib)에서 몸 메시(Body)를 Mark as Asset 했고, 캐릭터는 Character라는 컬렉션 안에 Armature랑 같이 들어 있어요. 그런데 새 파일에서 에셋 브라우저로 Body를 끌어다 놓으면 메시만 오고 뼈대가 안 따라와요. 리깅된 채로 통째로 가져오려면 어떻게 해야 하나요?",
+ "core": [
+  "에셋으로 등록한 것은 메시 물체 하나라서 그 물체만 장면에 놓인다. 뼈대(Armature)까지 함께 가져오려면 Armature와 Body가 함께 든 Character 컬렉션을 에셋으로 등록(Outliner에서 컬렉션 우클릭 > Mark as Asset)하고 저장한 뒤 그 컬렉션을 끌어 놓는다. 끌어 놓은 컬렉션은 인스턴스(빈 물체 하나)로 들어오므로 Object > Apply > Make Instances Real로 풀어야 Armature와 Body를 만질 수 있다",
+  "에셋 브라우저의 Import Method는 Append(또는 Append (Reuse Data))로 둔다. Link로 가져오면 바꿀 수 없는 연결된 데이터가 되어 바로 포즈를 잡을 수 없다(필요하면 Library Override를 만든다)",
+  "에셋 브라우저 대신 File > Append에서 char_lib의 Collection > Character를 고르면 인스턴스가 아닌 물체로 바로 들어온다"
+ ],
+ "refs": [
+  "https://docs.blender.org/manual/en/5.2/files/asset_libraries/introduction.html",
+  "https://docs.blender.org/manual/en/5.2/editors/asset_browser.html",
+  "https://docs.blender.org/manual/en/5.2/files/linked_libraries/link_append.html",
+  "https://docs.blender.org/manual/en/5.2/files/linked_libraries/library_overrides.html"
+ ],
+ "scene": "dv4_F26_asset_rig",
+ "language": "en_US",
+ "kind": "scene",
+ "setup": [],
+ "checks": [
+  {
+   "name": "이 장면에 편집할 수 있는 Armature와 그 뼈대로 움직이는 Body가 함께 있음",
+   "expr": "(lambda vl: any(a.type == 'ARMATURE' and a.library is None and a.name in vl.objects and any(b.type == 'MESH' and b.library is None and b.name in vl.objects and any(m.type == 'ARMATURE' and m.object == a for m in b.modifiers) and b.vertex_groups.get('Spine') is not None for b in D.objects) for a in D.objects))(C.view_layer)"
+  },
+  {
+   "name": "Body가 보임",
+   "expr": "(lambda bs: len(bs) >= 1 and all(not b.hide_get() for b in bs))([b for b in D.objects if b.type == 'MESH' and b.name in C.view_layer.objects and b.vertex_groups.get('Spine') is not None and b.library is None])"
+  }
+ ],
+ "good": {
+  "File > Append > char_lib > Collection > Character": [
+   {
+    "do": "operator",
+    "op": "wm.append",
+    "props": {
+     "filepath": "char_lib.blend.gz/Collection/Character",
+     "directory": "char_lib.blend.gz/Collection/",
+     "filename": "Character"
+    },
+    "label": "Append"
+   }
+  ],
+  "File > Link로 Character를 가져와 Object > Library Override > Make": [
+   {
+    "do": "operator",
+    "op": "wm.link",
+    "props": {
+     "filepath": "char_lib.blend.gz/Collection/Character",
+     "directory": "char_lib.blend.gz/Collection/",
+     "filename": "Character"
+    },
+    "label": "Link"
+   },
+   {
+    "do": "select_objects",
+    "names": [
+     "Character"
+    ]
+   },
+   {
+    "do": "menu",
+    "path": "Object > Library Override > Make"
+   }
+  ],
+  "char_lib에서 Character 컬렉션 Mark as Asset·저장, 새 파일로 끌어 놓고 Make Instances Real": [
+   {
+    "do": "operator",
+    "op": "wm.open_mainfile",
+    "props": {
+     "filepath": "char_lib.blend.gz"
+    }
+   },
+   {
+    "do": "mark_asset",
+    "id": "collections",
+    "name": "Character"
+   },
+   {
+    "do": "operator",
+    "op": "wm.save_mainfile",
+    "props": {
+     "filepath": "char_lib.blend.gz"
+    }
+   },
+   {
+    "do": "operator",
+    "op": "wm.open_mainfile",
+    "props": {
+     "filepath": "untitled.blend"
+    }
+   },
+   {
+    "do": "asset_drop",
+    "file": "char_lib.blend.gz",
+    "id": "collections",
+    "name": "Character",
+    "method": "APPEND_REUSE"
+   },
+   {
+    "do": "select_objects",
+    "names": [
+     "Character"
+    ],
+    "active": "Character"
+   },
+   {
+    "do": "menu",
+    "path": "Object > Apply > Make Instances Real"
+   }
+  ]
+ },
+ "bad": {
+  "File > Link로 Character 컬렉션만 가져옴": [
+   {
+    "do": "operator",
+    "op": "wm.link",
+    "props": {
+     "filepath": "char_lib.blend.gz/Collection/Character",
+     "directory": "char_lib.blend.gz/Collection/",
+     "filename": "Character"
+    },
+    "label": "Link"
+   }
+  ],
+  "Armature 물체만 Append": [
+   {
+    "do": "operator",
+    "op": "wm.append",
+    "props": {
+     "filepath": "char_lib.blend.gz/Object/Armature",
+     "directory": "char_lib.blend.gz/Object/",
+     "filename": "Armature"
+    },
+    "label": "Append"
+   }
+  ],
+  "Body 물체를 Link로 가져옴": [
+   {
+    "do": "operator",
+    "op": "wm.link",
+    "props": {
+     "filepath": "char_lib.blend.gz/Object/Body",
+     "directory": "char_lib.blend.gz/Object/",
+     "filename": "Body"
+    },
+    "label": "Link"
+   }
+  ],
+  "Character 컬렉션을 에셋으로 끌어 놓기만 함(인스턴스로 남음)": [
+   {
+    "do": "operator",
+    "op": "wm.open_mainfile",
+    "props": {
+     "filepath": "char_lib.blend.gz"
+    }
+   },
+   {
+    "do": "mark_asset",
+    "id": "collections",
+    "name": "Character"
+   },
+   {
+    "do": "operator",
+    "op": "wm.save_mainfile",
+    "props": {
+     "filepath": "char_lib.blend.gz"
+    }
+   },
+   {
+    "do": "operator",
+    "op": "wm.open_mainfile",
+    "props": {
+     "filepath": "untitled.blend"
+    }
+   },
+   {
+    "do": "asset_drop",
+    "file": "char_lib.blend.gz",
+    "id": "collections",
+    "name": "Character",
+    "method": "APPEND_REUSE"
+   }
+  ],
+  "표시 안 하고 Character 컬렉션 끌어 놓기(에셋이 아님)": [
+   {
+    "do": "asset_drop",
+    "file": "char_lib.blend.gz",
+    "id": "collections",
+    "name": "Character",
+    "method": "APPEND_REUSE"
+   },
+   {
+    "do": "select_objects",
+    "names": [
+     "Character"
+    ],
+    "active": "Character"
+   },
+   {
+    "do": "menu",
+    "path": "Object > Apply > Make Instances Real"
+   }
+  ]
+ },
+ "notes": "원 글(아카라이브)은 리깅한 캐릭터를 에셋 브라우저로 불러오면 메시만 온다(컬렉션 관련), 미해결. 원문은 열리지 않아(403) 계획의 요약만 따랐다. 장면: 빈 장면과 옆의 라이브러리 char_lib.blend.gz(검수대는 장면 폴더에서 .blend가 아닌 파일만 실행 폴더로 옮겨서 .blend.gz 이름을 썼다; Blender가 blend 파일로 읽는다, 실행으로 확인). 라이브러리에는 Character 컬렉션(Armature + Armature 모디파이어·정점 그룹이 있는 Body)이 있고 Body만 에셋으로 표시돼 있다. 에셋 브라우저 끌어 놓기는 11-29부터 asset_drop으로 잰다(컬렉션 끌어 놓기 연산자를 화면 기본값대로 부름). 11-29 고침: 처음 core는 컬렉션을 끌어 놓으면 바로 포즈를 잡을 수 있다고 했으나, 설명서 editors/asset_browser.html#using-assets는 '컬렉션을 끌면 인스턴스로 들어오고 Make Instances Real로 푼다'이고 실행으로도 같았다(끌어 놓은 뒤 검사 실패, Make Instances Real 뒤 통과, 모디파이어가 새 Armature를 가리킴). 그래서 core 1·3을 고치고 그 길을 good·bad에 넣었다. 물체 에셋을 끌어 놓으면 부모 뼈대가 장면에 들어오지 않는다는 것은 실행으로 확인하지 못했다(추측, 끌어 놓기가 Python에서 안 됨). 5.2에서 File > Append로 Body 물체를 고르면 부모 Armature도 장면에 들어온다(실행으로 확인) — 그래서 그 길은 bad에 넣지 않았다. 검사는 이 장면 뷰 레이어에 로컬(편집 가능, 라이브러리 오버라이드 포함) Armature와 그것을 가리키는 Armature 모디파이어·Spine 정점 그룹이 있는 Body가 함께 있는지 본다."
+}

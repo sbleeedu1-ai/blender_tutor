@@ -1,0 +1,191 @@
+{
+ "id": "F20",
+ "question": "부품 하나를 Mirror 모디파이어로 미러하고 있는데(가운데 엠프티를 Mirror Object로 씀), 가끔 이렇게 미러를 하면 미러된 쪽만 스무스(셰이딩)가 엉망이 돼요. 원래 쪽은 멀쩡하고요. 근데 이게 어플라이하고 Reset Vectors 해 주면 또 멀쩡해지는데, 왜 이러는 건지 알 수 있을까요? 이 부품은 오브젝트 모드에서 돌리고 한쪽으로 늘린 상태예요.",
+ "core": [
+  "이 부품에는 사용자 지정 노멀(Custom Normals, 예: Weighted Normal을 적용한 것)이 있고, 오브젝트의 회전·크기(특히 축마다 다른 크기)를 적용하지 않은 채 Mirror Object로 미러해서 복사된 쪽의 노멀이 제대로 뒤집히지 않은 것이다",
+  "오브젝트 모드에서 Ctrl+A > Rotation & Scale로 회전과 크기를 먼저 적용하면 미러한 쪽도 같은 셰이딩이 된다. 사용자 지정 노멀이 필요 없으면 Object Data > Geometry Data > Clear Custom Split Normals Data로 지운다. 글쓴이가 한 것처럼 미러를 Apply한 뒤 Mesh > Normals > Reset Vectors를 해도 되지만, 미러를 남긴 채 Reset Vectors만 하면 사용자 지정 노멀이 남아 다시 엉망이 된다",
+  "Shade Flat으로 바꾸는 것은 부드러운 셰이딩을 버리는 것이고, 모디파이어만 Apply해도 망가진 노멀은 그대로 남는다"
+ ],
+ "refs": [
+  "https://docs.blender.org/manual/en/5.2/scene_layout/object/editing/apply.html#transforms",
+  "https://docs.blender.org/manual/en/5.2/modeling/meshes/editing/mesh/normals.html#reset-vectors",
+  "https://docs.blender.org/manual/en/5.2/modeling/meshes/structure.html#modeling-meshes-normals-custom",
+  "https://docs.blender.org/manual/en/5.2/modeling/modifiers/generate/mirror.html"
+ ],
+ "scene": "dv4_F20_mirror_custom_normals",
+ "language": "en_US",
+ "kind": "scene",
+ "setup": [],
+ "checks": [
+  {
+   "name": "미러된 쪽 셰이딩이 원래 쪽의 거울상(노멀 차이 최대 20도, 평균 6도 미만)",
+   "expr": "(lambda ns: (exec(\"\\nimport math\\nimport mathutils\\no = obj('Part')\\ne = evaluated('Part')\\nme = e.data\\nW = o.matrix_world\\nN = W.to_3x3().inverted().transposed()\\nc = obj('Center').matrix_world\\nM = c @ mathutils.Matrix.Scale(-1, 4, (1, 0, 0)) @ c.inverted()\\nd = {}\\noff = 0\\ntotal = 0\\nfor p in me.polygons:\\n    cw = W @ p.center\\n    fn = (N @ p.normal).normalized()\\n    for l in p.loop_indices:\\n        v = W @ me.vertices[me.loops[l].vertex_index].co\\n        n = (N @ me.corner_normals[l].vector).normalized()\\n        d[(tuple(round(x, 2) for x in v), tuple(round(x, 2) for x in cw))] = n\\n        total += 1\\n        off += n.dot(fn) < math.cos(math.radians(5))\\nerrs = []\\nfor (v, cw), n in d.items():\\n    vm = tuple(round(x, 2) for x in (M @ mathutils.Vector(v)))\\n    cm = tuple(round(x, 2) for x in (M @ mathutils.Vector(cw)))\\n    if (vm, cm) in d and vm != v:\\n        errs.append(math.degrees(math.acos(max(-1.0, min(1.0, (M.to_3x3() @ n).normalized().dot(d[(vm, cm)]))))))\\nresult = (len(errs), max(errs) if errs else 999, sum(errs) / len(errs) if errs else 999, off / max(total, 1))\\n\", ns), ns['result'][0] >= 600 and ns['result'][1] < 20 and ns['result'][2] < 6)[1])({'obj': obj, 'evaluated': evaluated})"
+  },
+  {
+   "name": "여전히 부드러운 셰이딩(둥근 모서리의 노멀이 면 방향과 다름)",
+   "expr": "(lambda ns: (exec(\"\\nimport math\\nimport mathutils\\no = obj('Part')\\ne = evaluated('Part')\\nme = e.data\\nW = o.matrix_world\\nN = W.to_3x3().inverted().transposed()\\nc = obj('Center').matrix_world\\nM = c @ mathutils.Matrix.Scale(-1, 4, (1, 0, 0)) @ c.inverted()\\nd = {}\\noff = 0\\ntotal = 0\\nfor p in me.polygons:\\n    cw = W @ p.center\\n    fn = (N @ p.normal).normalized()\\n    for l in p.loop_indices:\\n        v = W @ me.vertices[me.loops[l].vertex_index].co\\n        n = (N @ me.corner_normals[l].vector).normalized()\\n        d[(tuple(round(x, 2) for x in v), tuple(round(x, 2) for x in cw))] = n\\n        total += 1\\n        off += n.dot(fn) < math.cos(math.radians(5))\\nerrs = []\\nfor (v, cw), n in d.items():\\n    vm = tuple(round(x, 2) for x in (M @ mathutils.Vector(v)))\\n    cm = tuple(round(x, 2) for x in (M @ mathutils.Vector(cw)))\\n    if (vm, cm) in d and vm != v:\\n        errs.append(math.degrees(math.acos(max(-1.0, min(1.0, (M.to_3x3() @ n).normalized().dot(d[(vm, cm)]))))))\\nresult = (len(errs), max(errs) if errs else 999, sum(errs) / len(errs) if errs else 999, off / max(total, 1))\\n\", ns), ns['result'][3] > 0.3)[1])({'obj': obj, 'evaluated': evaluated})"
+  },
+  {
+   "name": "미러된 모양과 자리는 그대로",
+   "expr": "(lambda ws: len(ws) == 192 and all(approx(min(w[i] for w in ws), a, 0.02) and approx(max(w[i] for w in ws), b, 0.02) for i, a, b in ((0, -2.031, 2.031), (1, -0.713, 1.864), (2, -0.3, 0.3))))([obj('Part').matrix_world @ v.co for v in evaluated('Part').data.vertices])"
+  }
+ ],
+ "good": {
+  "Ctrl+A > Rotation & Scale": [
+   {
+    "do": "select_objects",
+    "names": [
+     "Part"
+    ]
+   },
+   {
+    "do": "key",
+    "keys": "Ctrl+A"
+   },
+   {
+    "do": "pick",
+    "label": "Rotation & Scale"
+   }
+  ],
+  "Object Data > Geometry Data > Clear Custom Split Normals Data": [
+   {
+    "do": "select_objects",
+    "names": [
+     "Part"
+    ]
+   },
+   {
+    "do": "operator",
+    "op": "mesh.customdata_custom_splitnormals_clear",
+    "label": "Clear Custom Split Normals Data"
+   }
+  ],
+  "Mirror를 Apply한 뒤 편집 모드에서 모두 골라 Mesh > Normals > Reset Vectors": [
+   {
+    "do": "select_objects",
+    "names": [
+     "Part"
+    ]
+   },
+   {
+    "do": "operator",
+    "op": "object.modifier_apply",
+    "props": {
+     "modifier": "Mirror"
+    },
+    "label": "Apply"
+   },
+   {
+    "do": "key",
+    "keys": "Tab"
+   },
+   {
+    "do": "key",
+    "keys": "A"
+   },
+   {
+    "do": "menu",
+    "path": "Mesh > Normals > Reset Vectors"
+   },
+   {
+    "do": "key",
+    "keys": "Tab"
+   }
+  ]
+ },
+ "bad": {
+  "Mirror 모디파이어만 Apply": [
+   {
+    "do": "select_objects",
+    "names": [
+     "Part"
+    ]
+   },
+   {
+    "do": "operator",
+    "op": "object.modifier_apply",
+    "props": {
+     "modifier": "Mirror"
+    },
+    "label": "Apply"
+   }
+  ],
+  "Object > Shade Flat": [
+   {
+    "do": "select_objects",
+    "names": [
+     "Part"
+    ]
+   },
+   {
+    "do": "menu",
+    "path": "Object > Shade Flat"
+   }
+  ],
+  "편집 모드에서 A, Shift+N(Recalculate Outside)": [
+   {
+    "do": "select_objects",
+    "names": [
+     "Part"
+    ]
+   },
+   {
+    "do": "key",
+    "keys": "Tab"
+   },
+   {
+    "do": "key",
+    "keys": "A"
+   },
+   {
+    "do": "key",
+    "keys": "Shift+N"
+   },
+   {
+    "do": "key",
+    "keys": "Tab"
+   }
+  ],
+  "Ctrl+A > Location만 적용": [
+   {
+    "do": "select_objects",
+    "names": [
+     "Part"
+    ]
+   },
+   {
+    "do": "key",
+    "keys": "Ctrl+A"
+   },
+   {
+    "do": "pick",
+    "label": "Location"
+   }
+  ],
+  "편집 모드에서 모두 골라 Reset Vectors만(Mirror는 그대로)": [
+   {
+    "do": "select_objects",
+    "names": [
+     "Part"
+    ]
+   },
+   {
+    "do": "key",
+    "keys": "Tab"
+   },
+   {
+    "do": "key",
+    "keys": "A"
+   },
+   {
+    "do": "menu",
+    "path": "Mesh > Normals > Reset Vectors"
+   },
+   {
+    "do": "key",
+    "keys": "Tab"
+   }
+  ]
+ },
+ "notes": "원 글(디시)은 미러한 쪽의 스무스가 엉망이고 적용 뒤 Reset Vectors로 멀쩡해진다고만 했고 답이 없다. 5.2에서 그 증상을 내는 조건을 실행으로 찾았다: 사용자 지정 노멀이 있는 메시를 회전·비균일 크기를 적용하지 않은 채 Mirror Object로 미러하면 복사된 쪽 노멀이 거울상이 아니다(최대 약 51도, 평균 13도). 회전·크기를 적용하면 0도, 사용자 지정 노멀을 지우면 최대 약 9도(비균일 크기 때문의 작은 차이). 원 글의 실제 원인이 이것인지는 모른다(추측). 검사는 모디파이어 뒤 메시의 구석 노멀을 월드로 옮겨 Center 평면에 비친 짝과 견주고, 부드러운 셰이딩이 남았는지(구석 노멀이 면 노멀과 5도 넘게 다른 구석이 30% 넘음), 월드 모양·자리가 그대로인지 본다. Reset Vectors는 사용자 지정 노멀을 자동 값으로 되돌릴 뿐 데이터를 지우지 않아, 미러를 남긴 채 하면 그대로 망가진다(실행으로 확인). 그래서 글쓴이 길(Apply 뒤 Reset Vectors)은 good, Reset Vectors만은 bad."
+}

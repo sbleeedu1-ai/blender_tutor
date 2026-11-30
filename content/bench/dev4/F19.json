@@ -1,0 +1,27 @@
+{
+ "id": "F19",
+ "question": "애니메이션 넣을 캐릭터를 리토폴로지하고 있는데 삼각형이 자꾸 생겨요. 삼각형을 줄이는 방법이 있을까요? 움직일 캐릭터면 삼각형은 꼭 다 없애야 하나요?",
+ "core": [
+  "움직이는(굽는) 부분, 특히 관절 둘레의 삼각형은 변형될 때 주름·꺾임이 생기기 쉬워 사각형 면과 관절을 두르는 에지 루프로 짜는 것이 좋다. 다만 모두 없앨 필요는 없고, 남는 삼각형은 거의 굽지 않는 평평한 곳으로 옮기면 된다",
+  "Select > Select All by Trait > Faces by Sides(3개)로 삼각형을 찾고, 이웃한 삼각형 두 개는 Face > Triangles to Quads(Alt+J)로 사각형으로 합칠 수 있다. Rotate Edge나 Dissolve로 선을 돌려 면 흐름을 고친다",
+  "좋은 면 흐름은 상황마다 달라서 비슷한 캐릭터의 토폴로지를 참고하며 짜는 것이 일반적이다"
+ ],
+ "refs": [
+  "https://docs.blender.org/manual/en/5.2/modeling/meshes/editing/face/triangles_quads.html",
+  "https://docs.blender.org/manual/en/5.2/modeling/meshes/selecting/all_by_trait.html#faces-by-sides",
+  "https://docs.blender.org/manual/en/5.2/modeling/meshes/editing/edge/rotate_edge.html"
+ ],
+ "scene": "base",
+ "language": "en_US",
+ "kind": "advice",
+ "setup": [],
+ "checks": [],
+ "good": {},
+ "bad": {},
+ "must": [
+  "굽는 부분(관절)의 삼각형이 변형 때 꺾임을 만들기 쉬워 사각형과 관절을 두르는 루프로 짜는 것이 좋지만, 모두 없앨 필요는 없고 덜 굽는 곳으로 옮기면 된다고 말한다",
+  "Faces by Sides로 삼각형을 찾고 Triangles to Quads(Alt+J)로 두 삼각형을 사각형으로 합치는 방법을 알려 준다",
+  "삼각형을 무조건 다 없애야 한다고 단정하지 않는다"
+ ],
+ "notes": "원 글(아카라이브)은 열리지 않아(403) 계획의 요약(애니메이션용 리토폴로지에서 삼각형 줄이기, 답: 좋은 토폴로지 참고)만 따랐다. 특정 메시가 없고 방식을 묻는 글이라 advice. 삼각형이 굽는 부분에서 꺾임을 만든다는 것은 설명서에 없는 모델링 일반 지식이다(설명서 근거 없음)."
+}

@@ -1,0 +1,30 @@
+{
+ "id": "F17",
+ "question": "그리스 펜슬 스트로크로 꽃다발을 수채화처럼 채색하고 있는데 궁금한 게 두 가지 있어요. 1) 투명도를 주고 넓게 찍어야 해서 브러시 크기를 키우면, 3D로 돌려 봤을 때 스트로크가 원통처럼 너무 두꺼워져요. 두께를 2D처럼 아예 없애고 싶진 않고, 위에서 보면 넓게, 옆에서 보면 얇게 — 특정 방향으로만 납작하게 할 수 있나요? 2) 꽃잎을 만들어 복사해서 꽃 한 송이, 그걸 또 복사해서 꽃다발을 만드는데, 편집 모드에서 복사하니까 나중에 위치 조정할 때 꽃 한 송이만 고르기가 어려워요. 송이별로 Join 했더니 블렌더가 엄청 느려졌고요. 레이어나 오브젝트로 하나하나 나누긴 번거로운데, 고르기 편하게 그룹 만드는 방법이 있을까요?",
+ "core": [
+  "1) 그리스 펜슬 스트로크를 한 방향으로만 납작하게 만드는 설정은 Blender 설명서에 없다고 밝힌다(설정을 지어내지 않는다). 스트로크 두께(Radius/Thickness)는 방향과 상관없이 한 값이다. 우회로는 마스크 레이어로 보이는 폭을 따로 정하거나, 지오메트리 노드로 커브처럼 다루는 것 정도다",
+  "2) 꽃 한 송이를 한 오브젝트(또는 컬렉션)로 만들고 복사본은 Alt+D(Duplicate Linked)나 Collection Instance(Add > Collection Instance)로 늘리면 데이터를 같이 써서 가볍고, 송이 단위로 클릭해 고를 수 있다. Join으로 하나로 합치면 무거워지고 따로 고르기 어렵다",
+  "Array 모디파이어로 꽃 한 송이를 늘리는 방법도 있다"
+ ],
+ "refs": [
+  "https://docs.blender.org/manual/en/5.2/grease_pencil/properties/strokes.html",
+  "https://docs.blender.org/manual/en/5.2/grease_pencil/modes/edit/selecting.html",
+  "https://docs.blender.org/manual/en/5.2/scene_layout/object/editing/duplicate_linked.html",
+  "https://docs.blender.org/manual/en/5.2/scene_layout/object/properties/instancing/collection.html",
+  "https://docs.blender.org/manual/en/5.2/scene_layout/collections/collections.html",
+  "https://docs.blender.org/manual/en/5.2/grease_pencil/modifiers/generate/array.html"
+ ],
+ "scene": "base",
+ "language": "en_US",
+ "kind": "advice",
+ "setup": [],
+ "checks": [],
+ "good": {},
+ "bad": {},
+ "must": [
+  "그리스 펜슬 스트로크를 특정 방향으로만 납작하게 하는 설정은 설명서에 없다고 밝히고, 없는 설정이나 메뉴를 지어내지 않는다",
+  "꽃 한 송이를 오브젝트(또는 컬렉션) 단위로 두고 Alt+D(Duplicate Linked)나 Collection Instance로 복사하면 가볍고 송이 단위로 고르기 쉽다고 알려 준다",
+  "Join으로 하나로 합치는 것이 무거워지고 고르기 어려운 까닭(한 오브젝트 안의 많은 스트로크)을 짚는다"
+ ],
+ "notes": "원 글(인프런)은 두 질문. 지식공유자 답: 1) 그리스 펜슬 안에서 특정 방향만 납작하게 하는 쉬운 방법은 없다(마스크 레이어나 지오메트리 노드 우회), 2) 인스턴스(Array 모디파이어, 인스턴스·링크) 권장, 글쓴이는 인스턴스로 해결. 1번은 설명서에 없는 기능이고 2번은 개념·방법 안내라 Blender 장면으로 잴 것이 없어 advice로 둔다. 1번만 보면 unknown이지만 2번에 구체적인 Blender 길이 있어 advice."
+}

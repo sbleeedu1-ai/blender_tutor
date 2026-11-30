@@ -1,0 +1,51 @@
+{
+  "mode": "EDIT_MESH",
+  "active_object": {
+    "name": "Cube",
+    "type": "MESH",
+    "modifiers": [],
+    "scale": [
+      0.13999998569488525,
+      0.050000011920928955,
+      1.2000000476837158
+    ],
+    "dimensions": [
+      0.2799999713897705,
+      0.10000002384185791,
+      2.4000000953674316
+    ],
+    "material_slot_count": 1,
+    "location": [
+      0.0,
+      0.0,
+      0.0
+    ]
+  },
+  "selected_objects": [
+    "Cube"
+  ],
+  "language": "ko_KR",
+  "translate_interface": true,
+  "file_path": "C:\\WORK\\rag_blender_tutor\\data\\eval\\dev50\\scenes\\tip_one_left\\검.blend",
+  "scene_object_count": 3,
+  "blender_version": "5.2.2 LTS",
+  "edit_selected": {
+    "VERT": 1
+  },
+  "recent_operators": [],
+  "running_operators": [],
+  "view": {
+    "distance": 4.5,
+    "rotation": [
+      0.7478861212730408,
+      0.6275510191917419,
+      0.13912470638751984,
+      0.16580237448215485
+    ],
+    "center": [
+      0.0,
+      0.0,
+      0.699999988079071
+    ]
+  }
+}

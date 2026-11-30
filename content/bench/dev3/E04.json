@@ -1,0 +1,125 @@
+{
+  "id": "E04",
+  "question": "정자 같은 걸 만들고 있어요. 지붕 조각이랑 기둥을 각각 Array (Legacy) 모디파이어로 10개씩 늘려서 오르막 커브를 따라 놓았는데(Curve 모디파이어), 기둥까지 커브 따라 같이 기울어져서 비스듬히 서 있어요. 지붕은 커브 따라 올라가게 두고, 기둥은 전부 기둥답게 땅에 수직으로 곧게 세우려면 어떻게 해야 돼요?",
+  "core": [
+    "Curve 모디파이어는 물체를 커브의 방향에 맞춰 같이 돌려 놓기 때문에 기둥이 기울어진다(고장이 아니다). 기둥에는 Curve 모디파이어를 쓰지 않는 쪽으로 바꿔야 한다",
+    "기둥 물체의 Curve 모디파이어를 끄거나 지운 뒤, 기둥 물체의 Array가 이미 쓰고 있는 Constant Offset의 Distance(X, Y, Z)를 커브의 한 칸 오르막인 약 (0.906, 0, 0.423)으로 바꿔(지금은 X 1 m뿐이라 수평으로 늘어남) 기둥 윗면이 지붕 아래에 닿게 한다. 이 값은 예시이고, 지붕 칸 하나가 올라가는 만큼 X와 Z를 주면 된다",
+    "지붕 물체는 그대로 두어 커브를 따라 올라가게 한다"
+  ],
+  "refs": [
+    "https://docs.blender.org/manual/en/5.2/modeling/modifiers/deform/curve.html",
+    "https://docs.blender.org/manual/en/5.2/modeling/modifiers/generate/array_legacy.html"
+  ],
+  "scene": "dv3_E04_array_curve_pillars",
+  "language": "en_US",
+  "kind": "scene",
+  "setup": [],
+  "checks": [
+    {
+      "name": "기둥 면이 모두 수직(옆면 법선이 수평, 윗·아랫면은 위아래)",
+      "expr": "(lambda S: len([s for s in S if s[0] == 'Pillar']) > 0 and all(abs(s[1]) < 0.03 or abs(s[1]) > 0.99 for s in S if s[0] == 'Pillar'))([(i.object.material_slots[p.material_index].material.name, (i.matrix_world.to_3x3() @ p.normal).z, i.matrix_world @ p.center) for i in C.evaluated_depsgraph_get().object_instances if i.object.type == 'MESH' for p in i.object.to_mesh().polygons])"
+    },
+    {
+      "name": "기둥 10개가 그대로 있음(윗면 10개)",
+      "expr": "(lambda S: len([s for s in S if s[0] == 'Pillar' and s[1] > 0.99]) == 10)([(i.object.material_slots[p.material_index].material.name, (i.matrix_world.to_3x3() @ p.normal).z, i.matrix_world @ p.center) for i in C.evaluated_depsgraph_get().object_instances if i.object.type == 'MESH' for p in i.object.to_mesh().polygons])"
+    },
+    {
+      "name": "지붕은 커브를 따라 올라감(높이 차 3 이상, 면 60개)",
+      "expr": "(lambda S: len([s for s in S if s[0] == 'Roof']) == 60 and max(s[2].z for s in S if s[0] == 'Roof') - min(s[2].z for s in S if s[0] == 'Roof') > 3.0)([(i.object.material_slots[p.material_index].material.name, (i.matrix_world.to_3x3() @ p.normal).z, i.matrix_world @ p.center) for i in C.evaluated_depsgraph_get().object_instances if i.object.type == 'MESH' for p in i.object.to_mesh().polygons])"
+    },
+    {
+      "name": "기둥이 지붕 밑에 닿아 있음(기둥 윗면마다 0.6 안에 지붕 면)",
+      "expr": "(lambda S: all(min((s[2] - r[2]).length for r in S if r[0] == 'Roof') < 0.6 for s in S if s[0] == 'Pillar' and s[1] > 0.99))([(i.object.material_slots[p.material_index].material.name, (i.matrix_world.to_3x3() @ p.normal).z, i.matrix_world @ p.center) for i in C.evaluated_depsgraph_get().object_instances if i.object.type == 'MESH' for p in i.object.to_mesh().polygons])"
+    }
+  ],
+  "good": {
+    "Pillars의 Curve 모디파이어를 끄고 Array를 Constant Offset(커브 오르막)으로": [
+      {
+        "do": "set",
+        "owner": "D.objects['Pillars'].modifiers['Curve']",
+        "prop": "show_viewport",
+        "value": false,
+        "label": "Show in Viewport"
+      },
+      {
+        "do": "set",
+        "owner": "D.objects['Pillars'].modifiers['Array']",
+        "prop": "constant_offset_displace",
+        "value": [
+          0.9063,
+          0,
+          0.4226
+        ],
+        "label": "Distance"
+      }
+    ],
+    "Pillars의 Curve 모디파이어를 X로 지우고 Array를 Constant Offset(커브 오르막)으로": [
+      {
+        "do": "operator",
+        "op": "object.modifier_remove",
+        "props": {
+          "modifier": "Curve"
+        }
+      },
+      {
+        "do": "set",
+        "owner": "D.objects['Pillars'].modifiers['Array']",
+        "prop": "constant_offset_displace",
+        "value": [
+          0.9063,
+          0,
+          0.4226
+        ],
+        "label": "Distance"
+      }
+    ]
+  },
+  "bad": {
+    "Pillars의 Curve 모디파이어만 끄기(Array는 그대로)": [
+      {
+        "do": "set",
+        "owner": "D.objects['Pillars'].modifiers['Curve']",
+        "prop": "show_viewport",
+        "value": false,
+        "label": "Show in Viewport"
+      }
+    ],
+    "Roof와 Pillars의 Curve 모디파이어를 둘 다 끄기": [
+      {
+        "do": "set",
+        "owner": "D.objects['Pillars'].modifiers['Curve']",
+        "prop": "show_viewport",
+        "value": false,
+        "label": "Show in Viewport"
+      },
+      {
+        "do": "set",
+        "owner": "D.objects['Roof'].modifiers['Curve']",
+        "prop": "show_viewport",
+        "value": false,
+        "label": "Show in Viewport"
+      }
+    ],
+    "Pillars를 R Y -25로 돌려 세우기": [
+      {
+        "do": "key",
+        "keys": "R Y"
+      },
+      {
+        "do": "type",
+        "text": "-25"
+      },
+      {
+        "do": "key",
+        "keys": "Enter"
+      }
+    ],
+    "Pillars에 Ctrl+A로 회전 적용": [
+      {
+        "do": "menu",
+        "path": "Object > Apply > Rotation"
+      }
+    ]
+  },
+  "notes": "장면: 25도 오르막의 곧은 커브 Path(길이 10 m), 지붕 조각 Roof(1 m 판, 커브 위에 얹음)와 기둥 Pillars(가는 원기둥, 윗면이 커브 위, 2 m 아래로 늘어짐)가 각각 Array(개수 10, Constant Offset 1 m) 다음 Curve 모디파이어. 기둥 옆면 법선의 z가 0.11~0.41로 기울어 있다(실행으로 확인). 검사는 평가된 장면(depsgraph)의 재질 이름(Roof, Pillar)으로 면을 가른다: 어떤 물체·모디파이어 구성으로 풀어도 같은 잣대(P > By Material로 나누기, 인스턴싱 같은 다른 길도 통과). 원글(디시)은 사진만 있고 글은 '지붕은 커브 따라 올라가고 기둥은 직선으로 내리고 싶다'뿐이라 장면 모양은 이 글에서 지은 것이다(추측). 기둥 윗면이 지붕 면 중심 0.6 안에 있어야 한다는 검사는 '기둥만 Curve를 끄는' 틀린 길을 잡는다. 검토 뒤: 장면의 Array는 이미 Constant Offset이라 '상대→상수 전환'이 아니라 Distance를 오르막 값으로 바꾸는 것이 실제 수정이다(core 문구 고침, 값은 예시). 11-27: 장면의 Array는 modifiers.new('ARRAY')로 만든 Array (Legacy)인데 질문은 그냥 Array라 5.2의 새 Array(Geometry Nodes)를 쓰는 답이 'Shape 속성 없음'으로 떨어졌다(독립 검토 실행으로 확인). 질문에 Legacy를 밝히고 refs를 array_legacy로 바꿨다. 검사는 그대로."
+}

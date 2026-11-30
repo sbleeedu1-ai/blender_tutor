@@ -1,0 +1,51 @@
+{
+  "mode": "EDIT_MESH",
+  "active_object": {
+    "name": "Cube",
+    "type": "MESH",
+    "modifiers": [],
+    "scale": [
+      1.0,
+      1.0,
+      1.0
+    ],
+    "dimensions": [
+      2.0,
+      2.0,
+      2.0
+    ],
+    "material_slot_count": 1,
+    "location": [
+      0.0,
+      0.0,
+      0.0
+    ]
+  },
+  "selected_objects": [
+    "Cube"
+  ],
+  "language": "ko_KR",
+  "translate_interface": true,
+  "file_path": "C:\\WORK\\rag_blender_tutor\\data\\eval\\dev50\\scenes\\uv_prop\\상자.blend",
+  "scene_object_count": 3,
+  "blender_version": "5.2.2 LTS",
+  "edit_selected": {
+    "FACE": 6
+  },
+  "recent_operators": [],
+  "running_operators": [],
+  "view": {
+    "distance": 14.988801002502441,
+    "rotation": [
+      0.7123758792877197,
+      0.4410620927810669,
+      0.28735825419425964,
+      0.4641229212284088
+    ],
+    "center": [
+      -0.0,
+      -0.0,
+      -0.0
+    ]
+  }
+}

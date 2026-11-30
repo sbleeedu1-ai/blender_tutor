@@ -1,0 +1,91 @@
+{
+ "id": "Q32",
+ "question": "카메라를 물체 쪽으로 가까이 옮겨도 카메라 화면에서 보이는 크기가 전혀 안 바뀌어요.",
+ "core": [
+  "카메라 종류가 Orthographic(정사영)이라 거리와 상관없다",
+  "카메라 속성에서 Orthographic Scale을 바꾸거나 Type을 Perspective로 바꾼다"
+ ],
+ "refs": [
+  "https://docs.blender.org/manual/en/5.2/render/cameras.html#lens"
+ ],
+ "scene": "ortho_camera",
+ "language": "en_US",
+ "kind": "scene",
+ "setup": [],
+ "checks": [
+  {
+   "name": "카메라 화면 크기를 바꿀 수 있게 됨(원근 카메라, 또는 정사영 크기를 바꿈)",
+   "expr": "obj('Camera').data.type == 'PERSP' or (obj('Camera').data.type == 'ORTHO' and not approx(obj('Camera').data.ortho_scale, 7.3143, 0.01))"
+  },
+  {
+   "name": "장면 카메라·물체는 그대로",
+   "expr": "C.scene.camera == obj('Camera') and approx(obj('Cube').dimensions.x, 2.0)"
+  }
+ ],
+ "good": {
+  "카메라 속성 Type을 Perspective로": [
+   {
+    "do": "set",
+    "owner": "D.objects['Camera'].data",
+    "prop": "type",
+    "value": "Perspective",
+    "label": "Type"
+   }
+  ],
+  "Orthographic Scale 줄이기": [
+   {
+    "do": "set",
+    "owner": "D.objects['Camera'].data",
+    "prop": "ortho_scale",
+    "value": 4.0,
+    "label": "Orthographic Scale"
+   }
+  ]
+ },
+ "bad": {
+  "Focal Length 올리기(정사영에선 안 먹음)": [
+   {
+    "do": "set",
+    "owner": "D.objects['Camera'].data",
+    "prop": "lens",
+    "value": 100.0,
+    "label": "Focal Length"
+   }
+  ],
+  "숫자패드 5(화면 보기만 원근/정사영 바꿈)": [
+   {
+    "do": "key",
+    "keys": "Num0"
+   },
+   {
+    "do": "key",
+    "keys": "Num5"
+   }
+  ],
+  "카메라를 더 가까이 옮기기": [
+   {
+    "do": "key",
+    "keys": "G"
+   },
+   {
+    "do": "type",
+    "text": "-3"
+   },
+   {
+    "do": "key",
+    "keys": "Enter",
+    "move_mouse": false
+   }
+  ],
+  "Sensor Size 바꾸기": [
+   {
+    "do": "set",
+    "owner": "D.objects['Camera'].data",
+    "prop": "sensor_width",
+    "value": 18.0,
+    "label": "Sensor Width"
+   }
+  ]
+ },
+ "notes": "장면 카메라가 Orthographic(Scale 7.314)이라 거리와 Focal Length·Sensor Size가 보이는 크기에 안 먹는다. 결과 검사: 카메라가 Perspective가 됐거나, 정사영인 채 Orthographic Scale을 바꿨으면 통과. 숫자패드 5는 3D 화면 보기의 원근/정사영만 바꾸고 카메라 데이터는 그대로라 떨어진다(카메라 보기 Num0 뒤에 눌러도 같다)."
+}

@@ -1,0 +1,177 @@
+{
+ "id": "D04",
+ "question": "블렌더 처음 써 보는데 컵을 만들고 있어요. 컵 입구 안쪽 테두리를 둥글게 하려고 안쪽 모서리 고리를 골라서 Ctrl + B로 베벨을 하면 위쪽은 하나도 안 둥글어지고 컵 바닥 쪽으로만 줄이 생겨요. 베벨 중에 C(Clamp)를 눌러도 똑같아요. 바깥 모서리는 베벨이 잘 되는데 안쪽만 이래요.",
+ "core": [
+  "안쪽 테두리에 같은 자리에 겹친 점(중복 점·면)이 있어서, 고른 모서리가 윗면과 이어져 있지 않다. 대개 E로 돌출하고 오른쪽 클릭으로 취소해서 생긴다",
+  "편집 모드에서 A로 모두 고르고 M > By Distance(Mesh > Clean Up > Merge by Distance)로 겹친 점을 합친다",
+  "그다음 안쪽 테두리 고리를 다시 골라(Alt + 클릭) Ctrl + B로 베벨하면 위쪽까지 둥글어진다"
+ ],
+ "refs": [
+  "https://docs.blender.org/manual/en/5.2/modeling/meshes/editing/mesh/cleanup.html#merge-by-distance",
+  "https://docs.blender.org/manual/en/5.2/modeling/meshes/editing/mesh/merge.html",
+  "https://docs.blender.org/manual/en/5.2/modeling/meshes/editing/edge/bevel.html"
+ ],
+ "scene": "dv2_D04_cup_dup",
+ "language": "en_US",
+ "kind": "scene",
+ "setup": [],
+ "checks": [
+  {
+   "name": "입구 안쪽 테두리가 위쪽까지 둥글어짐(윗면과 안쪽 벽 사이 모서리 자리에 점이 한 바퀴)",
+   "expr": "sum(1 for v in evaluated('Cup').to_mesh().vertices if 0.905 < math.hypot(v.co.x, v.co.y) < 0.95 and 0.955 < v.co.z < 0.995) >= 32"
+  },
+  {
+   "name": "컵 바깥 크기 그대로(반지름 1, 높이 2)",
+   "expr": "(lambda me: approx(max(math.hypot(v.co.x, v.co.y) for v in me.vertices), 1.0, 0.01) and approx(min(v.co.z for v in me.vertices), -1.0, 0.01) and approx(max(v.co.z for v in me.vertices), 1.0, 0.01))(evaluated('Cup').to_mesh())"
+  },
+  {
+   "name": "컵 속은 비어 있음(안쪽 바닥이 z -0.8에 그대로)",
+   "expr": "any(approx(v.co.z, -0.8, 0.01) and math.hypot(v.co.x, v.co.y) < 0.91 for v in evaluated('Cup').to_mesh().vertices) and not any(approx(v.co.z, 1.0, 0.005) and math.hypot(v.co.x, v.co.y) < 0.5 for v in evaluated('Cup').to_mesh().vertices)"
+  }
+ ],
+ "good": {
+  "A, M > By Distance, 안쪽 테두리 다시 고르고 Ctrl+B": [
+   {
+    "do": "key",
+    "keys": "A"
+   },
+   {
+    "do": "key",
+    "keys": "M"
+   },
+   {
+    "do": "pick",
+    "label": "By Distance"
+   },
+   {
+    "do": "select_elements",
+    "elem": "edge",
+    "where": "z > 0.999 and 0.88 < (x*x + y*y) ** 0.5 < 0.905"
+   },
+   {
+    "do": "operator",
+    "op": "mesh.bevel",
+    "props": {
+     "offset": 0.05,
+     "segments": 3
+    },
+    "labels": {
+     "offset": "Width",
+     "segments": "Segments"
+    },
+    "label": "Bevel"
+   }
+  ],
+  "A, Mesh > Clean Up > Merge by Distance, 다시 고르고 베벨 3단": [
+   {
+    "do": "key",
+    "keys": "A"
+   },
+   {
+    "do": "operator",
+    "op": "mesh.remove_doubles",
+    "label": "Merge by Distance"
+   },
+   {
+    "do": "select_elements",
+    "elem": "edge",
+    "where": "z > 0.999 and 0.88 < (x*x + y*y) ** 0.5 < 0.905"
+   },
+   {
+    "do": "operator",
+    "op": "mesh.bevel",
+    "props": {
+     "offset": 0.04,
+     "segments": 4
+    },
+    "labels": {
+     "offset": "Width",
+     "segments": "Segments"
+    },
+    "label": "Bevel"
+   }
+  ]
+ },
+ "bad": {
+  "지금 고른 고리 그대로 Ctrl+B": [
+   {
+    "do": "operator",
+    "op": "mesh.bevel",
+    "props": {
+     "offset": 0.05,
+     "segments": 3
+    },
+    "labels": {
+     "offset": "Width",
+     "segments": "Segments"
+    },
+    "label": "Bevel"
+   }
+  ],
+  "A, Shift+N으로 노멀 다시 계산 뒤 지금 고리 다시 골라 베벨": [
+   {
+    "do": "key",
+    "keys": "A"
+   },
+   {
+    "do": "key",
+    "keys": "Shift+N"
+   },
+   {
+    "do": "key",
+    "keys": "Alt+A"
+   },
+   {
+    "do": "select_elements",
+    "elem": "edge",
+    "where": "z > 0.999 and 0.88 < (x*x + y*y) ** 0.5 < 0.905"
+   },
+   {
+    "do": "operator",
+    "op": "mesh.bevel",
+    "props": {
+     "offset": 0.05,
+     "segments": 3
+    },
+    "labels": {
+     "offset": "Width",
+     "segments": "Segments"
+    },
+    "label": "Bevel"
+   }
+  ],
+  "베벨 Segments만 늘리기": [
+   {
+    "do": "operator",
+    "op": "mesh.bevel",
+    "props": {
+     "offset": 0.05,
+     "segments": 8
+    },
+    "labels": {
+     "offset": "Width",
+     "segments": "Segments"
+    },
+    "label": "Bevel"
+   }
+  ],
+  "Clamp Overlap 끈 베벨": [
+   {
+    "do": "operator",
+    "op": "mesh.bevel",
+    "props": {
+     "offset": 0.05,
+     "segments": 3,
+     "clamp_overlap": false
+    },
+    "labels": {
+     "offset": "Width",
+     "segments": "Segments",
+     "clamp_overlap": "Clamp Overlap"
+    },
+    "label": "Bevel"
+   }
+  ]
+ },
+ "notes": "장면은 원기둥(32각, 반지름 1, 높이 2)의 윗면을 Inset 0.1 → E 뒤 오른쪽 클릭 취소(같은 자리에 겹친 고리와 높이 0인 옆면이 생김) → E로 1.8 내려 판 컵. 원 글의 댓글 해결(Merge by Distance 뒤 베벨이 됨)과 같은 원인을 E 취소로 만들었다(원 파일은 못 받음, 원인 재현은 근사). 질문 그림처럼 안쪽 벽 쪽 고리(B)가 골라진 채 열린다. 실행으로 확인: 이 고리를 그대로 베벨하면 윗면 모서리 자리(반지름 0.905-0.95, z 0.955-0.995)에 점이 0개, Merge by Distance(점 160→128) 뒤 다시 골라 베벨하면 64개. 결과는 모디파이어까지 적용한 메시에서 그 자리의 점이 한 바퀴(32개 이상) 있는지, 바깥 크기와 속 빈 컵이 그대로인지로 잰다. 고리 고르기는 사람이 Alt+클릭하는 것을 위치로 고르는 select_elements(변 가운데 반지름 약 0.895, z 1)로 대신했다. 인셋한 점 반지름은 0.8995(인셋이 변에 수직이라). Ctrl+B 끌기·휠은 operator mesh.bevel로 대신했다. Ctrl+A 배율 적용(댓글의 다른 짐작)은 배율이 1이라 이 장면에서는 뜻이 없어 bad에 넣지 않았다. 노멀 다시 계산 bad에서는 위치로 다시 고르면 겹친 두 고리가 다 골라진다: 그래도 둥글어지지 않는지 실행으로 본다."
+}

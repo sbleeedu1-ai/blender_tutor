@@ -1,0 +1,38 @@
+[project]
+name = "blender-tutor"
+version = "0.2.0"
+description = "Blender 첫걸음 도우미 v2"
+requires-python = ">=3.11"
+dependencies = [
+    "anthropic>=0.40",
+    "numpy>=1.26",
+    "openai>=1.50",
+    "pyside6>=6.12.0",
+    "pyobjc-framework-cocoa>=10; sys_platform == 'darwin'",  # Mac: 앞 앱 알림·창 층(app/macapi.py, 옛 앱에서 검증)
+    "pyobjc-framework-quartz>=10; sys_platform == 'darwin'",
+]
+
+[dependency-groups]
+dev = [
+    "pytest>=8",
+    "pyyaml>=6.0.4",
+    "ruff>=0.6",
+]
+
+[tool.ruff]
+line-length = 120
+target-version = "py311"
+extend-exclude = ["data", "runs"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "B", "I"]
+ignore = ["B023", "E501", "E402"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+markers = ["blender: needs Blender 5.2 and Xvfb (run with -m blender)"]
+addopts = "-m 'not blender'"
+
+[tool.setuptools]
+packages = ["bench", "engine", "app"]

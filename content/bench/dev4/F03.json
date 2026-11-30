@@ -1,0 +1,125 @@
+{
+ "id": "F03",
+ "question": "강의 따라 티슈 모양 잡고 있었는데, 단축키를 잘못 눌렀는지 메시 중간에 네모난 부분 테두리가 끊어진 것처럼 줄이 생겼어요. 그 부분만 잡아 옮기면 따로 떨어져 나와요. 다시 한 장으로 이어 붙이려면 어떻게 해야 하나요?",
+ "core": [
+  "끊긴 자리는 같은 위치에 점이 두 겹으로 있는 것이다(Y로 떼어 내기(Split) 같은 것을 잘못 눌러 면이 떨어진 상태). 지우거나 새로 만들 필요는 없다",
+  "편집 모드(Tab)에서 A로 전체를 고르고 M > By Distance(Merge by Distance)를 하면 같은 자리의 겹친 점이 하나로 합쳐져 다시 이어진다",
+  "조금이라도 벌어져 있어 안 합쳐지면 왼쪽 아래 Adjust Last Operation(F9) 창의 Merge Distance 값을 조금씩 올린다"
+ ],
+ "refs": [
+  "https://docs.blender.org/manual/en/5.2/modeling/meshes/editing/mesh/cleanup.html#merge-by-distance",
+  "https://docs.blender.org/manual/en/5.2/modeling/meshes/editing/mesh/merge.html",
+  "https://docs.blender.org/manual/en/5.2/modeling/meshes/editing/mesh/split.html"
+ ],
+ "scene": "dv4_F03_tissue_split",
+ "language": "en_US",
+ "kind": "scene",
+ "setup": [],
+ "checks": [
+  {
+   "name": "한 장으로 이어짐(점 81개, 같은 자리에 겹친 점 없음, 선 144개)",
+   "expr": "(lambda me: len(me.vertices) == 81 and len({tuple(round(c, 4) for c in v.co) for v in me.vertices}) == 81 and len(me.edges) == 144)(obj('Tissue').data)"
+  },
+  {
+   "name": "면 64장 그대로, 모양 그대로(점이 원래 물결 자리)",
+   "expr": "(lambda me: len(me.polygons) == 64 and all(len(p.vertices) == 4 for p in me.polygons) and all(approx(v.co.z, 0.15 * math.sin(2.2 * v.co.x) * math.cos(1.7 * v.co.y) + 0.1 * v.co.x * v.co.x, 1e-3) and abs(v.co.x) < 1.001 and abs(v.co.y) < 1.001 for v in me.vertices) and approx(max(v.co.x for v in me.vertices) - min(v.co.x for v in me.vertices), 2.0))(obj('Tissue').data)"
+  },
+  {
+   "name": "티슈 물체 하나 그대로",
+   "expr": "len([o for o in D.objects if o.type == 'MESH']) == 1"
+  }
+ ],
+ "good": {
+  "Tab, A, M > By Distance": [
+   {
+    "do": "key",
+    "keys": "Tab"
+   },
+   {
+    "do": "key",
+    "keys": "A"
+   },
+   {
+    "do": "key",
+    "keys": "M"
+   },
+   {
+    "do": "pick",
+    "label": "By Distance"
+   }
+  ],
+  "Tab, A, F3 Merge by Distance, Tab": [
+   {
+    "do": "key",
+    "keys": "Tab"
+   },
+   {
+    "do": "key",
+    "keys": "A"
+   },
+   {
+    "do": "search",
+    "name": "Merge by Distance"
+   },
+   {
+    "do": "key",
+    "keys": "Tab"
+   }
+  ]
+ },
+ "bad": {
+  "Tab, A, M > At Center": [
+   {
+    "do": "key",
+    "keys": "Tab"
+   },
+   {
+    "do": "key",
+    "keys": "A"
+   },
+   {
+    "do": "key",
+    "keys": "M"
+   },
+   {
+    "do": "pick",
+    "label": "At Center"
+   }
+  ],
+  "Tab, A, F3 Bridge Edge Loops": [
+   {
+    "do": "key",
+    "keys": "Tab"
+   },
+   {
+    "do": "key",
+    "keys": "A"
+   },
+   {
+    "do": "search",
+    "name": "Bridge Edge Loops"
+   }
+  ],
+  "F3 Shade Smooth만 다시": [
+   {
+    "do": "search",
+    "name": "Shade Smooth"
+   }
+  ],
+  "Tab, A, F3 Fill Holes": [
+   {
+    "do": "key",
+    "keys": "Tab"
+   },
+   {
+    "do": "key",
+    "keys": "A"
+   },
+   {
+    "do": "search",
+    "name": "Fill Holes"
+   }
+  ]
+ },
+ "notes": "장면: 티슈 같은 물결 판(9x9 점 그리드 2 m, Shade Smooth) 가운데 3x3 면 묶음이 Split(Y)으로 떨어져 테두리 점 12개가 같은 자리에 두 겹(점 93개), 물체 모드. 원글(인프런)은 티슈 모양을 잡다 단축키를 잘못 눌러 메시가 중간중간 끊겼다는 것이고 강사 답은 '전체 선택 후 M > By Distance, 안 되면 F9 창에서 distance를 올림'이었다. 어떤 단축키였는지는 원글에 없어 Split(Y)으로 재현했다(점이 정확히 겹침). 결과는 점 81개·겹친 자리 없음·선 144개(한 장 그리드), 면 64장과 점의 물결 자리 그대로로 잰다. M > At Center는 모두 한 점으로 모아 떨어지고, Bridge Edge Loops·Fill Holes·Shade Smooth는 겹친 점을 합치지 않아 떨어진다."
+}

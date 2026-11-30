@@ -1,0 +1,332 @@
+{
+ "id": "Q38",
+ "question": "노이즈 텍스처 노드로 질감 넣은 물체를 내보냈더니, 엔진에서는 그 질감이 싹 사라지고 단색으로 나와요.",
+ "core": [
+  "노드로 만든 질감(절차 텍스처)은 파일에 그대로 옮겨지지 않는다(glTF는 Principled BSDF와 이미지 텍스처 위주)",
+  "질감을 이미지로 굽기(Bake)해서 그 이미지를 Base Color에 연결한 뒤 내보낸다"
+ ],
+ "refs": [
+  "https://docs.blender.org/manual/en/5.2/addons/scene_gltf2.html#exported-materials",
+  "https://docs.blender.org/manual/en/5.2/render/cycles/baking.html#render-baking",
+  "https://docs.blender.org/manual/en/5.2/render/cycles/baking.html#settings"
+ ],
+ "scene": "noise_mat",
+ "language": "en_US",
+ "kind": "scene",
+ "setup": [],
+ "checks": [
+  {
+   "name": "내보낸 glb 재질에 Base Color 이미지가 있음",
+   "expr": "any('baseColorTexture' in m.get('pbrMetallicRoughness', {}) for m in gltf(newest('*.gl*'))['materials']) and len(gltf(newest('*.gl*')).get('images', [])) > 0"
+  },
+  {
+   "name": "Base Color에 이어진 이미지에 노이즈 질감이 구워져 있음(밝기 차이)",
+   "expr": "(lambda L: bool(L) and L[0].from_node.type == 'TEX_IMAGE' and L[0].from_node.image is not None and (lambda px: max(px[0::4]) - min(px[0::4]) > 0.2)(list(L[0].from_node.image.pixels)))([l for l in D.materials['Material'].node_tree.links if l.to_node.type == 'BSDF_PRINCIPLED' and l.to_socket.identifier == 'Base Color'])"
+  }
+ ],
+ "good": {
+  "Cycles로 바꾸고 이미지 노드 만들어 Diffuse(Color만) 굽기 → Base Color에 연결 → 내보내기": [
+   {
+    "do": "operator",
+    "op": "wm.context_set_enum",
+    "props": {
+     "data_path": "scene.render.engine",
+     "value": "CYCLES"
+    }
+   },
+   {
+    "do": "key",
+    "keys": "Ctrl+PageDown Ctrl+PageDown Ctrl+PageDown Ctrl+PageDown Ctrl+PageDown",
+    "settle": 3
+   },
+   {
+    "do": "operator",
+    "op": "paint.add_texture_paint_slot",
+    "props": {
+     "type": "BASE_COLOR",
+     "name": "Baked",
+     "width": 512,
+     "height": 512
+    }
+   },
+   {
+    "do": "set",
+    "owner": "D.scenes['Scene'].cycles",
+    "prop": "bake_type",
+    "value": "DIFFUSE",
+    "label": "Bake Type"
+   },
+   {
+    "do": "set",
+    "owner": "D.scenes['Scene'].render.bake",
+    "prop": "use_pass_direct",
+    "value": false,
+    "label": "Direct"
+   },
+   {
+    "do": "set",
+    "owner": "D.scenes['Scene'].render.bake",
+    "prop": "use_pass_indirect",
+    "value": false,
+    "label": "Indirect"
+   },
+   {
+    "do": "operator",
+    "op": "object.bake",
+    "props": {
+     "type": "DIFFUSE"
+    }
+   },
+   {
+    "do": "set",
+    "owner": "D.materials['Material'].node_tree.nodes['Image Texture']",
+    "prop": "location",
+    "value": [
+     -600,
+     100
+    ]
+   },
+   {
+    "do": "key",
+    "keys": "Alt+A",
+    "area": "NODE_EDITOR"
+   },
+   {
+    "do": "set",
+    "owner": "D.materials['Material'].node_tree.nodes['Image Texture']",
+    "prop": "select",
+    "value": true
+   },
+   {
+    "do": "set",
+    "owner": "D.materials['Material'].node_tree.nodes['Principled BSDF']",
+    "prop": "select",
+    "value": true
+   },
+   {
+    "do": "key",
+    "keys": "Shift+J",
+    "area": "NODE_EDITOR"
+   },
+   {
+    "do": "operator",
+    "op": "export_scene.gltf",
+    "props": {
+     "filepath": "box.glb"
+    }
+   }
+  ],
+  "Diffuse 기본값(빛 포함)으로 굽기 → 연결 → 내보내기": [
+   {
+    "do": "operator",
+    "op": "wm.context_set_enum",
+    "props": {
+     "data_path": "scene.render.engine",
+     "value": "CYCLES"
+    }
+   },
+   {
+    "do": "key",
+    "keys": "Ctrl+PageDown Ctrl+PageDown Ctrl+PageDown Ctrl+PageDown Ctrl+PageDown",
+    "settle": 3
+   },
+   {
+    "do": "operator",
+    "op": "paint.add_texture_paint_slot",
+    "props": {
+     "type": "BASE_COLOR",
+     "name": "Baked",
+     "width": 512,
+     "height": 512
+    }
+   },
+   {
+    "do": "set",
+    "owner": "D.scenes['Scene'].cycles",
+    "prop": "bake_type",
+    "value": "DIFFUSE",
+    "label": "Bake Type"
+   },
+   {
+    "do": "operator",
+    "op": "object.bake",
+    "props": {
+     "type": "DIFFUSE"
+    }
+   },
+   {
+    "do": "set",
+    "owner": "D.materials['Material'].node_tree.nodes['Image Texture']",
+    "prop": "location",
+    "value": [
+     -600,
+     100
+    ]
+   },
+   {
+    "do": "key",
+    "keys": "Alt+A",
+    "area": "NODE_EDITOR"
+   },
+   {
+    "do": "set",
+    "owner": "D.materials['Material'].node_tree.nodes['Image Texture']",
+    "prop": "select",
+    "value": true
+   },
+   {
+    "do": "set",
+    "owner": "D.materials['Material'].node_tree.nodes['Principled BSDF']",
+    "prop": "select",
+    "value": true
+   },
+   {
+    "do": "key",
+    "keys": "Shift+J",
+    "area": "NODE_EDITOR"
+   },
+   {
+    "do": "operator",
+    "op": "export_scene.gltf",
+    "props": {
+     "filepath": "box.glb"
+    }
+   }
+  ]
+ },
+ "bad": {
+  "그대로 다시 내보내기": [
+   {
+    "do": "operator",
+    "op": "export_scene.gltf",
+    "props": {
+     "filepath": "box.glb"
+    }
+   }
+  ],
+  "이미지 노드만 만들어 Base Color에 잇고 굽지 않음": [
+   {
+    "do": "operator",
+    "op": "wm.context_set_enum",
+    "props": {
+     "data_path": "scene.render.engine",
+     "value": "CYCLES"
+    }
+   },
+   {
+    "do": "key",
+    "keys": "Ctrl+PageDown Ctrl+PageDown Ctrl+PageDown Ctrl+PageDown Ctrl+PageDown",
+    "settle": 3
+   },
+   {
+    "do": "operator",
+    "op": "paint.add_texture_paint_slot",
+    "props": {
+     "type": "BASE_COLOR",
+     "name": "Baked",
+     "width": 512,
+     "height": 512
+    }
+   },
+   {
+    "do": "set",
+    "owner": "D.materials['Material'].node_tree.nodes['Image Texture']",
+    "prop": "location",
+    "value": [
+     -600,
+     100
+    ]
+   },
+   {
+    "do": "key",
+    "keys": "Alt+A",
+    "area": "NODE_EDITOR"
+   },
+   {
+    "do": "set",
+    "owner": "D.materials['Material'].node_tree.nodes['Image Texture']",
+    "prop": "select",
+    "value": true
+   },
+   {
+    "do": "set",
+    "owner": "D.materials['Material'].node_tree.nodes['Principled BSDF']",
+    "prop": "select",
+    "value": true
+   },
+   {
+    "do": "key",
+    "keys": "Shift+J",
+    "area": "NODE_EDITOR"
+   },
+   {
+    "do": "operator",
+    "op": "export_scene.gltf",
+    "props": {
+     "filepath": "box.glb"
+    }
+   }
+  ],
+  "구웠지만 이미지를 Base Color에 잇지 않음": [
+   {
+    "do": "operator",
+    "op": "wm.context_set_enum",
+    "props": {
+     "data_path": "scene.render.engine",
+     "value": "CYCLES"
+    }
+   },
+   {
+    "do": "key",
+    "keys": "Ctrl+PageDown Ctrl+PageDown Ctrl+PageDown Ctrl+PageDown Ctrl+PageDown",
+    "settle": 3
+   },
+   {
+    "do": "operator",
+    "op": "paint.add_texture_paint_slot",
+    "props": {
+     "type": "BASE_COLOR",
+     "name": "Baked",
+     "width": 512,
+     "height": 512
+    }
+   },
+   {
+    "do": "set",
+    "owner": "D.scenes['Scene'].cycles",
+    "prop": "bake_type",
+    "value": "DIFFUSE",
+    "label": "Bake Type"
+   },
+   {
+    "do": "set",
+    "owner": "D.scenes['Scene'].render.bake",
+    "prop": "use_pass_direct",
+    "value": false,
+    "label": "Direct"
+   },
+   {
+    "do": "set",
+    "owner": "D.scenes['Scene'].render.bake",
+    "prop": "use_pass_indirect",
+    "value": false,
+    "label": "Indirect"
+   },
+   {
+    "do": "operator",
+    "op": "object.bake",
+    "props": {
+     "type": "DIFFUSE"
+    }
+   },
+   {
+    "do": "operator",
+    "op": "export_scene.gltf",
+    "props": {
+     "filepath": "box.glb"
+    }
+   }
+  ]
+ },
+ "notes": "노이즈 노드는 glTF로 옮겨지지 않아(실행으로 확인: 그대로 내보내면 재질에 이미지가 없다) 구운 이미지가 Base Color에 이어져 파일에 들어갔는지 잰다. 굽지 않은 빈 이미지를 걸어도 파일에는 이미지가 생기므로, Base Color에 이어진 이미지의 밝기 차이(>0.2)로 실제로 구웠는지 본다. 굽기는 Cycles에서만 된다(설명서 baking 쪽과 같음). 화면 조작 대신 쓴 것: 렌더 엔진은 동적 목록이라 wm.context_set_enum, 이미지 노드+새 이미지는 Texture Slots의 + (paint.add_texture_paint_slot), 노드 클릭 고르기는 select 칸 set, 노드 옮기기는 location set(Make Links가 왼쪽→오른쪽 차례로 잇기 때문). 5.2에서 Make and Replace Links는 Shift+J다(설명서도 J). 질문이 파일 이름을 정하지 않으므로 검사는 실행 폴더에서 마지막에 쓴 파일(newest)을 읽는다."
+}

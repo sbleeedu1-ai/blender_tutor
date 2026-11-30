@@ -1,0 +1,96 @@
+{
+ "id": "Q28",
+ "question": "UV 에디터에서 펼친 조각 하나를 G로 옆으로 옮기는데 옆 조각까지 같이 끌려가면서 늘어나요.",
+ "core": [
+  "비례 편집이 켜져 있어서다",
+  "UV 에디터 헤더의 비례 편집 버튼을 끄거나 O를 누른다"
+ ],
+ "refs": [
+  "https://docs.blender.org/manual/en/5.2/modeling/meshes/uv/editing.html#proportional-editing"
+ ],
+ "scene": "uv_prop",
+ "language": "en_US",
+ "kind": "scene",
+ "setup": [],
+ "checks": [
+  {
+   "name": "G로 옮길 때 옆 조각이 안 끌려옴(비례 편집 꺼짐, 또는 이어진 것만)",
+   "expr": "not C.scene.tool_settings.use_proportional_edit or C.scene.tool_settings.use_proportional_connected"
+  },
+  {
+   "name": "편집 모드 그대로",
+   "expr": "mode == 'EDIT_MESH'"
+  },
+  {
+   "name": "UV 조각이 늘어나지 않음(면마다 UV 넓이 1/9 그대로, 조각을 옮기는 것은 됨)",
+   "expr": "(lambda bm: (lambda uv: all(abs(0.5*abs(sum(f.loops[i][uv].uv.x*f.loops[(i+1)%len(f.loops)][uv].uv.y - f.loops[(i+1)%len(f.loops)][uv].uv.x*f.loops[i][uv].uv.y for i in range(len(f.loops)))) - 1/9) < 0.005 for f in bm.faces))(bm.loops.layers.uv.active))(__import__('bmesh').from_edit_mesh(obj('Cube').data))"
+  }
+ ],
+ "good": {
+  "UV 에디터에서 O": [
+   {
+    "do": "key",
+    "keys": "O",
+    "area": "IMAGE_EDITOR"
+   }
+  ],
+  "UV 에디터 머리줄 비례 편집 단추 끄기": [
+   {
+    "do": "set",
+    "owner": "C.scene.tool_settings",
+    "prop": "use_proportional_edit",
+    "value": false,
+    "label": "Proportional Editing"
+   }
+  ],
+  "비례 편집 메뉴에서 Connected Only 켜기": [
+   {
+    "do": "set",
+    "owner": "C.scene.tool_settings",
+    "prop": "use_proportional_connected",
+    "value": true,
+    "label": "Connected Only"
+   }
+  ]
+ },
+ "bad": {
+  "UV Sync Selection 끄기": [
+   {
+    "do": "set",
+    "owner": "C.scene.tool_settings",
+    "prop": "use_uv_select_sync",
+    "value": false,
+    "label": "UV Sync Selection"
+   }
+  ],
+  "물체 모드로 나가 O 누르고 돌아오기": [
+   {
+    "do": "key",
+    "keys": "Tab"
+   },
+   {
+    "do": "key",
+    "keys": "O"
+   },
+   {
+    "do": "key",
+    "keys": "Tab"
+   }
+  ],
+  "UV 에디터에서 Shift+Tab(스냅 켜기)": [
+   {
+    "do": "key",
+    "keys": "Shift+Tab",
+    "area": "IMAGE_EDITOR"
+   }
+  ],
+  "UV 에디터에서 Shift+O": [
+   {
+    "do": "key",
+    "keys": "Shift+O",
+    "area": "IMAGE_EDITOR"
+   }
+  ]
+ },
+ "notes": "실행으로 확인: 이 장면에서 바닥 면 UV만 골라 UV 에디터에서 G 0.2 Enter를 진짜 키로 누르면 비례 편집이 켜진 채로는 여섯 조각이 다 늘어나고, O를 누른 뒤나 Connected Only를 켠 뒤에는 그 조각만 옮겨진다(조각끼리 맞닿아 있어도 이어지지 않은 섬이라). 검사 식 안에서 transform.translate를 부르면 비례 편집을 따르지 않아 결과 대신 그 원인인 도구 설정을 잰다. UV 에디터의 O는 3D 편집 모드와 같은 tool_settings.use_proportional_edit를 켜고 끈다(그래서 3D 화면에서 O를 눌러도 고쳐진다). 물체 모드의 O는 다른 칸(use_proportional_edit_objects)이다. 2026-11-25: 마지막 검사를 '펼친 자리 그대로'에서 '늘어나지 않음'으로 바꿈(고친 뒤 G로 옮겨 보는 맞는 답이 떨어져서)."
+}

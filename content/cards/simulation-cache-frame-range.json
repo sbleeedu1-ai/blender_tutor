@@ -1,0 +1,31 @@
+{
+  "id": "simulation-cache-frame-range",
+  "situation": ["시뮬레이션이 250프레임에서 멈춰요", "천 시뮬레이션이 중간부터 안 움직여요", "타임라인 끝 프레임을 늘렸는데 물리 효과는 그대로 멈춰 있어요"],
+  "search": "simulation cache frame range simulation start end cloth cache physics properties stops at frame 250 delete bake",
+  "cause": "시뮬레이션은 캐시의 Simulation Start (시뮬레이션 시작)~End (종료) 프레임 안에서만 계산된다. 기본은 1~250이라 타임라인(장면) 끝 프레임을 250보다 늘려도 그 뒤로는 계산되지 않고 마지막 모양에서 멈춘다. 이미 베이크한 캐시는 이 칸들이 잠긴다.",
+  "steps": [
+    "시뮬레이션을 가진 물체를 고르고 Properties (프로퍼티스)의 Physics Properties (피직스 프로퍼티스) 탭에서 해당 물리(예 Cloth)의 Cache (캐시) 패널을 연다",
+    "End (종료)를 타임라인 끝 프레임 이상(예 `400`)으로 바꾼다. 시작도 장면 시작 프레임보다 늦지 않게 Simulation Start (시뮬레이션 시작)를 맞춘다",
+    "칸이 회색으로 잠겨 있으면 이미 베이크된 것이니 Delete Bake (베이크를 삭제) 또는 Delete All Bakes (모든 베이크 삭제)를 누른 뒤 바꾼다",
+    "타임라인을 1프레임으로 돌려 처음부터 재생한다(프레임을 건너뛰면 계산이 이어지지 않는다)"
+  ],
+  "check": "처음부터 재생하면 250프레임 뒤에도 시뮬레이션이 계속 움직인다",
+  "not": "타임라인의 End 프레임만 늘려서는 시뮬레이션 범위가 늘지 않는다. 그 물리 설정의 Cache 칸이 따로 있다",
+  "refs": ["https://docs.blender.org/manual/en/5.2/physics/baking.html", "https://docs.blender.org/manual/en/5.2/physics/cloth/settings/cache.html"],
+  "bench": {
+    "scene": "base",
+    "setup": [
+      {"do": "select_objects", "names": ["Cube"]},
+      {"do": "operator", "op": "object.modifier_add", "props": {"type": "CLOTH"}},
+      {"do": "set", "owner": "C.scene", "prop": "frame_end", "value": 400}
+    ],
+    "actions": [
+      {"do": "set", "owner": "D.objects['Cube'].modifiers['Cloth'].point_cache", "prop": "frame_end", "value": 400, "label": "End"}
+    ],
+    "checks": [
+      {"name": "캐시 범위가 장면 범위를 덮는다", "expr": "obj('Cube').modifiers['Cloth'].point_cache.frame_start <= C.scene.frame_start and obj('Cube').modifiers['Cloth'].point_cache.frame_end >= C.scene.frame_end"},
+      {"name": "1프레임부터 차례로 재생하면 260프레임에서도 300프레임에서도 계속 움직인다", "expr": "(lambda zs: zs[300] < zs[260] < zs[250])({f: (C.scene.frame_set(f), min(v.co.z for v in evaluated('Cube').data.vertices))[1] for f in range(1, 301)})"},
+      {"name": "장면 끝 프레임은 그대로 400이다", "expr": "C.scene.frame_end == 400"}
+    ]
+  }
+}

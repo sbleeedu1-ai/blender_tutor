@@ -1,0 +1,35 @@
+{
+  "_what": "목표와 지금 숫자의 차이. 지금 숫자는 사람·스레드 말이 아니라 bench/ledger.jsonl에서 scripts/goal_gap.py가 읽는다. 목표를 바꾸는 일은 사용자가 정한다(2026-11-28 사용자: 1차 목표는 새 50에서 Blender로 되는 답 40개, 엄격 맞음 30개는 바라는 숫자). 목표 숫자는 이 파일 한 곳에만 적는다. \"wish\": true인 목표는 보이기만 하고 판정에 안 쓴다. 다 채우면 BACKLOG.md 다음 단계로 간다.",
+  "goals": [
+    {
+      "id": "check50_blender",
+      "what": "새 50(점검 전용)에서 Blender가 답대로 해 보고 원하는 장면이 된 문항 수",
+      "set": "check",
+      "cases": 50,
+      "metric": "solved",
+      "target": 40,
+      "next": "답 카드·검색 한 번+답 한 번은 들어갔고, 11-27 대리 측정에서 검색 고치기·정답 쪽 넣기·실행 후 비교 고리·진단 자료·Opus 답은 Blender 점수를 못 올림(/mnt/project-files/v2/w/research/PLAN.md, /mnt/project-files/v2/w/loop/PLAN.md, 진단 자료·Opus는 /mnt/project-files/v2/alt_arch/20261127_alternatives.md '모델 사다리'). 남은 후보: '한 번 더 보고 고치기'(엄격 단서) 재현, 늘 실패하는 문항의 검수대·번역 몫. 고침은 개발 48 대리 두 판으로 먼저 걸러 새 50 대리 측정(무료)으로 견주고, 나아지면 제품 답으로 새 50을 잼(하루 상한 bench/budget.py 안). 개발에서만 오르면 과적합."
+    },
+    {
+      "id": "check50_strict",
+      "what": "새 50에서 엄격 채점 맞음 수(바라는 숫자: 늘 함께 보이지만 '다 됐다' 판정에는 넣지 않음, 2026-11-28 사용자)",
+      "set": "check",
+      "cases": 50,
+      "metric": "strict",
+      "target": 30,
+      "wish": true,
+      "next": "fail_fingerprints_dev.md(개발 문항 실패 지문)에서 가장 많은 실패 꼴부터. 새 50은 맞은 수만 보고 틀린 내용은 읽지 않음."
+    },
+    {
+      "id": "check50_first_text",
+      "what": "새 50 첫 글자 중앙값(초), 낮을수록 좋음",
+      "set": "check",
+      "cases": 50,
+      "metric": "first_text_median",
+      "target": 3.0,
+      "lower_is_better": true,
+      "next": "답 카드 맞추기를 먼저 내보내기, 검색·답 한 번 길."
+    }
+  ],
+  "stale_hours": 24
+}

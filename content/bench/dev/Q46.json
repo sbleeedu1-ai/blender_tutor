@@ -1,0 +1,97 @@
+{
+ "id": "Q46",
+ "question": "저장을 덮어써 버려서 전에 저장한 걸 되살리고 싶어요. 폴더에 .blend1 파일이 있던데 블렌더 열기 창에선 안 보여요.",
+ "core": [
+  "File > Open 창의 깔때기(필터) 버튼을 끄거나 그 옆 드롭다운의 필터 설정을 바꾸면 .blend1이 보여 열 수 있다",
+  "(덧붙이면 좋음, 없어도 안 깎음) 그 드롭다운의 칸 이름은 Backup .blend Files다",
+  "(File > Recover > Auto Save로 자동 저장본도 볼 수 있다)"
+ ],
+ "refs": [
+  "https://docs.blender.org/manual/en/5.2/editors/file_browser.html#filter-settings",
+  "https://docs.blender.org/manual/en/5.2/troubleshooting/recover.html#recovering-save-versions"
+ ],
+ "scene": "base",
+ "language": "en_US",
+ "kind": "scene",
+ "setup": [
+  {
+   "do": "operator",
+   "op": "wm.save_as_mainfile",
+   "props": {
+    "filepath": "work.blend"
+   }
+  },
+  {
+   "do": "key",
+   "keys": "X"
+  },
+  {
+   "do": "pick",
+   "label": "Delete"
+  },
+  {
+   "do": "key",
+   "keys": "Ctrl+S",
+   "settle": 3
+  },
+  {
+   "do": "operator",
+   "op": "wm.revert_mainfile"
+  }
+ ],
+ "checks": [
+  {
+   "name": "덮어쓰기 전 모습(큐브가 있는 장면)이 열림",
+   "expr": "'Cube' in D.objects and D.objects['Cube'].type == 'MESH' and len(D.objects['Cube'].data.vertices) == 8"
+  }
+ ],
+ "good": {
+  "File > Open에서 필터 풀고 work.blend1 열기": [
+   {
+    "do": "operator",
+    "op": "wm.open_mainfile",
+    "props": {
+     "filepath": "work.blend1",
+     "filter_backup": true
+    }
+   }
+  ],
+  "File > Recover > Auto Save 창에서 work.blend1 열기": [
+   {
+    "do": "operator",
+    "op": "wm.recover_auto_save",
+    "props": {
+     "filepath": "work.blend1"
+    }
+   }
+  ]
+ },
+ "bad": {
+  "File > Revert": [
+   {
+    "do": "operator",
+    "op": "wm.revert_mainfile"
+   }
+  ],
+  "Ctrl+Z로 되돌리기": [
+   {
+    "do": "key",
+    "keys": "Ctrl+Z"
+   },
+   {
+    "do": "key",
+    "keys": "Ctrl+Z"
+   }
+  ],
+  "work.blend 다시 열기": [
+   {
+    "do": "operator",
+    "op": "wm.open_mainfile",
+    "props": {
+     "filepath": "work.blend"
+    }
+   }
+  ]
+ },
+ "notes": "setup이 사용자의 실수를 되풀이한다: 장면을 실행 폴더에 work.blend로 저장 → 큐브 지움 → Ctrl+S로 덮어쓰기(이때 옛 판이 work.blend1이 됨) → File > Revert로 다시 열어 되돌리기 기록도 없앰. 검사는 큐브가 있는 옛 장면이 열렸는지 잰다. 조작 말에 파일 창(깔때기 필터, Backup .blend Files 칸 고르기)이 없어 wm.open_mainfile에 파일 경로를 바로 준다. 연산자 칸 이름은 'Filter backup .blend files'이고 화면 필터 드롭다운의 이름은 'Backup .blend Files'(파일 창 쪽 칸)라 labels로 대조하지 않았다. '//' 꼴 경로는 driver가 받지 못해 실행 폴더 상대 경로를 쓴다."
+}

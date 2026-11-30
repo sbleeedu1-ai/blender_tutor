@@ -1,0 +1,27 @@
+{
+  "id": "E20",
+  "question": "원기둥을 만들고 Shade Smooth 대신 Smooth by Angle 모디파이어로 각진 부분은 각지게 부드럽게 하고 작업하고 있어요. 근데 이 모디파이어를 일찍 Apply(적용)해 버리고 작업해도 되나요? 모디파이어가 렉 걸리니까 마지막에 적용하라고들 하던데요. 그리고 각진 모서리를 베벨로 풀어 주니까 면 수가 확 늘어나는데 원래 이렇게 하는 게 맞나요? 책상 위 작은 컵 같은 건 면이 많아지면 부담될 것 같아요. 마지막으로 완성한 모델은 모디파이어를 다 Apply하고 저장하나요, 그냥 두고 저장하나요?",
+  "core": [
+    "모디파이어는 Apply하기 전까지 원본 메시를 바꾸지 않는 비파괴 설정이라 작업 내내 달아 둔 채 저장해도 된다. Apply는 결과를 메시에 굳히는 일이라 그 뒤에는 모디파이어 값을 다시 고칠 수 없으므로 일찍 할 필요가 없고, 모양을 더 안 바꿀 때나 모디파이어를 못 읽는 다른 프로그램에 넘길 때 한다",
+    "Smooth by Angle은 인접한 면의 각도가 기준보다 작은 모서리를 부드럽게, 큰 모서리를 날카롭게 정하는 모디파이어이고 스택에서 위쪽 모디파이어의 결과를 받아 계산한다. 그래서 모양을 바꾸는 베벨 같은 모디파이어보다 아래(마지막)에 두면 그 결과까지 포함해 판단한다 (덧붙이면 좋음, 없어도 안 깎음)",
+    "베벨은 모서리마다 새 면을 만들기 때문에 면 수가 느는 것이 정상이다. Segments를 줄이고(작은 물건은 1~2), Limit Method를 Angle로 해서 날카로운 모서리에만 걸면 면 수를 줄일 수 있다"
+  ],
+  "must": [
+    "모디파이어는 Apply 전까지 비파괴라 Apply 없이 그대로 두고 .blend로 저장해도 된다고 말한다(굳이 일찍 적용할 필요 없음)",
+    "모디파이어는 스택 순서대로 위의 결과를 받으므로 Smooth by Angle은 베벨 같은 모양을 바꾸는 모디파이어 아래에 두는 것이 자연스럽다고 말한다 (덧붙이면 좋음, 없어도 안 깎음)",
+    "베벨로 면 수가 느는 것은 정상이며 Segments를 줄이거나 Limit Method(Angle)로 줄일 수 있다고 말한다"
+  ],
+  "refs": [
+    "https://docs.blender.org/manual/en/5.2/modeling/modifiers/normals/smooth_by_angle.html",
+    "https://docs.blender.org/manual/en/5.2/modeling/modifiers/generate/bevel.html",
+    "https://docs.blender.org/manual/en/5.2/modeling/modifiers/introduction.html"
+  ],
+  "scene": "base",
+  "language": "en_US",
+  "kind": "advice",
+  "setup": [],
+  "checks": [],
+  "good": {},
+  "bad": {},
+  "notes": "원문(DC 블렌더 갤러리)은 한 글에 네 가지를 물었다: Smooth by Angle을 일찍 적용해도 되는지·렉, 베벨로 늘어나는 면 수, 완성 모델의 모디파이어 적용 여부, 게임 모델 파일 확장자. 장면에서 바꿀 것이 없는 작업 방식 질문이라 advice로 둔다. 원문에 해결 글이 없어 core는 5.2 설명서(Modifiers 소개의 Apply, Smooth By Angle, Bevel)와 Blender가 실제로 가진 동작에서 썼다. 렉(성능) 정도는 설명서에 수치가 없어 core에서 말하지 않았다."
+}

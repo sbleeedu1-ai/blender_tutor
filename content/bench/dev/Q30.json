@@ -1,0 +1,160 @@
+{
+ "id": "Q30",
+ "question": "조명도 하나 넣었는데 F12로 렌더하면 전체가 컴컴하게 나와요. 작업 화면에서 볼 때보다 훨씬 어두워요.",
+ "core": [
+  "조명 세기와 배경(월드) 빛이 약해서다. 작업 화면(Material Preview)은 따로 밝은 조명을 써서 밝게 보인다",
+  "조명의 Power를 올리고, World의 Color·Strength를 올린다"
+ ],
+ "refs": [
+  "https://docs.blender.org/manual/en/5.2/render/lights/light_object.html#power-of-lights",
+  "https://docs.blender.org/manual/en/5.2/render/lights/world.html#surface"
+ ],
+ "scene": "dark_render",
+ "language": "en_US",
+ "kind": "scene",
+ "setup": [],
+ "checks": [
+  {
+   "name": "조명이 물체를 비출 만큼 셈(Power)",
+   "expr": "D.lights['Light'].energy >= 200"
+  },
+  {
+   "name": "F12 렌더 전체가 컴컴하지 않음(월드 빛)",
+   "expr": "render_stats()['luma'] > 0.1"
+  }
+ ],
+ "good": {
+  "Light Power 1000 W, World Strength 1·Color 올리기": [
+   {
+    "do": "set",
+    "owner": "D.lights['Light']",
+    "prop": "energy",
+    "value": 1000,
+    "label": "Power"
+   },
+   {
+    "do": "set",
+    "owner": "D.worlds['World'].node_tree.nodes['Background'].inputs['Strength']",
+    "prop": "default_value",
+    "value": 1.0
+   },
+   {
+    "do": "set",
+    "owner": "D.worlds['World'].node_tree.nodes['Background'].inputs['Color']",
+    "prop": "default_value",
+    "value": [
+     0.05,
+     0.05,
+     0.05,
+     1.0
+    ]
+   }
+  ],
+  "Light Power 500 W, World Color만 밝게": [
+   {
+    "do": "set",
+    "owner": "D.lights['Light']",
+    "prop": "energy",
+    "value": 500,
+    "label": "Power"
+   },
+   {
+    "do": "set",
+    "owner": "D.worlds['World'].node_tree.nodes['Background'].inputs['Color']",
+    "prop": "default_value",
+    "value": [
+     0.2,
+     0.2,
+     0.2,
+     1.0
+    ]
+   }
+  ],
+  "World Strength 5로 올리고 Power 1000 W": [
+   {
+    "do": "set",
+    "owner": "D.worlds['World'].node_tree.nodes['Background'].inputs['Strength']",
+    "prop": "default_value",
+    "value": 5.0
+   },
+   {
+    "do": "set",
+    "owner": "D.lights['Light']",
+    "prop": "energy",
+    "value": 1000,
+    "label": "Power"
+   }
+  ]
+ },
+ "bad": {
+  "Power만 1000 W(월드는 그대로)": [
+   {
+    "do": "set",
+    "owner": "D.lights['Light']",
+    "prop": "energy",
+    "value": 1000,
+    "label": "Power"
+   }
+  ],
+  "World > Viewport Display의 Color 올리기": [
+   {
+    "do": "set",
+    "owner": "D.worlds['World']",
+    "prop": "color",
+    "value": [
+     0.5,
+     0.5,
+     0.5
+    ],
+    "label": "Color"
+   },
+   {
+    "do": "set",
+    "owner": "D.lights['Light']",
+    "prop": "energy",
+    "value": 1000,
+    "label": "Power"
+   }
+  ],
+  "Power를 20 W로 조금만": [
+   {
+    "do": "set",
+    "owner": "D.lights['Light']",
+    "prop": "energy",
+    "value": 20,
+    "label": "Power"
+   },
+   {
+    "do": "set",
+    "owner": "D.worlds['World'].node_tree.nodes['Background'].inputs['Strength']",
+    "prop": "default_value",
+    "value": 1.0
+   }
+  ],
+  "Z → Material Preview(작업 화면만 바뀜)": [
+   {
+    "do": "key",
+    "keys": "Z"
+   },
+   {
+    "do": "key",
+    "keys": "Num2"
+   }
+  ],
+  "조명 Radius 키우기": [
+   {
+    "do": "set",
+    "owner": "D.lights['Light']",
+    "prop": "shadow_soft_size",
+    "value": 3.0
+   },
+   {
+    "do": "set",
+    "owner": "D.worlds['World'].node_tree.nodes['Background'].inputs['Strength']",
+    "prop": "default_value",
+    "value": 1.0
+   }
+  ]
+ },
+ "notes": "장면: 점 조명 5 W, 월드 Color 0.01·Strength 0.2. 렌더 평균 밝기(실행으로 잼): 그대로 0.010, Power 1000 W만 0.013(검은 칼 하나만 작게 밝아짐), 월드 기본값(0.05, 1) 0.226, 월드 0.2×3 0.693. 화면 대부분이 배경이라 렌더 평균은 월드 빛을 재고, 칼을 비추는 조명은 Power(기본 장면 1000 W, 200 W 이상)로 잰다. 핵심이 두 가지를 다 말해 Power만 올린 답은 떨어진다. World의 Viewport Display Color는 노드를 쓰는 월드의 렌더에 안 먹는다(0.010 그대로). 월드 Background 노드 칸과 조명 Radius 칸은 RNA 이름(Default Value, Shadow Soft Size)이 화면 이름(Strength·Color, Radius)과 달라 label 없이 넣었다."
+}

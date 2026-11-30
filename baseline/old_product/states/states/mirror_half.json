@@ -1,0 +1,51 @@
+{
+  "mode": "OBJECT",
+  "active_object": {
+    "name": "Cube",
+    "type": "MESH",
+    "modifiers": [
+      "MIRROR"
+    ],
+    "scale": [
+      1.0,
+      1.0,
+      1.0
+    ],
+    "dimensions": [
+      2.0,
+      2.0,
+      2.0
+    ],
+    "material_slot_count": 1,
+    "location": [
+      0.0,
+      0.0,
+      0.0
+    ]
+  },
+  "selected_objects": [
+    "Cube"
+  ],
+  "language": "ko_KR",
+  "translate_interface": true,
+  "file_path": "C:\\WORK\\rag_blender_tutor\\data\\eval\\dev50\\scenes\\mirror_half\\기사.blend",
+  "scene_object_count": 3,
+  "blender_version": "5.2.2 LTS",
+  "edit_selected": {},
+  "recent_operators": [],
+  "running_operators": [],
+  "view": {
+    "distance": 7.0,
+    "rotation": [
+      0.78130042552948,
+      0.5995129942893982,
+      0.10571029782295227,
+      0.1377643495798111
+    ],
+    "center": [
+      0.0,
+      0.0,
+      0.0
+    ]
+  }
+}

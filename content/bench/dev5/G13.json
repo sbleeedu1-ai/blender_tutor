@@ -1,0 +1,29 @@
+{
+ "id": "G13",
+ "question": "블렌더 뉴비인데 버튜버 팬아트하려고 머리를 처음으로 모델링해 봤어요. 토폴로지 좀 봐 주실 수 있나요? 얼굴 군데군데 삼각형이 좀 섞여 있고, 면 크기도 눈가는 촘촘한데 정수리 쪽은 엄청 크고 들쭉날쭉해요. 이 정도면 괜찮은 건지, 뭘 고쳐야 하는지, 블렌더에서 뭘로 확인하고 고치면 되는지 궁금해요.",
+ "core": [
+  "얼굴처럼 서브디비전을 걸고 표정·변형이 들어갈 메시는 사각형 위주로, 면 크기를 고르게(밀도가 갑자기 바뀌지 않게) 짜는 것이 좋다. 삼각형과 크기가 크게 다른 면은 서브디비전 뒤 울퉁불퉁하거나 꼬집힌 자국을 만들기 쉽다. 다만 모든 삼각형을 없애야 하는 것은 아니고 잘 안 보이고 덜 움직이는 곳으로 옮기면 된다. 눈·입 둘레는 둥글게 도는 에지 루프로 짜고, 밀도는 변형이 많은 곳에 모은다(설명서 Mesh Structure > Topology)",
+  "Select > Select All by Trait > Faces by Sides(3개)로 삼각형을 찾고, 이웃한 삼각형 둘은 Face > Triangles to Quads(Alt + J)로 사각형으로 합치거나 변을 돌리고(Rotate Edge) 녹여(Dissolve) 흐름을 고친다",
+  "면 크기는 Loop Cut 등으로 큰 면을 나누거나 Smooth Vertices(또는 조각 모드 Relax)로 점 간격을 고르게 한다. Subdivision Surface를 걸어 보거나 Overlays의 Wireframe으로 고친 뒤 결과를 확인한다"
+ ],
+ "refs": [
+  "https://docs.blender.org/manual/en/5.2/modeling/meshes/structure.html#topology",
+  "https://docs.blender.org/manual/en/5.2/modeling/meshes/selecting/all_by_trait.html#faces-by-sides",
+  "https://docs.blender.org/manual/en/5.2/modeling/meshes/editing/face/triangles_quads.html",
+  "https://docs.blender.org/manual/en/5.2/modeling/meshes/editing/vertex/smooth_vertices.html",
+  "https://docs.blender.org/manual/en/5.2/modeling/modifiers/generate/subdivision_surface.html"
+ ],
+ "scene": "base",
+ "language": "en_US",
+ "kind": "advice",
+ "setup": [],
+ "checks": [],
+ "good": {},
+ "bad": {},
+ "must": [
+  "삼각형과 들쭉날쭉한 면 크기가 서브디비전·변형 뒤 울퉁불퉁함을 만들기 쉬워 사각형 위주와 고른 면 크기가 좋다고 말하되, 삼각형을 무조건 다 없애야 한다고 단정하지 않는다",
+  "Faces by Sides로 삼각형을 찾고 Triangles to Quads(Alt + J) 등으로 고치는 방법을 알려 준다",
+  "면 크기를 고르게 하는 방법(큰 면 나누기, Smooth Vertices나 Relax로 간격 고르기)을 알려 준다"
+ ],
+ "notes": "원글(아카라이브)은 열리지 않아(403) 계획의 요약(뉴비 머리 토폴로지 검토, 답 요약: 삼각형 줄이고 면 크기 고르게)만 따랐다. 원글의 그림이 없어 질문에 '삼각형이 섞이고 면 크기가 들쭉날쭉'을 글로 적었다(요약에서 옮긴 근사). 특정 메시를 고치는 것이 아니라 검토와 방식을 묻는 글이라 advice. 에지 루프가 근육·변형선을 따르고 변형 많은 곳에 밀도를 모은다는 것은 설명서 Mesh Structure > Topology(공식 문서). 삼각형·고르지 않은 면 크기가 서브디비전 뒤 자국을 만들기 쉽다는 것은 설명서에 그대로 적혀 있지 않은 모델링 일반 지식이다. dev4 F19(애니메이션용 리토폴로지의 삼각형)와 주제가 겹치지만 출처 글이 다르다."
+}

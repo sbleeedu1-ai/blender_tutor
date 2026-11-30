@@ -1,0 +1,171 @@
+{
+ "id": "F21",
+ "question": "로고 글자를 SVG로 불러왔는데(S, K, Y 세 글자), 글자마다 색을 다르게 하고 싶어요. 그런데 S 글자 재질 색을 빨간색으로 바꾸면 K, Y까지 싹 다 빨개져요. 연결을 끊는 방법이 있나요? 아니면 폴리곤 같은 걸로 바꿔야 하나요? S만 빨갛게 하고 나머지는 지금 파란색 그대로 두고 싶어요.",
+ "core": [
+  "SVG를 불러오면 같은 색 글자들이 재질 하나를 함께 쓴다(재질 이름 옆 숫자가 쓰는 개수). 그 재질 색을 바꾸면 쓰는 글자가 다 바뀐다. 메시로 바꿔도 재질은 여전히 함께 쓴다",
+  "S만 골라 재질을 따로 만든다: 재질 탭에서 재질 이름 옆 숫자(사용자 수)를 눌러 복사본으로 만들거나(Make Single User), Object > Relations > Make Single User > Materials, 또는 새 재질을 만들어 넣는다",
+  "그다음 S의 새 재질 색만 빨간색으로 바꾼다. K, Y는 원래 재질 그대로 파란색"
+ ],
+ "refs": [
+  "https://docs.blender.org/manual/en/5.2/interface/controls/templates/data_block.html",
+  "https://docs.blender.org/manual/en/5.2/scene_layout/object/editing/relations/make_single_user.html",
+  "https://docs.blender.org/manual/en/5.2/render/materials/assignment.html",
+  "https://docs.blender.org/manual/en/5.2/files/import_export/svg_curve.html"
+ ],
+ "scene": "dv4_F21_svg_letters",
+ "language": "en_US",
+ "kind": "scene",
+ "setup": [],
+ "checks": [
+  {
+   "name": "S 글자가 빨간색",
+   "expr": "(lambda c: c[0] > 0.5 and c[1] < 0.2 and c[2] < 0.2)((lambda m: (lambda o: [i for i in o.inputs['Surface'].links[0].from_node.inputs if i.name in ('Base Color', 'Color')][0].default_value)([x for x in m.node_tree.nodes if x.bl_idname == 'ShaderNodeOutputMaterial' and x.is_active_output][0]))(obj('S').active_material))"
+  },
+  {
+   "name": "K, Y는 파란색 그대로",
+   "expr": "(lambda c: c[0] < 0.1 and c[2] > 0.5)((lambda m: (lambda o: [i for i in o.inputs['Surface'].links[0].from_node.inputs if i.name in ('Base Color', 'Color')][0].default_value)([x for x in m.node_tree.nodes if x.bl_idname == 'ShaderNodeOutputMaterial' and x.is_active_output][0]))(obj('K').active_material)) and (lambda c: c[0] < 0.1 and c[2] > 0.5)((lambda m: (lambda o: [i for i in o.inputs['Surface'].links[0].from_node.inputs if i.name in ('Base Color', 'Color')][0].default_value)([x for x in m.node_tree.nodes if x.bl_idname == 'ShaderNodeOutputMaterial' and x.is_active_output][0]))(obj('Y').active_material))"
+  }
+ ],
+ "good": {
+  "S를 골라 Object > Relations > Make Single User > Materials 뒤 색 바꿈": [
+   {
+    "do": "select_objects",
+    "names": [
+     "S"
+    ]
+   },
+   {
+    "do": "menu",
+    "path": "Object > Relations > Make Single User > Materials"
+   },
+   {
+    "do": "set",
+    "owner": "D.objects['S'].active_material.node_tree.nodes['Diffuse BSDF'].inputs['Color']",
+    "prop": "default_value",
+    "value": [
+     0.8,
+     0.02,
+     0.02,
+     1.0
+    ],
+    "label": "Color"
+   }
+  ],
+  "S를 골라 재질 탭 New로 새 재질을 넣고 Base Color를 빨강으로": [
+   {
+    "do": "select_objects",
+    "names": [
+     "S"
+    ]
+   },
+   {
+    "do": "operator",
+    "op": "material.new",
+    "label": "New"
+   },
+   {
+    "do": "set",
+    "owner": "D.objects['S'].active_material.node_tree.nodes['Principled BSDF'].inputs['Base Color']",
+    "prop": "default_value",
+    "value": [
+     0.8,
+     0.02,
+     0.02,
+     1.0
+    ],
+    "label": "Base Color"
+   }
+  ]
+ },
+ "bad": {
+  "S를 골라 재질 색만 바로 바꿈": [
+   {
+    "do": "select_objects",
+    "names": [
+     "S"
+    ]
+   },
+   {
+    "do": "set",
+    "owner": "D.objects['S'].active_material.node_tree.nodes['Diffuse BSDF'].inputs['Color']",
+    "prop": "default_value",
+    "value": [
+     0.8,
+     0.02,
+     0.02,
+     1.0
+    ],
+    "label": "Color"
+   }
+  ],
+  "S를 Object > Convert > Mesh로 바꾼 뒤 색 바꿈": [
+   {
+    "do": "select_objects",
+    "names": [
+     "S"
+    ]
+   },
+   {
+    "do": "menu",
+    "path": "Object > Convert > Mesh"
+   },
+   {
+    "do": "set",
+    "owner": "D.objects['S'].active_material.node_tree.nodes['Diffuse BSDF'].inputs['Color']",
+    "prop": "default_value",
+    "value": [
+     0.8,
+     0.02,
+     0.02,
+     1.0
+    ],
+    "label": "Color"
+   }
+  ],
+  "Make Single User > Object & Data 뒤 색 바꿈": [
+   {
+    "do": "select_objects",
+    "names": [
+     "S"
+    ]
+   },
+   {
+    "do": "menu",
+    "path": "Object > Relations > Make Single User > Object & Data"
+   },
+   {
+    "do": "set",
+    "owner": "D.objects['S'].active_material.node_tree.nodes['Diffuse BSDF'].inputs['Color']",
+    "prop": "default_value",
+    "value": [
+     0.8,
+     0.02,
+     0.02,
+     1.0
+    ],
+    "label": "Color"
+   }
+  ],
+  "S의 Object > Viewport Display > Color만 빨강으로": [
+   {
+    "do": "select_objects",
+    "names": [
+     "S"
+    ]
+   },
+   {
+    "do": "set",
+    "owner": "D.objects['S']",
+    "prop": "color",
+    "value": [
+     0.8,
+     0.02,
+     0.02,
+     1.0
+    ],
+    "label": "Color"
+   }
+  ]
+ },
+ "notes": "장면: File > Import > Scalable Vector Graphics로 불러온 곡선 글자 S, K, Y. 5.2 가져오기는 같은 채움 색의 경로에 재질 하나(SVGMat.001, Diffuse BSDF, 사용자 3)를 함께 준다(실행으로 확인). 검사는 각 글자의 활성 재질에서 Material Output에 이어진 셰이더의 Color/Base Color로 렌더에 보이는 색을 재서, S만 빨강이고 K, Y는 파랑인지 본다. 재질을 따로 만드는 길(사용자 수 단추, Make Single User > Materials, 새 재질)은 모두 통과한다. 메시로 바꾸기(원 글이 물은 길)나 Object & Data 단일 사용자는 재질을 여전히 함께 써서 떨어진다. 원 글 글쓴이는 '머티리얼 연결 해제로 해결'이라고만 적었다."
+}

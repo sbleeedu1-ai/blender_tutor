@@ -1,0 +1,29 @@
+{
+ "id": "F09",
+ "question": "판 윗면에 모서리가 둥근 네모 홈을 파려고, 윗면 가운데에 I로 안쪽 면을 만들고 그 네 꼭짓점을 베벨로 둥글게 한 다음 E로 아래로 밀어 넣었어요. 모양은 나오는데 둥근 모서리 쪽 면이 삼각형이랑 점 많은 면으로 지저분하게 엉켜 있어요. 이런 둥근 홈을 깔끔한 토폴로지로 만들려면 면을 어떻게 짜야 해요?",
+ "core": [
+  "둥근 모서리 점들이 한 큰 면(n-gon)이나 세모로 이어져 지저분해진 것이다. 둥근 홈 둘레의 점마다 바깥 테두리까지 이어지는 선이 있어야 네모 면으로 정리된다",
+  "한 방법: 윗면 안에 면을 하나 더 만든 뒤(I) 그 꼭짓점을 점 베벨(Ctrl + Shift + B, 또는 Ctrl + B 뒤 V)로 둥글게 하고, 나이프(K)나 점 둘 이어 선 만들기(J)로 둥근 모서리 점들을 바깥 테두리 쪽 점과 이어 네모 면이 되게 고리(루프)를 만든 다음 홈을 E로 밀어 넣는다",
+  "다른 방법: 둥근 모양을 직접 만들지 않고 단순한 네모 면 구조로 홈을 내고 홈 가장자리에 받침 선(루프 컷)을 둔 뒤 Subdivision Surface 모디파이어로 둥글게 한다",
+  "어느 쪽이든 목표는 n-gon·세모 없이 네모 면으로 둘레가 이어지게 하는 것이다(평평한 면이면 n-gon도 렌더는 되지만 서브디비전·변형에서 문제가 생긴다)"
+ ],
+ "refs": [
+  "https://docs.blender.org/manual/en/5.2/modeling/meshes/editing/face/inset_faces.html",
+  "https://docs.blender.org/manual/en/5.2/modeling/meshes/editing/edge/bevel.html",
+  "https://docs.blender.org/manual/en/5.2/modeling/meshes/editing/mesh/knife_topology_tool.html",
+  "https://docs.blender.org/manual/en/5.2/modeling/meshes/editing/vertex/connect_vertex_path.html",
+  "https://docs.blender.org/manual/en/5.2/modeling/modifiers/generate/subdivision_surface.html"
+ ],
+ "scene": "base",
+ "language": "en_US",
+ "kind": "advice",
+ "setup": [],
+ "checks": [],
+ "good": {},
+ "bad": {},
+ "must": [
+  "지저분한 원인이 둥근 모서리 점들이 큰 면(n-gon)·세모로 이어진 것이고, 둘레 점마다 테두리로 이어지는 선이 있어 네모 면이 되게 짜야 한다고 말한다",
+  "안쪽 면(I) → 꼭짓점 점 베벨(Ctrl + Shift + B 또는 Ctrl + B 뒤 V) → 나이프(K)·J로 둥근 모서리 점을 바깥 점과 이어 고리를 만든 뒤 밀어 넣는 방법이나, 단순한 네모 구조 + 받침 선 + Subdivision Surface로 둥글게 하는 방법 중 하나 이상을 구체적으로 말한다"
+ ],
+ "notes": "원글(Blender StackExchange)은 베벨+돌출로 판 오목 홈을 낸 그림을 올리고 '제대로 된 토폴로지로 하는 법'을 물었다. 답은 (채택) 안쪽 면 → 꼭짓점 Ctrl+B 뒤 V(점 베벨) → 나이프로 고리 자르기, (다른 답) 단순한 토폴로지 + Subdivision Surface였다. 원글 그림을 볼 수 없어 질문의 시작 상태(I → 꼭짓점 베벨 → E)는 제목 'bevel + extrude'에서 짐작했다. 어떤 면 배치가 '깔끔한가'는 답마다 다르고 Blender 장면 검사로 하나를 정하면 다른 올바른 배치를 떨어뜨리게 되어 advice로 둔다."
+}

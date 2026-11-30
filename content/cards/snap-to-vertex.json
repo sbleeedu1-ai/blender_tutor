@@ -1,0 +1,98 @@
+{
+  "id": "snap-to-vertex",
+  "situation": [
+    "물체를 옮겨서 다른 물체 모서리에 딱 붙이고 싶어요",
+    "옮길 때 점에 착 달라붙게 할 수 없나요",
+    "눈대중으로 맞추니 조금씩 떠 있거나 파고들어요"
+  ],
+  "search": "snapping snap to vertex face magnet shift+tab move snap base",
+  "cause": "그냥 `G`로 옮기면 마우스를 따라 자유롭게 움직여 정확히 맞지 않는다. 스냅을 켜고 Snap Target (스냅 대상)을 Vertex (버텍스)로 하면 옮기는 동안 가까운 점에 달라붙는다. 처음 값은 Increment (증가)라 칸 단위로만 움직인다.",
+  "steps": [
+    "3D 화면 머리줄 가운데의 자석 단추(Snap (스냅))를 켠다. 마우스를 3D 화면에 두고 `Shift+Tab`을 눌러도 된다",
+    "자석 옆 드롭다운(Snapping (스냅하기))을 열어 Snap Target (스냅 대상)에서 `Vertex` (버텍스)를 누른다(면 위에 붙이려면 Face (페이스))",
+    "옮길 물체를 고르고 `G`를 누른 뒤, 붙일 상대 물체의 점 위로 마우스를 가져간다: 동그라미 표시가 뜨면서 내 물체에서 가장 가까운 점이 거기 붙는다",
+    "왼쪽 클릭으로 정한다. 다 맞췄으면 자석을 다시 끈다"
+  ],
+  "check": "옮긴 물체의 꼭짓점이 상대 물체의 꼭짓점과 정확히 같은 자리에 있다",
+  "not": "Snap Target이 Increment (증가)인 채로는 점에 붙지 않는다. 내 물체의 어느 점을 붙일지는 같은 드롭다운의 Snap Base (스냅 베이스)에서 바꾼다(처음 값 Closest (가까운))",
+  "refs": [
+    "https://docs.blender.org/manual/en/5.2/editors/3dview/controls/snapping.html"
+  ],
+  "bench": {
+    "scene": "base",
+    "setup": [
+      {
+        "do": "operator",
+        "op": "mesh.primitive_cube_add",
+        "props": {
+          "location": [
+            3.5,
+            0.0,
+            0.0
+          ]
+        }
+      },
+      {
+        "do": "select_objects",
+        "names": [
+          "Cube"
+        ]
+      }
+    ],
+    "actions": [
+      {
+        "do": "key",
+        "keys": "Shift+Tab"
+      },
+      {
+        "do": "operator",
+        "op": "wm.context_set_value",
+        "props": {
+          "data_path": "scene.tool_settings.snap_elements_base",
+          "value": "{'VERTEX'}"
+        },
+        "label": "Vertex"
+      },
+      {
+        "do": "select_objects",
+        "names": [
+          "Cube"
+        ]
+      },
+      {
+        "do": "key",
+        "keys": "G"
+      },
+      {
+        "do": "hover",
+        "at": [
+          2.5,
+          -1.0,
+          1.0
+        ]
+      },
+      {
+        "do": "click",
+        "at": [
+          2.5,
+          -1.0,
+          1.0
+        ]
+      }
+    ],
+    "checks": [
+      {
+        "name": "a corner sits exactly on the other cube's corner",
+        "expr": "any((a - b).length < 1e-3 for a in world_verts('Cube') for b in world_verts('Cube.001'))"
+      },
+      {
+        "name": "the other cube did not move",
+        "expr": "(obj('Cube.001').location - __import__('mathutils').Vector((3.5, 0, 0))).length < 1e-4"
+      },
+      {
+        "name": "moved, not turned or resized",
+        "expr": "obj('Cube').location.length > 0.1 and all(approx(s, 1.0) for s in obj('Cube').scale) and all(approx(r, 0.0) for r in obj('Cube').rotation_euler)"
+      }
+    ]
+  }
+}

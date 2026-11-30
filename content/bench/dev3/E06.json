@@ -1,0 +1,26 @@
+{
+ "id": "E06",
+ "question": "스냅 켜고 쓰는데 Snap To에 Face가 있고, 그 옆에 개별 요소용 스냅 대상 같은 메뉴에 Face Project랑 Face Nearest도 있더라고요. 셋 다 면에 붙는 거 같은데 뭐가 다른 거예요? 인터넷에서 찾은 설명이랑 제 화면이 달라서 헷갈려요.",
+ "core": [
+  "Snap To의 Face는 마우스 커서가 가리키는 면의 표면에 붙는다(리토폴로지에 쓴다)",
+  "Face Project는 Snap Target for Individual Elements(개별 요소용 스냅 대상)의 항목으로, 선택한 물체(편집 모드면 점) 하나하나를 지금 보는 방향으로 쏘아 만나는 면에 각각 붙인다. 납작한 판을 굽은 면에 맞춰 입히는 데 쓴다",
+  "Face Nearest도 같은 메뉴의 항목으로, 각 물체·점을 새 위치에서 가장 가까운 면에 붙인다. Face Project와 달리 가려진(뒷면 쪽) 면에도 붙을 수 있다"
+ ],
+ "refs": [
+  "https://docs.blender.org/manual/en/5.2/editors/3dview/controls/snapping.html"
+ ],
+ "scene": null,
+ "language": "en_US",
+ "kind": "advice",
+ "setup": [],
+ "checks": [],
+ "good": {},
+ "bad": {},
+ "must": [
+  "Snap To의 Face는 마우스 커서 아래 면의 표면에 붙는 것이다",
+  "Face Project와 Face Nearest는 Snap Target for Individual Elements의 항목이며, 물체(또는 점) 하나하나를 각각 면에 붙인다",
+  "Face Project는 현재 보는 방향으로 투영해서 만나는 면에 붙인다(굽은 면에 판을 맞추는 데 쓴다)",
+  "Face Nearest는 새 위치에서 가장 가까운 면에 붙이며 가려진 면에도 붙을 수 있다는 점이 Face Project와 다르다"
+ ],
+ "notes": "원글(디시)은 Snap To의 Face와 개별 요소용 대상의 Face Project, Face Nearest 차이를 묻고 인터넷 자료가 버전 차이로 다르다고 적었다. Blender에서 바꿀 것이 없는 개념 질문이라 advice로 둔다. 5.2 설명서 Snapping 쪽(Snap To, Snap Target for Individual Elements)에 세 항목의 설명이 있어 그 내용이 core·must다(공식 문서). 댓글의 'Face Nearest는 뒷면에도 붙음, 보통 Face Project'는 설명서의 '가려진 도형에 붙을 수 있다'와 맞는다."
+}

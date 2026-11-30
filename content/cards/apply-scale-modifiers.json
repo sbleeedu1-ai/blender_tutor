@@ -1,0 +1,84 @@
+{
+  "id": "apply-scale-modifiers",
+  "situation": [
+    "베벨을 넣었는데 모서리마다 둥근 정도가 달라요",
+    "솔리디파이 두께가 면마다 다르게 나와요",
+    "늘린 물체에 배열(Array) 간격이 이상하게 벌어져요"
+  ],
+  "search": "apply scale ctrl+a modifier bevel solidify array uneven non-uniform scale",
+  "cause": "Object Mode에서 `S`로 늘린 크기(Scale)가 물체에 그대로 남아 있다(N 패널 Scale이 1이 아님). 모디파이어는 늘리기 전 크기로 계산한 뒤 늘린 비율대로 같이 늘어나서, 축마다 베벨 폭·두께·간격이 달라진다.",
+  "steps": [
+    "Object Mode (오브젝트 모드)에서 그 물체를 클릭해 고른다",
+    "마우스를 3D 화면에 두고 `Ctrl+A`를 눌러 Apply (적용) 메뉴를 연다",
+    "`Scale` (스케일)을 고른다",
+    "모디파이어의 Amount (양)·Thickness (두께) 같은 값이 이제 모든 방향에 똑같이 적용된다. 필요하면 값을 다시 맞춘다"
+  ],
+  "check": "N 패널 Item의 Scale이 1, 1, 1이 되고, 물체 크기는 그대로이며 베벨 폭이 모든 모서리에서 같아진다",
+  "not": "모디파이어를 먼저 Apply하지 않는다(크기 문제가 그대로 굳는다). 크기를 없애려고 Scale 칸에 1을 넣으면 물체가 작아진다",
+  "refs": [
+    "https://docs.blender.org/manual/en/5.2/scene_layout/object/editing/apply.html",
+    "https://docs.blender.org/manual/en/5.2/modeling/modifiers/generate/bevel.html"
+  ],
+  "bench": {
+    "scene": "base",
+    "setup": [
+      {
+        "do": "set",
+        "owner": "D.objects['Cube']",
+        "prop": "scale",
+        "value": [
+          3.0,
+          1.0,
+          0.5
+        ]
+      },
+      {
+        "do": "operator",
+        "op": "object.modifier_add",
+        "props": {
+          "type": "BEVEL"
+        }
+      },
+      {
+        "do": "set",
+        "owner": "D.objects['Cube'].modifiers['Bevel']",
+        "prop": "width",
+        "value": 0.2
+      }
+    ],
+    "actions": [
+      {
+        "do": "select_objects",
+        "names": [
+          "Cube"
+        ]
+      },
+      {
+        "do": "key",
+        "keys": "Ctrl+A"
+      },
+      {
+        "do": "pick",
+        "label": "Scale"
+      }
+    ],
+    "checks": [
+      {
+        "name": "scale is 1",
+        "expr": "all(approx(s, 1.0) for s in obj('Cube').scale)"
+      },
+      {
+        "name": "size kept (6 x 2 x 1)",
+        "expr": "all(approx(a, b) for a, b in zip(obj('Cube').dimensions, (6, 2, 1)))"
+      },
+      {
+        "name": "bevel still there",
+        "expr": "any(m.type == 'BEVEL' for m in obj('Cube').modifiers)"
+      },
+      {
+        "name": "bevel equally wide on x and z",
+        "expr": "(lambda vs: (lambda top, side: approx(side - max(abs(v.x) for v in vs if approx(v.z, top)), top - max(v.z for v in vs if approx(v.x, side)), 0.01))(max(v.z for v in vs), max(v.x for v in vs)))([evaluated('Cube').matrix_world @ v.co for v in evaluated('Cube').data.vertices])"
+      }
+    ]
+  }
+}

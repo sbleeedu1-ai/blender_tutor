@@ -1,0 +1,107 @@
+{
+ "id": "D08",
+ "question": "스컬프팅 연습하다 보니까 화면에 파란색 선 같은 게 그려져 있어요. 조각한 건 아닌 것 같은데 지우개가 뭔지 모르겠어요. 이 파란 그림 지울 수 있나요?",
+ "core": [
+  "파란 선은 조각이 아니라 주석(Annotation)이다: Annotate 도구로 그렸거나 D를 누른 채 왼쪽 클릭으로 끌면 그려진다",
+  "지우기: 사이드바(N) > View 탭 > Annotations 패널에서 그 레이어(Note)를 - 로 지우거나, 툴바의 Annotate Eraser(또는 D + 오른쪽 끌기)로 지운다",
+  "보이지만 않게 하려면 Overlays의 Annotations를 끈다"
+ ],
+ "refs": [
+  "https://docs.blender.org/manual/en/5.2/interface/annotate_tool.html#annotation-tools",
+  "https://docs.blender.org/manual/en/5.2/interface/annotate_tool.html#annotation-layers",
+  "https://docs.blender.org/manual/en/5.2/editors/3dview/sidebar.html#annotations",
+  "https://docs.blender.org/manual/en/5.2/editors/3dview/display/overlays.html#guides"
+ ],
+ "scene": "dv2_D08_sculpt_note",
+ "language": "en_US",
+ "kind": "scene",
+ "setup": [],
+ "checks": [
+  {
+   "name": "파란 주석 선이 화면에 안 보임(지워짐·레이어 숨김·Overlays에서 끔)",
+   "expr": "not (lambda ann: ann is not None and any(not l.annotation_hide and any(len(s.points) for f in l.frames for s in f.strokes) for l in ann.layers))(C.scene.annotation) or not [a for a in D.screens['Layout'].areas if a.type == 'VIEW_3D'][0].spaces[0].overlay.show_annotation or not [a for a in D.screens['Layout'].areas if a.type == 'VIEW_3D'][0].spaces[0].overlay.show_overlays"
+  },
+  {
+   "name": "조각하던 구는 그대로(점 482, 스컬프트 모드)",
+   "expr": "'Sphere' in D.objects and len(obj('Sphere').data.vertices) == 482 and mode == 'SCULPT'"
+  },
+  {
+   "name": "Overlays 전체를 끄지 않음(다른 표시는 그대로)",
+   "expr": "[a for a in D.screens['Layout'].areas if a.type == 'VIEW_3D'][0].spaces[0].overlay.show_overlays"
+  }
+ ],
+ "good": {
+  "사이드바 View > Annotations에서 - 로 레이어 지우기": [
+   {
+    "do": "operator",
+    "op": "gpencil.layer_annotation_remove"
+   }
+  ],
+  "Overlays에서 Annotations 끄기": [
+   {
+    "do": "set",
+    "owner": "[a for a in D.screens['Layout'].areas if a.type == 'VIEW_3D'][0].spaces[0].overlay",
+    "prop": "show_annotation",
+    "value": false,
+    "label": "Annotations"
+   }
+  ],
+  "Annotations 패널 레이어의 눈 아이콘으로 숨기기": [
+   {
+    "do": "set",
+    "owner": "C.scene.annotation.layers['Note']",
+    "prop": "annotation_hide",
+    "value": true,
+    "label": "Hide"
+   }
+  ]
+ },
+ "bad": {
+  "Alt+M(마스크 지우기)": [
+   {
+    "do": "key",
+    "keys": "Alt+M"
+   }
+  ],
+  "Ctrl+Z 여러 번": [
+   {
+    "do": "key",
+    "keys": "Ctrl+Z"
+   },
+   {
+    "do": "key",
+    "keys": "Ctrl+Z"
+   },
+   {
+    "do": "key",
+    "keys": "Ctrl+Z"
+   }
+  ],
+  "Alt+H(숨긴 것 드러내기)": [
+   {
+    "do": "key",
+    "keys": "Alt+H"
+   }
+  ],
+  "Tab으로 편집 모드 갔다 오기": [
+   {
+    "do": "key",
+    "keys": "Tab"
+   },
+   {
+    "do": "key",
+    "keys": "Tab"
+   }
+  ],
+  "Overlays 전체 끄기": [
+   {
+    "do": "set",
+    "owner": "[a for a in D.screens['Layout'].areas if a.type == 'VIEW_3D'][0].spaces[0].overlay",
+    "prop": "show_overlays",
+    "value": false,
+    "label": "Show Overlays"
+   }
+  ]
+ },
+ "notes": "원글 그림은 열리지 않았고 답글이 'Annotate 삭제'라 주석으로 근사했다. 결과는 장면 주석에 보이는 획이 남았는지로 잰다: 획을 지우거나(레이어 -, 지우개) 레이어를 숨기거나 Overlays의 Annotations를 끄면 통과(질문자가 원한 것은 파란 그림이 안 보이는 것이라 숨김도 받는다). Overlays 전체를 끄면 와이어·격자까지 사라져 떨어뜨린다. 지우개로 문질러 지우는 길은 획을 정확히 덮는 끌기를 검수대가 확실히 재현하기 어려워 good에 두지 않았다(같은 검사로 통과한다). Alt+M(조각 마스크 지우기)은 흔한 혼동이라 bad."
+}

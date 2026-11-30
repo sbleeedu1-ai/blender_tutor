@@ -1,0 +1,152 @@
+{
+ "id": "Q43",
+ "question": "강의 따라 셰이더에서 Noise 텍스처를 Multiply 거쳐 Displacement에 연결했는데, 강의는 Multiply 값 올리면 평면이 우글우글해지는데 저는 평면 전체가 위로 떠오르기만 해요.",
+ "core": [
+  "평면의 점이 네 모서리 4개뿐이라 변위가 그 4점만 옮겨 통째로 떠오른다",
+  "편집 모드에서 평면을 골라 Subdivide 뒤 왼쪽 아래 창에서 Number of Cuts를 크게(예: 50) 하거나 Subdivision Surface 모디파이어(Simple, 단계 높게)를 더한다",
+  "재질 Settings의 Displacement가 Displacement Only(또는 Displacement and Bump)여야 실제 모양이 바뀐다"
+ ],
+ "refs": [
+  "https://docs.blender.org/manual/en/5.2/render/materials/components/displacement.html#displacement-only",
+  "https://docs.blender.org/manual/en/5.2/modeling/meshes/editing/edge/subdivide.html#options",
+  "https://docs.blender.org/manual/en/5.2/render/cycles/material_settings.html#surface"
+ ],
+ "scene": "plane_displace",
+ "language": "ko_KR",
+ "kind": "scene",
+ "setup": [],
+ "checks": [
+  {
+   "name": "뷰포트에서 면이 256개 이상(변위가 우글우글하게 보일 만큼 잘게)",
+   "expr": "len(obj('Plane').data.polygons) * 4 ** sum(m.levels for m in obj('Plane').modifiers if m.type == 'SUBSURF') >= 256"
+  },
+  {
+   "name": "렌더에서도 면이 256개 이상",
+   "expr": "len(obj('Plane').data.polygons) * 4 ** sum(m.render_levels for m in obj('Plane').modifiers if m.type == 'SUBSURF') >= 256"
+  },
+  {
+   "name": "재질 변위가 실제 모양을 바꾸는 설정(Displacement Only 또는 Both)",
+   "expr": "D.materials['Material.001'].displacement_method in ('DISPLACEMENT', 'BOTH')"
+  },
+  {
+   "name": "평면 크기 그대로(2 x 2)",
+   "expr": "approx(obj('Plane').dimensions.x, 2, 0.05) and approx(obj('Plane').dimensions.y, 2, 0.05)"
+  }
+ ],
+ "good": {
+  "편집 모드 Subdivide, Number of Cuts 50": [
+   {
+    "do": "key",
+    "keys": "Tab"
+   },
+   {
+    "do": "key",
+    "keys": "A"
+   },
+   {
+    "do": "operator",
+    "op": "mesh.subdivide",
+    "props": {
+     "number_cuts": 50
+    },
+    "labels": {
+     "number_cuts": "Number of Cuts"
+    }
+   },
+   {
+    "do": "key",
+    "keys": "Tab"
+   }
+  ],
+  "Subdivision Surface(Simple) 단계 높게": [
+   {
+    "do": "key",
+    "keys": "Ctrl+3"
+   },
+   {
+    "do": "set",
+    "owner": "D.objects['Plane'].modifiers['Subdivision']",
+    "prop": "subdivision_type",
+    "value": "SIMPLE",
+    "label": "Subdivision Type"
+   },
+   {
+    "do": "set",
+    "owner": "D.objects['Plane'].modifiers['Subdivision']",
+    "prop": "levels",
+    "value": 5,
+    "label": "Levels"
+   },
+   {
+    "do": "set",
+    "owner": "D.objects['Plane'].modifiers['Subdivision']",
+    "prop": "render_levels",
+    "value": 5,
+    "label": "Render Levels"
+   }
+  ]
+ },
+ "bad": {
+  "Multiply 값만 더 올리기": [
+   {
+    "do": "set",
+    "owner": "D.materials['Material.001'].node_tree.nodes['Math'].inputs[1]",
+    "prop": "default_value",
+    "value": 5.0
+   }
+  ],
+  "Subdivide 기본(자르기 1번)만": [
+   {
+    "do": "key",
+    "keys": "Tab"
+   },
+   {
+    "do": "key",
+    "keys": "A"
+   },
+   {
+    "do": "operator",
+    "op": "mesh.subdivide"
+   },
+   {
+    "do": "key",
+    "keys": "Tab"
+   }
+  ],
+  "Ctrl+3만(렌더 단계 2)": [
+   {
+    "do": "key",
+    "keys": "Ctrl+3"
+   }
+  ],
+  "잘게 나눈 뒤 변위를 Bump Only로": [
+   {
+    "do": "key",
+    "keys": "Tab"
+   },
+   {
+    "do": "key",
+    "keys": "A"
+   },
+   {
+    "do": "operator",
+    "op": "mesh.subdivide",
+    "props": {
+     "number_cuts": 50
+    }
+   },
+   {
+    "do": "key",
+    "keys": "Tab"
+   },
+   {
+    "do": "set",
+    "owner": "D.materials['Material.001']",
+    "prop": "displacement_method",
+    "value": "BUMP",
+    "label": "Displacement Method"
+   }
+  ]
+ },
+ "notes": "평면은 점 4개·면 1개이고 재질 변위는 이미 Displacement Only다(실행으로 확인). 그래서 핵심은 면을 잘게 나누는 것: 면 수 x 4^(Subdivision 단계)가 뷰포트·렌더 모두 256(16x16) 이상인지 잰다. 50번 자르면 2601면, Simple 5단계면 1024면. Ctrl+3만 하면 뷰포트 3·렌더 2단계(16면)라 렌더에서 떨어진다. Catmull-Clark으로 해도 평평한 평면은 2x2 크기가 그대로라(실행으로 확인) Simple을 꼭 요구하지는 않는다. Bump Only로 바꾸면 모양이 안 바뀌어 떨어진다. 패널에 보이는 'Levels Viewport' 글자는 패널이 붙인 것이고 칸 이름은 Levels·Render Levels라 set label도 그렇게 적었다(화면에는 Levels Viewport·Render로 보임). 한국어 화면에서 Number of Cuts는 '잘라내기의 수'로 보인다."
+}

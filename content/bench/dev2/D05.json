@@ -1,0 +1,178 @@
+{
+ "id": "D05",
+ "question": "머리카락(모자 같은 껍데기) 모양을 면 한 겹으로 만들고 Solidify로 두께를 줬는데, 아래 끝부분이 위로 말려 올라가듯 비스듬하게 잘려요. 두께는 고르게, 끝은 바닥과 나란하게(옆에서 봤을 때 수평으로) 딱 떨어지게 하고 싶어요. 앞쪽 아래 끝은 아치처럼 올라가 있는데 그 모양은 그대로 둘 거예요. Mode를 Complex로 하고 Boundary를 Flat으로 하면 끝 한쪽이 움푹 들어가고, 노멀 다시 계산해도 그대로예요.",
+ "core": [
+  "Simple 모드 Solidify는 점마다 노멀(면이 향한 방향) 쪽으로 두께를 밀어낸다. 아래 벽이 안쪽으로 기울어 있으면 끝 점의 노멀도 기울어서 끝 면이 비스듬해진다(고장이 아니다)",
+  "편집 모드에서 아래 끝 테두리 고리를 골라(Alt + 클릭) E 다음 Z로 아주 조금 똑바로 아래로 돌출하면, 끝 띠가 수직이 되어 노멀이 수평이 되고 Solidify 끝 면이 수평으로 떨어진다. 두께는 Thickness 그대로 고르다",
+  "Complex의 Boundary Flat이나 노멀 다시 계산은 끝의 기울기를 바꾸지 않는다"
+ ],
+ "refs": [
+  "https://docs.blender.org/manual/en/5.2/modeling/modifiers/generate/solidify.html",
+  "https://docs.blender.org/manual/en/5.2/modeling/modifiers/generate/solidify.html#options",
+  "https://docs.blender.org/manual/en/5.2/modeling/meshes/editing/edge/extrude_edges.html",
+  "https://docs.blender.org/manual/en/5.2/modeling/meshes/selecting/loops.html"
+ ],
+ "scene": "dv2_D05_cap_solidify",
+ "language": "en_US",
+ "kind": "scene",
+ "setup": [],
+ "checks": [
+  {
+   "name": "아래 끝 면이 수평(둘레 어디서나 끝의 바깥 점과 안쪽 점 높이가 같음)",
+   "expr": "(lambda pairs: len(pairs) == 32 and all(abs(a.z - b.z) < 0.01 for a, b in pairs))((lambda me: (lambda bins: [sorted(vs, key=lambda c: c.z)[:2] for vs in bins.values()])((lambda d: [d.setdefault(round(math.atan2(v.co.y, v.co.x) / (2 * math.pi / 32)) % 32, []).append(v.co.copy()) for v in me.vertices] and d)({})))(evaluated('Cap').to_mesh()))"
+  },
+  {
+   "name": "끝 두께가 고름(둘레 어디서나 0.09-0.115)",
+   "expr": "(lambda pairs: len(pairs) == 32 and all(0.09 < (a - b).length < 0.115 for a, b in pairs))((lambda me: (lambda bins: [sorted(vs, key=lambda c: c.z)[:2] for vs in bins.values()])((lambda d: [d.setdefault(round(math.atan2(v.co.y, v.co.x) / (2 * math.pi / 32)) % 32, []).append(v.co.copy()) for v in me.vertices] and d)({})))(evaluated('Cap').to_mesh()))"
+  },
+  {
+   "name": "껍데기 크기·모양은 거의 그대로(꼭대기 z 1, 반지름 1, 아래 끝 -1 근처, 앞쪽 아치 남음)",
+   "expr": "(lambda me: approx(max(v.co.z for v in me.vertices), 1.0, 0.01) and approx(max(math.hypot(v.co.x, v.co.y) for v in me.vertices), 1.0, 0.02) and -1.25 < min(v.co.z for v in me.vertices) < -0.95 and min(v.co.z for v in me.vertices if v.co.y < -0.6 and abs(v.co.x) < 0.1) - min(v.co.z for v in me.vertices) > 0.2)(evaluated('Cap').to_mesh())"
+  }
+ ],
+ "good": {
+  "Tab, 아래 끝 고리 고르기, E Z -0.1": [
+   {
+    "do": "key",
+    "keys": "Tab"
+   },
+   {
+    "do": "select_elements",
+    "elem": "vert",
+    "where": "z < -0.6"
+   },
+   {
+    "do": "key",
+    "keys": "E Z"
+   },
+   {
+    "do": "type",
+    "text": "-0.1"
+   },
+   {
+    "do": "key",
+    "keys": "Enter"
+   },
+   {
+    "do": "key",
+    "keys": "Tab"
+   }
+  ],
+  "Tab, 아래 끝 고리 고르기, E Z -0.05 뒤 Even Thickness도 켬": [
+   {
+    "do": "key",
+    "keys": "Tab"
+   },
+   {
+    "do": "select_elements",
+    "elem": "vert",
+    "where": "z < -0.6"
+   },
+   {
+    "do": "key",
+    "keys": "E Z"
+   },
+   {
+    "do": "type",
+    "text": "-0.05"
+   },
+   {
+    "do": "key",
+    "keys": "Enter"
+   },
+   {
+    "do": "key",
+    "keys": "Tab"
+   },
+   {
+    "do": "set",
+    "owner": "D.objects['Cap'].modifiers['Solidify']",
+    "prop": "use_even_offset",
+    "value": true,
+    "label": "Even Thickness"
+   }
+  ]
+ },
+ "bad": {
+  "Mode Complex, Boundary Flat": [
+   {
+    "do": "set",
+    "owner": "D.objects['Cap'].modifiers['Solidify']",
+    "prop": "solidify_mode",
+    "value": "NON_MANIFOLD",
+    "label": "Mode"
+   },
+   {
+    "do": "set",
+    "owner": "D.objects['Cap'].modifiers['Solidify']",
+    "prop": "nonmanifold_boundary_mode",
+    "value": "FLAT",
+    "label": "Boundary"
+   }
+  ],
+  "Even Thickness만 켜기": [
+   {
+    "do": "set",
+    "owner": "D.objects['Cap'].modifiers['Solidify']",
+    "prop": "use_even_offset",
+    "value": true,
+    "label": "Even Thickness"
+   }
+  ],
+  "편집 모드에서 A, Shift+N으로 노멀 다시 계산": [
+   {
+    "do": "key",
+    "keys": "Tab"
+   },
+   {
+    "do": "key",
+    "keys": "A"
+   },
+   {
+    "do": "key",
+    "keys": "Shift+N"
+   },
+   {
+    "do": "key",
+    "keys": "Tab"
+   }
+  ],
+  "아래 끝 고리를 S Z 0으로 평평하게": [
+   {
+    "do": "key",
+    "keys": "Tab"
+   },
+   {
+    "do": "select_elements",
+    "elem": "vert",
+    "where": "z < -0.6"
+   },
+   {
+    "do": "key",
+    "keys": "S Z"
+   },
+   {
+    "do": "type",
+    "text": "0"
+   },
+   {
+    "do": "key",
+    "keys": "Enter"
+   },
+   {
+    "do": "key",
+    "keys": "Tab"
+   }
+  ],
+  "Offset을 0으로(가운데 두께)": [
+   {
+    "do": "set",
+    "owner": "D.objects['Cap'].modifiers['Solidify']",
+    "prop": "offset",
+    "value": 0.0,
+    "label": "Offset"
+   }
+  ]
+ },
+ "notes": "원 글(그림만, 답 없음)의 모자 모양 껍데기를 근사했다: UV 구 윗반쪽(32칸)의 열린 테두리를 두 번 내려 돌출하며 0.95, 0.84로 좁혀 아래 벽이 안쪽으로 기울고, 아래 끝 앞쪽(-Y)을 아치로 올림. Solidify(Simple, 두께 0.1, Offset -1)가 걸려 있다. 결과는 모디파이어 적용 뒤 메시를 둘레 32칸(방위각)으로 나눠 칸마다 가장 낮은 두 점(끝의 바깥 점과 안쪽 점)의 높이 차와 거리로 잰다. 실행으로 확인: Simple 그대로는 높이 차 최대 0.059, Complex+Flat은 어떤 칸은 0이지만 최대 0.21·두께 0.08-0.34로 들쭉날쭉(질문의 '움푹'과 같은 꼴), Even Thickness는 0.059, 끝 고리를 E Z -0.1로 돌출하면 0. 맞는 답(끝 띠를 수직으로 돌출)은 원 글에 답이 없어 Solidify가 노멀 방향으로 민다는 설명서 내용과 실행으로 정했다(공식 문서 + 실행으로 확인). 다른 바른 길이 더 있을 수 있다(예: 끝 고리 바로 위를 수직으로 고치기). 모양 검사는 돌출로 끝이 조금 길어지는 것(-1.25까지)을 받고, 아치가 남았는지(앞 가운데 끝이 가장 낮은 곳보다 0.2 이상 높음) 본다. 'Boundary' 이름표는 RNA 이름과 달라 경고만 날 수 있다. 11-27: 검사가 앞쪽 아치를 지키는데 질문에 아치 말이 없어, 아치를 눌러 수평을 맞추는 답이 떨어졌다(독립 검토 실행으로 확인). 질문에 아치를 그대로 둔다고 밝혔다. 검사는 그대로."
+}

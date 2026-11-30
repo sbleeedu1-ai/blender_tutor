@@ -1,0 +1,73 @@
+name: ci
+on:
+  push:
+    branches: [main]
+  pull_request:
+    types: [opened, synchronize, reopened, labeled]  # labeled: putting 'merge' on a PR starts the windows and blender jobs
+  workflow_dispatch:  # scripts/merge_pr.py starts this on main after the merge workflow merged (its token starts no push run)
+    inputs:
+      full:
+        description: also run the windows and blender jobs
+        type: boolean
+        default: false
+# 11-29: the month's free Actions minutes were 90% used (Windows minutes count double). A newer push to the same PR
+# cancels the older run; windows and blender run only once a PR carries 'merge' (scripts/merge_pr.py still requires
+# them to pass on the PR's head, so nothing merges without them) or on a manual run with 'full'.
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.ref }}
+  # a label other than 'merge' runs no job here, so it must not cancel a running push run either
+  cancel-in-progress: ${{ github.event_name == 'pull_request' && (github.event.action != 'labeled' || github.event.label.name == 'merge') }}
+jobs:
+  merged:  # AGENTS.md: only a PR whose checks all passed is merged. Branch protection is not enforced here, so main checks itself
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      checks: read
+      pull-requests: read
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 scripts/merge_pr.py --verify
+        env:
+          GH_TOKEN: ${{ github.token }}
+  test:
+    if: github.event.action != 'labeled' || github.event.label.name == 'merge'
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2  # tests/test_ledger.py compares with the parent commit
+      - uses: astral-sh/setup-uv@v5
+      - run: sudo apt-get update -q && sudo apt-get install -y -q libegl1 libxkbcommon0 libxkbcommon-x11-0 libgl1 libfontconfig1 libdbus-1-3
+      - run: uv sync
+      - run: uv run ruff check .
+      - run: uv run pytest -q
+  windows:  # learners run the product on Windows too: same lint and tests there, without Blender
+    if: >-
+      inputs.full ||
+      (github.event_name == 'pull_request' && contains(github.event.pull_request.labels.*.name, 'merge') &&
+       (github.event.action != 'labeled' || github.event.label.name == 'merge'))
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+      - uses: astral-sh/setup-uv@v5
+      - run: uv sync
+      - run: uv run ruff check .
+      - run: uv run pytest -q
+  blender:
+    if: >-
+      inputs.full ||
+      (github.event_name == 'pull_request' && contains(github.event.pull_request.labels.*.name, 'merge') &&
+       (github.event.action != 'labeled' || github.event.label.name == 'merge'))
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+      - uses: actions/cache@v4
+        with:
+          path: /opt/blender
+          key: blender-5.2.5
+      - run: sudo ./scripts/setup_cloud.sh
+      - run: uv run pytest -q -m blender tests/test_driver.py tests/test_spotlight.py

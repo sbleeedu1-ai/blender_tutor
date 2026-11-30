@@ -1,0 +1,872 @@
+"""Everything the helper shows over Blender (11-30 사용자: "블렌더 안에 있는건 죄다 빼라 … 다 밖에서 블렌더 위에 그리는거").
+
+The add-on (addon/blender_tutor/outside.py) sends a view every time something changes: Blender's window, the
+free part of the main 3D view ("host"), the boxes to frame, the follow-along step, courses and curriculum.
+This module draws, on top of Blender's window:
+
+- Layer: click-through, the size of Blender's window: orange frames around what to press, the character.
+- Dialog: bottom centre of the 3D view, like a visual-novel box (11-26 시안): path, instruction, the latest
+  answer (two lines, rest via [전체 ▸]), buttons, progress bar. It never takes the keyboard.
+- Ask: the question box right above the dialog, with three quick buttons. Korean input works here (Qt).
+- Folded: the circle at the bottom right of the 3D view, with the character; orange dot for unseen guidance.
+- Card: [ⓘ] details of the step, or [☰] courses and curriculum, above the dialog.
+
+After any press the keyboard goes back to Blender (screen.activate), so the next G or S reaches Blender.
+The overlay hides when Blender is not in front, when the view is older than STALE seconds, or when Blender's
+window cannot be found (a frame in the wrong place is worse than none).
+"""
+
+from __future__ import annotations
+
+import html
+import os
+import re
+import time
+from collections.abc import Callable
+from pathlib import Path
+
+from PySide6.QtCore import QByteArray, QRectF, Qt, QTimer, QUrl
+from PySide6.QtGui import QColor, QDesktopServices, QFont, QGuiApplication, QPainter, QPen
+from PySide6.QtSvg import QSvgRenderer
+from PySide6.QtWidgets import (
+    QApplication,
+    QComboBox,
+    QHBoxLayout,
+    QLabel,
+    QLineEdit,
+    QPushButton,
+    QScrollArea,
+    QSizePolicy,
+    QVBoxLayout,
+    QWidget,
+)
+
+from app import macapi, screen
+from app.hud import FRAME, S, css, qcolor
+from app.window_rules import Place, Screen, needs_move
+from app.window_rules import place as where_to
+
+STALE = 5.0           # seconds without a view from Blender before the overlay hides
+PLACE_EVERY = 150     # ms between following Blender's window
+DIALOG_MAX_W = 760    # points
+MARGIN = 16           # from the 3D view's edges
+MANUAL = "https://docs.blender.org/manual/en/5.2/"
+FLAGS = Qt.Tool | Qt.FramelessWindowHint | Qt.WindowStaysOnTopHint | Qt.NoDropShadowWindowHint
+
+
+def _top(widget: QWidget, focus: bool = False, through: bool = False) -> None:
+    flags = FLAGS | (Qt.WindowTransparentForInput if through else Qt.WindowType(0))
+    if not focus:
+        flags |= Qt.WindowDoesNotAcceptFocus
+    widget.setWindowFlags(flags)
+    widget.setAttribute(Qt.WA_TranslucentBackground)
+    widget.setAttribute(Qt.WA_ShowWithoutActivating, not focus)
+    widget.setAttribute(Qt.WA_MacAlwaysShowToolWindow)  # Mac hides tool windows while the app is not in front
+
+
+def paint_box(widget: QWidget, stripe: bool = True) -> None:
+    """The one HUD box (design_system.md 2절): #1D1D1D 93%, 1px #404040, radius 4, orange stripe on the left."""
+    p = QPainter(widget)
+    p.setRenderHint(QPainter.Antialiasing)
+    r = QRectF(widget.rect()).adjusted(0.5, 0.5, -0.5, -0.5)
+    p.setPen(QPen(qcolor(S.EDGE), 1))
+    p.setBrush(qcolor(S.GLASS))
+    p.drawRoundedRect(r, S.RADIUS, S.RADIUS)
+    if stripe:
+        p.setPen(Qt.NoPen)
+        p.setBrush(qcolor(S.BRAND))
+        p.drawRect(QRectF(1, 1, S.STRIPE, widget.height() - 2))
+    p.end()
+
+
+class Box(QWidget):
+    def __init__(self, stripe: bool = True):
+        super().__init__()
+        self.stripe = stripe
+
+    def paintEvent(self, _):
+        paint_box(self, self.stripe)
+
+
+# --- icons: Tabler Icons 3.19 (MIT, app/icons/LICENSE), outline; orange primary buttons use the filled ones ----------
+
+ICONS = Path(__file__).resolve().parent / "icons"
+_renderers: dict = {}
+
+
+def draw_icon(p: QPainter, kind: str, r: QRectF, color, fill: bool = False) -> None:
+    """Paint app/icons/<kind>.svg (or <kind>-fill.svg) into r, tinted with color."""
+    name = f"{kind}-fill" if fill and (ICONS / f"{kind}-fill.svg").exists() else kind
+    key = (name, color.name(QColor.HexArgb))
+    if key not in _renderers:
+        path = ICONS / f"{name}.svg"
+        if not path.exists():
+            return
+        svg = path.read_text(encoding="utf-8").replace("currentColor", color.name())
+        if color.alphaF() < 1:
+            svg = svg.replace("<svg", f'<svg opacity="{color.alphaF():.3f}"', 1)
+        _renderers[key] = QSvgRenderer(QByteArray(svg.encode()))
+    p.save()
+    p.setRenderHint(QPainter.Antialiasing)
+    _renderers[key].render(p, r)
+    p.restore()
+
+
+class Glyph(QWidget):
+    """A small icon on its own (the mouse beside a mouse step)."""
+
+    def __init__(self, kind: str, size: int = S.TEXT_BODY + 6):
+        super().__init__()
+        self.kind = kind
+        self.setFixedSize(size, size)
+        self.hide()
+
+    def paintEvent(self, _):
+        p = QPainter(self)
+        draw_icon(p, self.kind, QRectF(self.rect()), qcolor(S.PATH_NOW))
+        p.end()
+
+
+class IconButton(QPushButton):
+    """A button that shows a drawn icon (and optional short text); the tooltip holds the word."""
+
+    def __init__(self, kind: str, tip: str, text: str = "", primary: bool = False):
+        super().__init__(text)
+        self.kind = kind
+        self.setToolTip(tip)
+        self.setObjectName("primary" if primary else ("icon" if not text else ""))
+        self.setFocusPolicy(Qt.NoFocus)
+        self.setCursor(Qt.PointingHandCursor)
+        if text:
+            self.setStyleSheet(f"padding-left: {S.BUTTON_H - 4}px;")
+        elif primary:
+            self.setFixedWidth(round(S.BUTTON_H * 1.8))  # the one orange button: a little wider than the others
+
+    def paintEvent(self, event):
+        super().paintEvent(event)
+        p = QPainter(self)
+        h = self.height()
+        size = h * 0.5
+        r = QRectF((self.width() - size) / 2 if not self.text() else 9, (h - size) / 2, size, size)
+        primary = self.objectName() == "primary"
+        draw_icon(p, self.kind, r, qcolor(S.INK if primary else S.PATH_NOW), fill=primary)
+        p.end()
+
+
+def text_button(text: str, tip: str = "") -> QPushButton:
+    b = QPushButton(text)
+    b.setObjectName("text")
+    b.setToolTip(tip)
+    b.setFocusPolicy(Qt.NoFocus)
+    b.setCursor(Qt.PointingHandCursor)
+    return b
+
+
+def label(text: str = "", name: str = "", wrap: bool = True, rich: bool = False) -> QLabel:
+    w = QLabel(text)
+    if name:
+        w.setObjectName(name)
+    w.setWordWrap(wrap)
+    w.setTextFormat(Qt.RichText if rich else Qt.PlainText)
+    return w
+
+
+def keycap_html(line: str, key: str | None) -> str:
+    """The instruction with the first appearance of the step's key drawn as a keycap (as the Blender side did)."""
+    text = html.escape(line)
+    if key and key in line:
+        cap = (f"<span style='background:{css(S.CAP_FACE)}; color:{css(S.CAP_TEXT)}; font-weight:600;'>"
+               f"&nbsp;{html.escape(key)}&nbsp;</span>")
+        text = text.replace(html.escape(key), cap, 1)
+    return text
+
+
+def short_lines(text: str, limit: int = S.ANSWER_CHARS) -> tuple[str, bool]:
+    """The dialog shows only the answer's first step, one short sentence (11-30 user: "뭐 저리 길어?");
+    the rest is behind [전체 ▸]. Returns (shown, more to read)."""
+    lines = [ln.strip() for ln in text.strip().splitlines() if ln.strip()]
+    lines = [ln for ln in lines if not ln.startswith("#")] or lines
+    if not lines:
+        return "", False
+    first = re.sub(r"^(\d+[.)]|[-*•])\s*", "", lines[0]).replace("**", "").replace("`", "")
+    sentence = re.split(r"(?<=[.!?])\s+", first, maxsplit=1)[0]
+    more = len(lines) > 1 or sentence != first
+    if len(sentence) > limit:
+        sentence, more = sentence[: limit - 1].rstrip() + "…", True
+    return sentence, more
+
+
+class Bar(QWidget):
+    """The progress bar in sections (11-26 R3): done steps light, the current one orange, the rest dim."""
+
+    def __init__(self):
+        super().__init__()
+        self.groups: list = []
+        self.setFixedHeight(S.BAR_H + 2)
+
+    def paintEvent(self, _):
+        if not self.groups:
+            return
+        p = QPainter(self)
+        cells = sum(len(g) for g in self.groups)
+        gap, group_gap = 4, 10
+        width = (self.width() - gap * (cells - len(self.groups)) - group_gap * (len(self.groups) - 1)) / max(cells, 1)
+        x = 0.0
+        for gi, group in enumerate(self.groups):
+            for state, _fill in group:
+                color = {"done": S.DONE_CELL, "now": S.BRAND}.get(state, S.TRACK)
+                p.fillRect(QRectF(x, 1, width, S.BAR_H), qcolor(color))
+                x += width + gap
+            x += group_gap - gap if gi < len(self.groups) - 1 else 0
+        p.end()
+
+
+# --- the click-through layer ------------------------------------------------------------------------
+
+class Layer(QWidget):
+    """Frames and the character, over Blender's whole window, never taking clicks."""
+
+    def __init__(self):
+        super().__init__()
+        _top(self, through=True)
+        self.frame: screen.Frame | None = None
+        self.boxes: list = []
+        self.pointer: dict | None = None
+
+    def set(self, frame: screen.Frame, boxes: list, pointer: dict | None) -> None:
+        self.frame, self.boxes, self.pointer = frame, boxes, pointer
+        self.setGeometry(round(frame.x), round(frame.y), round(frame.w), round(frame.h))
+        self.update()
+
+    def _local(self, box):
+        left, top, w, h = self.frame.rect(box)
+        return QRectF(left - self.frame.x, top - self.frame.y, w, h)
+
+    def paintEvent(self, _):
+        if self.frame is None:
+            return
+        p = QPainter(self)
+        p.setRenderHint(QPainter.Antialiasing)
+        p.setPen(QPen(qcolor(FRAME), 3))
+        for box in self.boxes:
+            p.drawRoundedRect(self._local(box).adjusted(-3, -3, 3, 3), S.RADIUS, S.RADIUS)
+        if self.pointer:
+            r = self._local(self.pointer["box"])
+            px = 3
+            x = min(max(r.center().x() - 7 * px, 4), self.width() - 14 * px - 4)
+            y = min(r.bottom() + 8, self.height() - 14 * px - 4)
+            draw_buddy(p, x, y, px)
+            say = self.pointer.get("say") or ""
+            if say:
+                p.setFont(QFont(QApplication.font().family(), S.TEXT_CARD))
+                tw = p.fontMetrics().horizontalAdvance(say) + 20
+                bx = min(x + 14 * px + 6, self.width() - tw - 4)
+                bubble = QRectF(bx, y, tw, S.TEXT_CARD + 14)
+                p.setPen(QPen(qcolor(S.EDGE), 1))
+                p.setBrush(qcolor(S.GLASS))
+                p.drawRoundedRect(bubble, S.RADIUS, S.RADIUS)
+                p.fillRect(QRectF(bx, y, S.STRIPE, bubble.height()), qcolor(S.BRAND))
+                p.setPen(qcolor(S.TEXT))
+                p.drawText(bubble.adjusted(10, 0, 0, 0), Qt.AlignVCenter | Qt.AlignLeft, say)
+        p.end()
+
+
+def draw_buddy(p: QPainter, x: float, y: float, px: float, eyes: str = "open") -> None:
+    """The pixel character (hud_style.BUDDY grid, 14 cells, y from the top)."""
+    for cx, cy, w, h, color in S.BUDDY:
+        p.fillRect(QRectF(x + cx * px, y + cy * px, w * px, h * px), qcolor(color))
+    if eyes == "open":
+        for ex in (5, 8):
+            p.fillRect(QRectF(x + ex * px, y + 3 * px, px, px), qcolor(S.EYE))
+    else:
+        p.fillRect(QRectF(x + 5 * px, y + 3.5 * px, 4 * px, px / 2), qcolor(S.EYE))
+
+
+# --- the folded circle ------------------------------------------------------------------------------
+
+class Folded(QWidget):
+    D = 46
+
+    def __init__(self, on_open: Callable[[], None]):
+        super().__init__()
+        _top(self)
+        self.on_open, self.unseen = on_open, False
+        self.setFixedSize(self.D + 14 * 3 + 10, self.D + 4)
+        self.setToolTip(S.FOLDED)
+        self.setCursor(Qt.PointingHandCursor)
+
+    def paintEvent(self, _):
+        p = QPainter(self)
+        p.setRenderHint(QPainter.Antialiasing)
+        d = self.D
+        x0 = self.width() - d - 2
+        circle = QRectF(x0, 2, d, d)
+        p.setPen(QPen(qcolor(S.EDGE), 1))
+        p.setBrush(qcolor(S.GLASS))
+        p.drawEllipse(circle)
+        p.fillRect(QRectF(x0 + d * 0.2, 3, d * 0.6, 3), qcolor(S.BRAND))
+        draw_buddy(p, x0 + (d - 14 * 2) / 2, 2 + (d - 14 * 2) / 2 + 2, 2,
+                   "shut" if time.monotonic() % S.BLINK_EVERY < S.BLINK_SECONDS else "open")
+        if self.unseen:
+            p.setPen(Qt.NoPen)
+            p.setBrush(qcolor(S.BRAND))
+            p.drawEllipse(QRectF(x0 + d - 12, 2, 12, 12))
+        p.end()
+
+    def mousePressEvent(self, event):
+        if event.button() == Qt.LeftButton and event.position().x() > self.width() - self.D - 4:
+            self.on_open()
+
+
+# --- the dialog -------------------------------------------------------------------------------------
+
+class Dialog(Box):
+    def __init__(self, press: Callable[[str], None]):
+        super().__init__()
+        _top(self)
+        self.press = press
+        self.setSizePolicy(QSizePolicy.Fixed, QSizePolicy.Minimum)
+        col = QVBoxLayout(self)
+        col.setContentsMargins(S.PAD_X + S.STRIPE, 10, S.PAD_X, 10)
+        col.setSpacing(8)
+        top = QHBoxLayout()
+        self.path = label("", "path", wrap=False)
+        self.count = label("", "dim", wrap=False)
+        self.menu = IconButton("menu", S.TIP_MENU)
+        self.fold = IconButton("fold", S.FOLD_TIP)
+        for b in (self.menu, self.fold):
+            b.setObjectName("text")
+        self.menu.clicked.connect(lambda: press("menu"))
+        self.fold.clicked.connect(lambda: press("fold"))
+        top.addWidget(self.path, 1)
+        top.addWidget(self.count)
+        top.addWidget(self.menu)
+        top.addWidget(self.fold)
+        col.addLayout(top)
+        self.body = label("", rich=True)
+        self.body.setStyleSheet(f"font-size: {S.TEXT_BODY}px;")
+        self.mouse = Glyph("mouse")
+        line = QHBoxLayout()
+        line.setSpacing(6)
+        line.addWidget(self.mouse, 0, Qt.AlignTop)
+        line.addWidget(self.body, 1)
+        col.addLayout(line)
+        self.answer = QWidget()
+        acol = QVBoxLayout(self.answer)
+        acol.setContentsMargins(0, 0, 0, 0)
+        acol.setSpacing(4)
+        self.asked = label("", "dim")
+        self.reply = label("", "card")
+        self.more = text_button(S.MORE)
+        self.more.clicked.connect(lambda: press("more"))
+        acol.addWidget(self.asked)
+        acol.addWidget(self.reply)
+        acol.addWidget(self.more, 0, Qt.AlignLeft)
+        self.answer.hide()
+        col.addWidget(self.answer)
+        self.buttons = QHBoxLayout()
+        self.buttons.setSpacing(8)
+        col.addLayout(self.buttons)
+        self.bar = Bar()
+        col.addWidget(self.bar)
+
+    def set_buttons(self, items: list[QPushButton]) -> None:
+        while self.buttons.count():
+            item = self.buttons.takeAt(0)
+            if item.widget():
+                item.widget().hide()  # deleteLater waits for the event loop; hidden now so no stale button shows
+                item.widget().deleteLater()
+        for w in items:
+            if w is None:
+                self.buttons.addStretch(1)
+            else:
+                self.buttons.addWidget(w)
+
+    def show_practice(self, pv: dict) -> None:
+        self.path.setText(pv["name"])  # while asking, the body says "됐나요?" (name_shown would repeat it)
+        self.count.setText("")  # the bar under the dialog already shows where you are (11-30 user: "이건 뭐고?")
+        if pv["complete"]:
+            body = [S.DONE_SHORT.format(result=pv.get("result", ""))]
+        elif pv["asking"]:
+            body = [S.CHECK]
+        else:
+            body = pv["lines"]
+        self.mouse.setVisible(bool(pv.get("mouse")) and not pv["asking"] and not pv["complete"])
+        self.body.setText("<br>".join(keycap_html(ln, pv.get("key")) for ln in body))
+        hint, back = IconButton("bulb", S.TIP_DETAIL), IconButton("back", S.TIP_BACK)
+        hint.clicked.connect(lambda: self.press("detail"))
+        back.clicked.connect(lambda: self.press("back"))
+        buttons = [hint, back, None]
+        if pv["asking"]:
+            stay = IconButton("redo", S.TIP_STAY)
+            stay.clicked.connect(lambda: self.press("no"))
+            last = pv["index"] + 1 >= len(pv["steps"])
+            yes = IconButton("check", S.YES_LAST if last else S.YES_SHORT, primary=True)
+            yes.clicked.connect(lambda: self.press("yes"))
+            buttons += [stay, yes]
+        elif not pv["complete"]:
+            nxt = IconButton("next", S.TIP_NEXT, primary=True)
+            nxt.clicked.connect(lambda: self.press("next"))
+            buttons.append(nxt)
+        self.set_buttons(buttons)
+        self.bar.groups = pv["bar"]
+        self.bar.show()
+        self.bar.update()
+
+    def show_idle(self) -> None:
+        """No course running: a short greeting and the way to courses and curriculum."""
+        self.path.setText(S.FOLDED)
+        self.count.setText("")
+        self.body.setText(html.escape(S.ASK_HOLDER + " · " + S.TIP_MENU))
+        start = QPushButton(S.COURSES)
+        start.setObjectName("primary")
+        start.setFocusPolicy(Qt.NoFocus)
+        start.clicked.connect(lambda: self.press("menu"))
+        self.set_buttons([None, start])
+        self.bar.hide()
+
+    def show_answer(self, question: str | None, text: str) -> None:
+        if question is None:
+            self.answer.hide()
+            return
+        shown, cut = short_lines(text)
+        self.asked.setText(question)
+        self.reply.setText(shown)
+        self.more.setVisible(cut)
+        self.answer.show()
+
+
+class Ask(QWidget):
+    """The question box above the dialog. It takes the keyboard (Korean IME works in Qt), and gives it back."""
+
+    def __init__(self, ask: Callable[[str], None]):
+        super().__init__()
+        _top(self, focus=True)
+        row = QHBoxLayout(self)
+        row.setContentsMargins(0, 0, 0, 0)
+        row.setSpacing(6)
+        self.edit = QLineEdit()
+        self.edit.setPlaceholderText(S.ASK_HOLDER)
+        self.edit.returnPressed.connect(lambda: self._send(self.edit.text()))
+        row.addWidget(self.edit, 1)
+        for text, question in S.QUICK:
+            b = QPushButton(text)
+            b.setFocusPolicy(Qt.NoFocus)
+            b.clicked.connect(lambda _=False, q=question: ask(q))
+            row.addWidget(b)
+        self.ask = ask
+
+    def _send(self, text: str) -> None:
+        if text.strip():
+            self.edit.clear()
+            self.ask(text.strip())
+
+
+# --- the card: step details, or courses and curriculum ----------------------------------------------
+
+class Card(Box):
+    def __init__(self, send: Callable[[dict], None], close: Callable[[], None]):
+        super().__init__()
+        _top(self, focus=True)  # the learner's name and the video address are typed here
+        self.send = send
+        outer = QVBoxLayout(self)
+        outer.setContentsMargins(S.PAD_X + S.STRIPE, 10, 10, 10)
+        head = QHBoxLayout()
+        self.title = label("", "path", wrap=False)
+        shut = IconButton("close", S.CLOSE)
+        shut.setObjectName("text")
+        shut.clicked.connect(close)
+        head.addWidget(self.title, 1)
+        head.addWidget(shut)
+        outer.addLayout(head)
+        self.scroll = QScrollArea()
+        self.scroll.setWidgetResizable(True)
+        self.scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
+        outer.addWidget(self.scroll, 1)
+        self.kind = None
+
+    def _fresh(self) -> QVBoxLayout:
+        inner = QWidget()
+        inner.setObjectName("inner")
+        col = QVBoxLayout(inner)
+        col.setContentsMargins(0, 0, 6, 0)
+        col.setSpacing(6)
+        self.scroll.setWidget(inner)
+        return col
+
+    def _section(self, col: QVBoxLayout, title: str, icon: str, open_: bool) -> QVBoxLayout:
+        head = text_button(title)
+        head.setStyleSheet(f"text-align: left; padding-left: {S.BUTTON_H - 4}px; color: {css(S.PATH_DIM)}; font-weight: 600;")
+        body = QWidget()
+        bcol = QVBoxLayout(body)
+        bcol.setContentsMargins(S.BUTTON_H - 4, 0, 0, 4)
+        bcol.setSpacing(4)
+        body.setVisible(open_)
+        head.clicked.connect(lambda: body.setVisible(not body.isVisible()))
+        holder = QWidget()
+        hrow = QHBoxLayout(holder)
+        hrow.setContentsMargins(0, 0, 0, 0)
+        mark = QLabel()
+        mark.setFixedSize(16, 16)
+        mark.paintEvent = lambda _e, m=mark: _paint_icon(m, icon)
+        hrow.addWidget(mark)
+        hrow.addWidget(head, 1)
+        col.addWidget(holder)
+        col.addWidget(body)
+        return bcol
+
+    def show_detail(self, pv: dict) -> None:
+        self.kind = "detail"
+        self.title.setText(S.CARD_TITLE)
+        col = self._fresh()
+        for title, items in pv["detail"]:
+            bcol = self._section(col, title, S.SECTION_ICONS.get(title, "list"), title in S.OPEN_SECTIONS)
+            for item in items:
+                kind = item[0]
+                if kind == "text":
+                    bcol.addWidget(label(item[1], "card"))
+                elif kind == "op":
+                    _, state, what, key = item
+                    mark = {"done": "✓", "now": "▶"}.get(state, "·")
+                    w = label(f"{mark} {what}" + (f"  [{key}]" if key else ""), "done" if state == "done" else "card")
+                    if state == "now":
+                        w.setStyleSheet("font-weight: 600;")
+                    bcol.addWidget(w)
+                elif kind == "hint":
+                    bcol.addWidget(label("· " + item[1], "help"))
+                elif kind == "link":
+                    url, _, text = item[1].partition("|")
+                    url = url if url.startswith("http") else MANUAL + url
+                    b = text_button(text or url.rsplit("/", 1)[-1].replace(".html", ""))
+                    b.clicked.connect(lambda _=False, u=url: QDesktopServices.openUrl(QUrl(u)))
+                    bcol.addWidget(b, 0, Qt.AlignLeft)
+                elif kind == "action":
+                    b = QPushButton(item[1])
+                    b.setFocusPolicy(Qt.NoFocus)
+                    b.clicked.connect(lambda _=False, a=item[2]: self.send({"do": "press", "action": a}))
+                    bcol.addWidget(b, 0, Qt.AlignLeft)
+        steps = self._section(col, S.STEPS, "list", False)
+        for i, step in enumerate(pv["steps"]):
+            b = text_button(("✓ " if step["done"] else "") + f"{i + 1}. {step['name']}")
+            b.setStyleSheet("text-align: left;" + ("font-weight: 600;" if i == pv["index"] else ""))
+            b.clicked.connect(lambda _=False, n=i: self.send({"do": "goto", "index": n}))
+            steps.addWidget(b)
+        stop = QPushButton(S.STOP)
+        stop.setFocusPolicy(Qt.NoFocus)
+        stop.clicked.connect(lambda: self.send({"do": "stop"}))
+        col.addWidget(stop, 0, Qt.AlignLeft)
+        col.addStretch(1)
+
+    def show_answer(self, question: str, text: str, open_chat: Callable[[], None]) -> None:
+        self.kind = "answer"
+        self.title.setText(S.ANSWER_TITLE)
+        col = self._fresh()
+        col.addWidget(label(question, "dim"))
+        body = QLabel(text)
+        body.setObjectName("card")
+        body.setWordWrap(True)
+        body.setTextFormat(Qt.MarkdownText)
+        body.setTextInteractionFlags(Qt.TextBrowserInteraction)
+        body.setOpenExternalLinks(True)
+        col.addWidget(body)
+        history = text_button(S.HISTORY)
+        history.clicked.connect(open_chat)
+        col.addWidget(history, 0, Qt.AlignLeft)
+        col.addStretch(1)
+
+    def show_menu(self, view: dict) -> None:
+        self.kind = "menu"
+        self.title.setText(S.TIP_MENU)
+        col = self._fresh()
+        cur = view.get("curriculum") or {}
+        if cur:
+            self._curriculum(col, cur)
+        courses = self._section(col, S.COURSES, "play", not cur.get("next"))
+        stage = None
+        for c in sorted(view.get("courses", []), key=lambda c: (c["stage"], c["level"] == "영상")):
+            if c["stage"] != stage:
+                stage = c["stage"]
+                if stage:
+                    courses.addWidget(label(stage, "head"))
+            b = IconButton("play", c["summary"], c["name"])
+            b.clicked.connect(lambda _=False, cid=c["id"]: self.send({"do": "start", "course": cid}))
+            courses.addWidget(b)
+        video = self._section(col, S.VIDEO_MAKE, "play", False)
+        video.addWidget(label(S.VIDEO_HOWTO_SHORT, "help"))
+        url = QLineEdit()
+        url.setPlaceholderText("https://www.youtube.com/watch?v=…")
+        pick = QComboBox()
+        pick.addItem("", None)
+        for v in view.get("videos", []):
+            pick.addItem(f"{v['title'][:40]} ({(v.get('length') or '').split(' ')[0]})", v)
+        pick.currentIndexChanged.connect(lambda _i: (url.setText((pick.currentData() or {}).get("url", "")),
+                                                     pick.currentData() and self.send({"do": "video_open", "n": pick.currentData()["n"]})))
+        make = QPushButton(S.VIDEO_MAKE)
+        make.clicked.connect(lambda: self.send({"do": "video_course", "url": url.text().strip(),
+                                                "title": (pick.currentData() or {}).get("title", ""),
+                                                "transcript": QGuiApplication.clipboard().text()}))
+        for w in (pick, url, make):
+            video.addWidget(w)
+        col.addStretch(1)
+
+    def _curriculum(self, col: QVBoxLayout, cur: dict) -> None:
+        sec = self._section(col, S.CURRICULUM, "goal", True)
+        goal = QComboBox()
+        for g in cur["goals"]:
+            goal.addItem(g["name"], g["id"])
+        goal.setCurrentIndex(max(0, [g["id"] for g in cur["goals"]].index(cur["goal"]) if cur["goal"] in
+                                 [g["id"] for g in cur["goals"]] else 0))
+        goal.activated.connect(lambda i: self.send({"do": "goal", "goal": goal.itemData(i)}))
+        sec.addWidget(goal)
+        done, total = cur["path"]
+        bar = Bar()
+        bar.groups = [[("done", 1.0)] * done + [("next", 0.0)] * (total - done)] if total else []
+        sec.addWidget(bar)
+        sec.addWidget(label(f"{done}/{total}", "dim"))
+        if cur.get("just_done"):
+            sec.addWidget(label("✓ " + cur["just_done"], "done"))
+        nxt = cur.get("next")
+        if nxt:
+            sec.addWidget(label(f"{nxt['id']} {nxt['name']}", "path"))
+            sec.addWidget(label(nxt["goal"], "help"))
+            row = QHBoxLayout()
+            if nxt["action"] == "course":
+                go = IconButton("play", nxt.get("course_name") or "", S.COURSES, primary=True)
+                go.clicked.connect(lambda: self.send({"do": "start", "course": nxt["value"]}))
+                row.addWidget(go)
+            elif nxt["action"] == "video":
+                go = IconButton("play", "영상", "영상", primary=True)
+                go.clicked.connect(lambda: self.send({"do": "video_open", "n": nxt["value"]}))
+                row.addWidget(go)
+            if nxt.get("review"):
+                rv = IconButton("search", "작품 검사")
+                rv.clicked.connect(lambda: self.send({"do": "review", "unit": nxt["id"]}))
+                row.addWidget(rv)
+            ok = IconButton("check", "했어요 · " + " / ".join(nxt.get("check", [])))
+            ok.clicked.connect(lambda: self.send({"do": "unit_done", "unit": nxt["id"]}))
+            row.addWidget(ok)
+            row.addStretch(1)
+            sec.addLayout(row)
+        rv = cur.get("review")
+        if rv:
+            for r in rv["results"]:
+                sec.addWidget(label(("✓ " if r["ok"] else "✗ ") + r["text"] + ("" if r["ok"] or not r.get("detail") else f" · {r['detail']}"),
+                                    "done" if r["ok"] else "help"))
+        row = QHBoxLayout()
+        name = QLineEdit(cur.get("learner", ""))
+        name.setPlaceholderText("내 이름")
+        name.editingFinished.connect(lambda: self.send({"do": "learner", "name": name.text().strip()}))
+        out = IconButton("export", "진도 파일 저장")
+        out.clicked.connect(lambda: self.send({"do": "export"}))
+        row.addWidget(name, 1)
+        row.addWidget(out)
+        sec.addLayout(row)
+        whole = self._section(col, "전체 지도", "list", False)
+        track = None
+        for u in cur.get("map", []):
+            if u["track"] != track:
+                track = u["track"]
+                whole.addWidget(label(track, "head"))
+            whole.addWidget(label(f"{u['mark']} {u['id']} {u['name']}", "done" if u["mark"] == "✓" else "card"))
+
+
+def _paint_icon(widget: QWidget, kind: str) -> None:
+    p = QPainter(widget)
+    draw_icon(p, kind, QRectF(widget.rect()), qcolor(S.PATH_DIM))
+    p.end()
+
+
+# --- the controller ---------------------------------------------------------------------------------
+
+class Overlay:
+    """Takes views from the add-on, places the surfaces over Blender, sends presses back."""
+
+    def __init__(self, mailbox, ask: Callable[[str], None], open_chat: Callable[[], None]):
+        self.mailbox, self.ask_engine, self.open_chat = mailbox, ask, open_chat
+        self.view: dict | None = None
+        self.view_at = -1e9
+        self.folded = True  # no course yet: the circle; a course starting opens the dialog
+        self.had_course = False
+        self.card_kind: str | None = None
+        self.question: str | None = None
+        self.answer = ""
+        self.shown_key = None
+        self.layer = Layer()
+        self.dialog = Dialog(self.press)
+        self.ask_box = Ask(self.ask)
+        self.circle = Folded(lambda: self.press("unfold"))
+        self.card = Card(self.send, lambda: self.press("card_close"))
+        self.timer = QTimer(interval=PLACE_EVERY, timeout=self.place)
+        self.timer.start()
+        self.moved: tuple | None = None  # (place, front window, surfaces shown) of the last stacking (window_rules.needs_move)
+        self.quiet: set[int] = set()  # Mac window numbers already made non-activating
+        self.activation = macapi.watch_activation(self.place)  # Mac: the front app changed, follow now (old app)
+
+    @property
+    def active(self) -> bool:
+        return self.view is not None and time.monotonic() - self.view_at < STALE
+
+    # -- from the add-on
+    def take_view(self, view: dict) -> None:
+        self.view, self.view_at = view, time.monotonic()
+        pv = view.get("practice")
+        if bool(pv) != self.had_course:
+            self.had_course = bool(pv)
+            self.folded = not pv
+        key = repr((pv and {k: v for k, v in pv.items() if k != "pointer"}, self.folded))
+        if key != self.shown_key:
+            self.shown_key = key
+            if pv:
+                self.dialog.show_practice(pv)
+                if pv.get("unseen") is not None:
+                    self.circle.unseen = bool(pv["unseen"]) and self.folded
+            else:
+                self.dialog.show_idle()
+            self.dialog.show_answer(self.question, self.answer)
+            if self.card_kind == "detail" and pv:
+                self.card.show_detail(pv)
+            elif self.card_kind == "menu":
+                self.card.show_menu(view)
+        self.place()
+
+    # -- presses
+    def send(self, command: dict) -> None:
+        self.mailbox.send(command)
+        self.give_back()
+
+    def give_back(self) -> None:
+        """The keyboard back to Blender, unless the learner is typing in the question box or the card."""
+        if self.view and not (self.ask_box.edit.hasFocus() or QApplication.focusWidget() in (self.ask_box.edit,)):
+            pid = self.view["window"]["pid"]
+            QTimer.singleShot(0, lambda: screen.activate(pid))
+
+    def press(self, action: str) -> None:
+        if action == "fold":
+            self.folded, self.card_kind = True, None
+            self.send({"do": "press", "action": "fold"})
+        elif action == "unfold":
+            self.folded = False
+            self.circle.unseen = False
+            self.send({"do": "press", "action": "unfold"})
+        elif action in ("detail", "menu"):
+            self.card_kind = None if self.card_kind == action else action
+            self.shown_key = None
+            if self.view:
+                self.take_view(self.view)
+            self.give_back()
+        elif action == "card_close":
+            self.card_kind = None
+            self.place()
+            self.give_back()
+        elif action == "more":  # the whole answer in the card over Blender (the chat window keeps the history)
+            self.card_kind = None if self.card_kind == "answer" else "answer"
+            self.card.show_answer(self.question or "", self.answer, self.open_chat)
+            self.give_back()
+        else:
+            self.send({"do": "press", "action": action})
+        self.place()
+
+    def ask(self, question: str) -> None:
+        self.question, self.answer = question, "…"
+        self.dialog.show_answer(question, self.answer)
+        self.mailbox.send({"do": "state"})  # the add-on posts a fresh work state; the window asks once it is in
+        self.ask_engine(question)
+        self.give_back()
+        self.place()
+
+    def focus_ask(self) -> None:
+        """F10 while the overlay is up: the keyboard goes to the question box (typed Korean works there)."""
+        if self.folded:
+            self.press("unfold")
+        self.place()
+        self.ask_box.show()
+        self.ask_box.raise_()
+        self.ask_box.activateWindow()
+        self.ask_box.edit.setFocus()
+
+    def show_answer(self, text: str) -> None:
+        if self.question is not None:
+            self.answer = text
+            self.dialog.show_answer(self.question, text)
+            if self.card_kind == "answer":
+                self.card.show_answer(self.question, text, self.open_chat)
+            self.place()
+
+    # -- placing
+    def hide_all(self) -> None:
+        for w in (self.layer, self.dialog, self.ask_box, self.circle, self.card):
+            w.hide()
+
+    @staticmethod
+    def _front() -> tuple[int, int | None, bool]:
+        """(front window, front pid or None when unknown, the Dock/taskbar is in front)."""
+        mac = macapi.foreground()
+        return mac if mac is not None else (0, screen.front_pid(), False)
+
+    def place(self) -> None:
+        """Follow Blender: where (window_rules), then lay out the surfaces, then stack them (Mac)."""
+        if not self.active:
+            return self.hide_all()
+        view = self.view
+        screen_obj = QGuiApplication.primaryScreen()
+        frame = screen.blender_frame(view["window"], screen_obj.devicePixelRatio() if screen_obj else 1.0)
+        front_window, front_pid, taskbar = self._front()
+        pid = view["window"]["pid"]
+        where = where_to(Screen(front_pid, taskbar, pid, frame is not None and bool(view.get("host"))), os.getpid())
+        if where == Place.HIDDEN or (where == Place.BEHIND and not macapi.READY):  # Qt alone cannot sit between two apps
+            self.moved = None
+            return self.hide_all()
+        if where == Place.KEEP and not self.layer.isVisible():
+            return
+        self._lay_out(view, frame)
+        if macapi.READY and where != Place.KEEP:
+            self._stack(where, front_window, pid)
+
+    def _stack(self, where: Place, front_window: int, pid: int) -> None:
+        shown = tuple(w for w in (self.layer, self.card, self.ask_box, self.dialog, self.circle) if w.isVisible())
+        numbers = [macapi.native_window(int(w.winId())) for w in shown]
+        fresh = [n for w, n in zip(shown, numbers, strict=True) if w is not self.ask_box and n and n not in self.quiet]
+        for n in fresh:  # clicks on these leave Blender in front (the question box still takes typing)
+            macapi.no_activate(n)
+            self.quiet.add(n)
+        if fresh:
+            self.give_back()  # the first show made the helper the front app (Mac check 11-30)
+        last = self.moved[:2] if self.moved and self.moved[2] == shown else None
+        lost = where == Place.TOP and any(macapi.lost_top(n) for n in numbers)
+        if not needs_move(where, front_window, last) and not lost:
+            return
+        blender = screen.blender_window_number(pid) if where == Place.BEHIND else 0
+        for n in numbers:
+            macapi.put_on_top(n) if where == Place.TOP else macapi.put_behind(n, blender)
+        self.moved = (where, front_window, shown)
+
+    def _lay_out(self, view: dict, frame) -> None:
+        self.layer.set(frame, view.get("highlights", []), (view.get("practice") or {}).get("pointer") if not self.folded else None)
+        self.layer.show()
+        left, top, w, h = frame.rect(view["host"])
+        if self.folded:
+            for x in (self.dialog, self.ask_box, self.card):
+                x.hide()
+            self.circle.move(round(left + w - self.circle.width() - MARGIN), round(top + h - self.circle.height() - MARGIN))
+            self.circle.show()
+            self.circle.update()
+            return
+        self.circle.hide()
+        width = round(min(DIALOG_MAX_W, w - 2 * MARGIN - Folded.D - MARGIN))
+        self.dialog.setFixedWidth(width)
+        self.dialog.adjustSize()
+        dx = round(left + (w - width) / 2)
+        dy = round(top + h - self.dialog.height() - MARGIN)
+        self.dialog.move(dx, dy)
+        self.ask_box.setFixedWidth(width)
+        self.ask_box.adjustSize()
+        self.ask_box.move(dx, dy - self.ask_box.height() - 6)
+        self.dialog.show()
+        self.ask_box.show()
+        if self.card_kind:
+            card_h = round(min(h * 0.6, max(240, h - (top + h - (dy - self.ask_box.height())) - 2 * MARGIN)))
+            self.card.setFixedSize(min(420, width), card_h)
+            self.card.move(dx, dy - self.ask_box.height() - 12 - card_h)
+            self.card.show()
+        else:
+            self.card.hide()

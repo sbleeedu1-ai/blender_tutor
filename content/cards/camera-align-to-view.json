@@ -1,0 +1,46 @@
+{
+  "id": "camera-align-to-view",
+  "situation": [
+    "지금 화면에 보이는 각도 그대로 렌더하고 싶어요",
+    "렌더하면 엉뚱한 방향에서 찍혀요",
+    "카메라를 내가 보고 있는 시점으로 옮기는 법이 있나요"
+  ],
+  "search": "align active camera to view ctrl alt numpad 0 camera framing render wrong angle",
+  "cause": "렌더는 3D 화면의 보기가 아니라 활성 카메라가 놓인 자리와 방향으로 찍는다. 화면을 돌려 본 각도는 카메라에 저절로 옮겨지지 않는다.",
+  "steps": [
+    "3D 화면을 돌리고 옮겨 렌더하고 싶은 각도로 맞춘다",
+    "마우스를 3D 화면에 두고 `Ctrl+Alt+Numpad 0`을 누른다. 머리줄 `View`(뷰) > `Align View`(뷰를 정렬) > `Align Active Camera to View`(활성 카메라를 뷰에 정렬)와 같다",
+    "3D 화면이 카메라 시점으로 바뀌고, 테두리 안이 렌더될 부분이다"
+  ],
+  "check": "`F12`로 렌더하면 방금 화면에서 보던 각도로 찍힌다",
+  "not": "카메라 시점(`Numpad 0`)에서 화면을 돌리면 카메라 시점에서 빠져나온다. 카메라 시점에서 직접 옮기며 맞추려면 N 패널 `View`(뷰) 탭 `View Lock`(뷰 잠금)의 `Camera to View`(카메라로 뷰)를 켠다",
+  "refs": [
+    "https://docs.blender.org/manual/en/5.2/editors/3dview/navigate/align.html",
+    "https://docs.blender.org/manual/en/5.2/editors/3dview/navigate/camera_view.html"
+  ],
+  "bench": {
+    "scene": "base",
+    "setup": [
+      {
+        "do": "key",
+        "keys": "Numpad1 Numpad5"
+      }
+    ],
+    "actions": [
+      {
+        "do": "key",
+        "keys": "Ctrl+Alt+Numpad0"
+      }
+    ],
+    "checks": [
+      {
+        "name": "활성 카메라가 사용자가 보던 앞쪽(Front) 방향을 본다",
+        "expr": "(C.scene.camera.matrix_world.to_quaternion() @ __import__('mathutils').Vector((0, 0, -1))).y > 0.99"
+      },
+      {
+        "name": "큐브가 카메라 테두리 안에 다 들어온다",
+        "expr": "all(0 <= p.x <= 1 and 0 <= p.y <= 1 and p.z > 0 for p in (__import__('bpy_extras.object_utils').object_utils.world_to_camera_view(C.scene, C.scene.camera, v) for v in world_verts('Cube')))"
+      }
+    ]
+  }
+}

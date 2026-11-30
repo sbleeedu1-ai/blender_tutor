@@ -1,0 +1,24 @@
+name: merge
+# The one path into main (AGENTS.md): put the label 'merge' on a PR; when ci and hold have finished, this runs
+# scripts/merge_pr.py from main, which merges only a PR whose required checks all passed on its current head.
+# workflow_run always uses main's copy of this file and of the script, so a PR cannot change what judges it.
+on:
+  workflow_run:
+    workflows: [ci, hold]
+    types: [completed]
+permissions:
+  contents: write
+  pull-requests: write
+  checks: read
+  actions: write
+concurrency:
+  group: merge  # one at a time: ci and hold often finish together
+jobs:
+  merge:
+    if: github.event.workflow_run.event == 'pull_request'
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 scripts/merge_pr.py --labeled
+        env:
+          GH_TOKEN: ${{ github.token }}

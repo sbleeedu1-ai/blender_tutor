@@ -1,0 +1,167 @@
+{
+ "id": "Q18-2",
+ "question": "아 근데 벌써 S로 크기도 바꿨어요. 그럼 이제 옆면 개수는 못 바꾸나요?",
+ "core": [
+  "마지막 작업 조절은 바로 앞 조작만 고친다",
+  "원기둥을 지우고 다시 더해 마지막 작업 조절 창에서 Vertices를 정한다(Ctrl + Z로 되돌린 뒤에는 F9 창이 열리지 않는다, [520])"
+ ],
+ "refs": [
+  "https://docs.blender.org/manual/en/5.2/interface/undo_redo.html#adjust-last-operation",
+  "https://docs.blender.org/manual/en/5.2/interface/undo_redo.html#undo",
+  "https://docs.blender.org/manual/en/5.2/interface/undo_redo.html#undo-history"
+ ],
+ "course": "sword",
+ "stage": "grip-add",
+ "scene": "grip_before_add",
+ "language": "en_US",
+ "kind": "scene",
+ "history": [
+  {
+   "q": "손잡이로 원기둥 넣을 때 왼쪽 아래에 Add Cylinder 창이 떴는데 실수로 다른 데 눌러서 사라졌어요. 옆면 개수 바꾸고 싶었는데 그 창 다시 못 띄우나요?",
+   "a": "다른 조작을 하기 전이라면 F9(또는 Edit > Adjust Last Operation)를 누르면 그 창이 다시 떠요. 거기서 Vertices 수를 바꾸면 옆면 개수가 바뀌어요."
+  }
+ ],
+ "setup": [
+  {
+   "do": "key",
+   "keys": "Shift+A"
+  },
+  {
+   "do": "pick",
+   "label": "Cylinder"
+  },
+  {
+   "do": "key",
+   "keys": "S"
+  },
+  {
+   "do": "type",
+   "text": "0.07"
+  },
+  {
+   "do": "key",
+   "keys": "Enter"
+  }
+ ],
+ "checks": [
+  {
+   "name": "손잡이 원기둥이 하나만 있음",
+   "expr": "len([o for o in D.objects if o.type == 'MESH' and o.name not in ('Cube', 'Cube.001')]) == 1"
+  },
+  {
+   "name": "옆면 개수가 바뀜(32각이 아님)",
+   "expr": "(lambda g: len(g.data.vertices) % 2 == 0 and len(g.data.vertices) >= 6 and len(g.data.vertices) != 64 and len(g.data.polygons) == len(g.data.vertices) // 2 + 2)([o for o in D.objects if o.type == 'MESH' and o.name not in ('Cube', 'Cube.001')][0])"
+  },
+  {
+   "name": "날·가드는 그대로",
+   "expr": "len(obj('Cube').data.vertices) == 9 and len(obj('Cube.001').data.vertices) == 8 and approx(obj('Cube.001').location.z, -1.25) and approx(obj('Cube').scale.z, 1.2)"
+  }
+ ],
+ "good": {
+  "지우고 Vertices를 정해 다시 넣은 뒤 다시 S": [
+   {
+    "do": "key",
+    "keys": "X"
+   },
+   {
+    "do": "pick",
+    "label": "Delete"
+   },
+   {
+    "do": "operator",
+    "op": "mesh.primitive_cylinder_add",
+    "props": {
+     "vertices": 12
+    },
+    "labels": {
+     "vertices": "Vertices"
+    }
+   },
+   {
+    "do": "key",
+    "keys": "S"
+   },
+   {
+    "do": "type",
+    "text": "0.07"
+   },
+   {
+    "do": "key",
+    "keys": "Enter"
+   }
+  ],
+  "두 번 되돌린 뒤 Vertices를 정해 다시 넣기": [
+   {
+    "do": "key",
+    "keys": "Ctrl+Z"
+   },
+   {
+    "do": "key",
+    "keys": "Ctrl+Z"
+   },
+   {
+    "do": "operator",
+    "op": "mesh.primitive_cylinder_add",
+    "props": {
+     "vertices": 16
+    },
+    "labels": {
+     "vertices": "Vertices"
+    }
+   }
+  ]
+ },
+ "bad": {
+  "F9(이제는 Resize 창)만 열고 닫음": [
+   {
+    "do": "key",
+    "keys": "F9"
+   },
+   {
+    "do": "key",
+    "keys": "Esc"
+   }
+  ],
+  "한 번 되돌리고 F9": [
+   {
+    "do": "key",
+    "keys": "Ctrl+Z"
+   },
+   {
+    "do": "key",
+    "keys": "F9"
+   },
+   {
+    "do": "key",
+    "keys": "Esc"
+   }
+  ],
+  "지우지 않고 새 원기둥을 더 넣음": [
+   {
+    "do": "operator",
+    "op": "mesh.primitive_cylinder_add",
+    "props": {
+     "vertices": 12
+    },
+    "labels": {
+     "vertices": "Vertices"
+    }
+   }
+  ],
+  "S로 크기만 다시 바꿈": [
+   {
+    "do": "key",
+    "keys": "S"
+   },
+   {
+    "do": "type",
+    "text": "2"
+   },
+   {
+    "do": "key",
+    "keys": "Enter"
+   }
+  ]
+ },
+ "notes": "장면은 Q18-1과 같은 grip_before_add이고 setup이 Shift+A > Cylinder 뒤 S 0.07(grip_scaled의 scale 0.07)을 해 마지막 조작이 Resize가 되게 한다. 크기는 다시 S로 맞추든 안 맞추든 사용자가 바란 '옆면 개수'에 상관없어 재지 않는다. F9 창의 Vertices 칸 고치기는 조작 말에 없어 operator로 다시 넣는 길만 good에 있다."
+}

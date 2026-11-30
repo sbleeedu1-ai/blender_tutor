@@ -1,0 +1,27 @@
+{
+ "id": "D12",
+ "question": "UV 펼친 다음에 조각들을 사각형으로 반듯하게 정리하던데, 그게 그냥 한 장 안에 UV를 최대한 꽉 채우려고 하는 건가요? 폴리곤이 적어서 자리가 넉넉하면 굳이 정리 안 해도 되나요?",
+ "core": [
+  "맞다, 큰 이유는 빈 자리를 줄여 같은 이미지에서 더 많은 픽셀을 쓰는 것(더 선명한 텍스처)이고, Pack Islands가 이것을 자동으로 해 준다",
+  "그것만은 아니다: 조각을 곧게(사각형으로) 펴면 줄무늬·나뭇결·타일 같은 텍스처가 비뚤어지지 않고 이미지에서 칠하거나 고치기 쉽다(Follow Active Quads로 곧게 펼 수 있다)",
+  "자리가 넉넉하고 텍스처가 늘어나거나 비뚤지 않게 붙으면 꼭 사각형으로 정리할 필요는 없다"
+ ],
+ "refs": [
+  "https://docs.blender.org/manual/en/5.2/modeling/meshes/uv/editing.html#editing-uvs",
+  "https://docs.blender.org/manual/en/5.2/modeling/meshes/uv/editing.html#pack-islands",
+  "https://docs.blender.org/manual/en/5.2/modeling/meshes/editing/uv.html#follow-active-quads"
+ ],
+ "scene": "base",
+ "language": "en_US",
+ "kind": "advice",
+ "setup": [],
+ "checks": [],
+ "good": {},
+ "bad": {},
+ "must": [
+  "빈 자리를 줄여 이미지의 픽셀을 더 많이 쓰는 것이 큰 이유라고 말한다(Pack Islands)",
+  "곧게 편 조각은 줄무늬·타일 같은 텍스처가 비뚤지 않고 칠하기·고치기가 쉽다는 이유도 말한다",
+  "자리가 넉넉하고 텍스처가 잘 붙으면 꼭 정리할 필요는 없다고 답한다"
+ ],
+ "notes": "이유를 묻는 개념 질문이라 장면 없이 글로 잰다. 설명서 Editing UVs 첫머리의 목표('Minimize wasted space in the image', 'With a minimum of dead space, the most pixels can be dedicated...')와 Pack Islands가 첫 핵심의 근거다. 곧게 펴면 텍스처 무늬가 반듯하고 칠하기 쉽다는 둘째 핵심은 원글 댓글('텍스처 편집이 편함')과 같은 일반 지식이고 설명서에는 Follow Active Quads의 동작만 있다(근거 약함, doubts에 적음)."
+}

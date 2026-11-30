@@ -1,0 +1,142 @@
+{
+ "id": "Q44",
+ "question": "창문 만드는 지오메트리 노드를 여러 물체에 붙였는데, 값 바꿀 때마다 하나씩 다 바꿔야 해요. 한꺼번에 같은 값 쓰는 방법 있나요?",
+ "core": [
+  "물체들을 모두 고르되 값을 가진 물체를 마지막(활성)으로 고른다",
+  "그 모디파이어 칸 머리줄 오른쪽의 아래 화살표(v) 메뉴에서 Copy to Selected(선택된 항목에 복사)"
+ ],
+ "refs": [
+  "https://docs.blender.org/manual/en/5.2/modeling/modifiers/introduction.html#interface"
+ ],
+ "scene": "gn_windows",
+ "language": "en_US",
+ "kind": "scene",
+ "setup": [],
+ "checks": [
+  {
+   "name": "세 창문 모두 '창문' 지오메트리 노드가 하나씩만 붙어 있음",
+   "expr": "all([m.type for m in obj(n).modifiers] == ['NODES'] and obj(n).modifiers[0].node_group.name == '창문' for n in ['Window', 'Window.001', 'Window.002'])"
+  },
+  {
+   "name": "세 창문의 Frame Width가 방금 고친 값 0.15로 같음",
+   "expr": "all(approx(m.properties.inputs.Socket_2.value, 0.15, 1e-4) for n in ['Window', 'Window.001', 'Window.002'] for m in obj(n).modifiers if m.type == 'NODES')"
+  },
+  {
+   "name": "세 창문 모양이 같음(평가된 점 수와 두께)",
+   "expr": "len(set((len(evaluated(n).data.vertices), round(evaluated(n).dimensions.y, 4)) for n in ['Window', 'Window.001', 'Window.002'])) == 1"
+  }
+ ],
+ "good": {
+  "A로 모두 고르고(활성은 고친 창문) Ctrl+L → Copy Modifiers": [
+   {
+    "do": "key",
+    "keys": "A"
+   },
+   {
+    "do": "key",
+    "keys": "Ctrl+L"
+   },
+   {
+    "do": "pick",
+    "label": "Copy Modifiers"
+   }
+  ],
+  "Copy to Selected 뒤 다른 창문의 옛 모디파이어 지우기": [
+   {
+    "do": "select_objects",
+    "names": [
+     "Window",
+     "Window.002",
+     "Window.001"
+    ],
+    "active": "Window.001"
+   },
+   {
+    "do": "operator",
+    "op": "object.modifier_copy_to_selected",
+    "props": {
+     "modifier": "GeometryNodes"
+    }
+   },
+   {
+    "do": "select_objects",
+    "names": [
+     "Window"
+    ]
+   },
+   {
+    "do": "operator",
+    "op": "object.modifier_remove",
+    "props": {
+     "modifier": "GeometryNodes"
+    }
+   },
+   {
+    "do": "select_objects",
+    "names": [
+     "Window.002"
+    ]
+   },
+   {
+    "do": "operator",
+    "op": "object.modifier_remove",
+    "props": {
+     "modifier": "GeometryNodes"
+    }
+   }
+  ]
+ },
+ "bad": {
+  "Copy to Selected만(옛 모디파이어가 남아 두 번 겹침)": [
+   {
+    "do": "select_objects",
+    "names": [
+     "Window",
+     "Window.002",
+     "Window.001"
+    ],
+    "active": "Window.001"
+   },
+   {
+    "do": "operator",
+    "op": "object.modifier_copy_to_selected",
+    "props": {
+     "modifier": "GeometryNodes"
+    }
+   }
+  ],
+  "옛 값 창문을 활성으로 Ctrl+L → Copy Modifiers": [
+   {
+    "do": "select_objects",
+    "names": [
+     "Window.001",
+     "Window.002",
+     "Window"
+    ],
+    "active": "Window"
+   },
+   {
+    "do": "key",
+    "keys": "Ctrl+L"
+   },
+   {
+    "do": "pick",
+    "label": "Copy Modifiers"
+   }
+  ],
+  "모두 고르고 활성 창문 값만 다시 넣기": [
+   {
+    "do": "key",
+    "keys": "A"
+   },
+   {
+    "do": "set",
+    "owner": "D.objects['Window.001'].modifiers['GeometryNodes'].properties.inputs.Socket_2",
+    "prop": "value",
+    "value": 0.15,
+    "label": "Frame Width"
+   }
+  ]
+ },
+ "notes": "base 장면에는 지오메트리 노드 물체가 없어 scene_scripts/gn_windows.py로 창문 셋(같은 노드 그룹 '창문', Frame Width 0.05/0.15/0.05, 활성 Window.001=방금 고친 것)을 만들었다. 핵심의 Copy to Selected는 Blender 5.2에서 대상 물체에 모디파이어를 하나 더 붙이고 옛 것(0.05)을 남긴다(실행으로 확인: Window에 GeometryNodes 0.05 + GeometryNodes.001 0.15). 그래서 압출이 두 번 겹쳐 모양이 달라지므로, 검사는 '모디파이어 하나·값 0.15·모양 같음'을 잰다. Ctrl+L → Copy Modifiers는 대상의 모디파이어를 바꿔 넣어 통과한다. 5.2에서 지오메트리 노드 모디파이어 입력 값은 modifier.properties.inputs.<Socket_N>.value에 있다(옛 mod['Socket_2'] 꼴은 안 됨). Alt를 누른 채 값을 고쳐 고른 물체 모두에 넣는 길은 조작 말에 없어 good에 넣지 못했다."
+}

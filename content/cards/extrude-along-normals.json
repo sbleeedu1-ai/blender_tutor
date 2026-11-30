@@ -1,0 +1,34 @@
+{
+  "id": "extrude-along-normals",
+  "situation": ["면 두 개를 같이 E로 뽑았더니 비스듬히 한쪽으로 나가요", "돌출(Extrude)하면 원하는 방향이 아니라 엉뚱하게 튀어나와요", "여러 면을 각자 바깥쪽으로 똑같이 밀어내고 싶어요"],
+  "search": "extrude faces along normals alt+e extrude region direction axis",
+  "cause": "`E`(Extrude Region)는 고른 면 전체를 한 덩어리로 보고 평균 방향 하나로 뽑는다. 방향이 다른 면을 같이 고르면 그 사이 비스듬한 방향으로 나간다. 점·선을 뽑을 때는 방향이 정해지지 않아 마우스를 따라간다.",
+  "steps": [
+    "`Tab`으로 Edit Mode (에디트 모드)에 들어가 `3`(Face (페이스))을 누르고 뽑을 면들을 고른다",
+    "`Alt+E`를 눌러 Extrude (돌출) 메뉴에서 `Extrude Faces Along Normals` (노멀을 따라 페이스를 돌출)를 고른다",
+    "거리 `0.5`를 치고 `Enter`: 면마다 자기 바깥쪽으로 0.5씩 나간다",
+    "면 하나나 점·선을 한 축으로만 뽑으려면 `E` 다음에 `X`·`Y`·`Z`를 누르고 거리를 친다"
+  ],
+  "check": "윗면은 위로, 옆면은 옆으로 각각 같은 거리만큼 나온다",
+  "not": "뽑다가 우클릭·`Esc`로 취소하면 뽑힌 점이 제자리에 겹쳐 남는다. Ctrl+Z로 되돌리거나 `M` > By Distance로 합친다",
+  "refs": ["https://docs.blender.org/manual/en/5.2/modeling/meshes/editing/face/extrude_faces_normal.html", "https://docs.blender.org/manual/en/5.2/modeling/meshes/editing/mesh/extrude.html"],
+  "bench": {
+    "scene": "base",
+    "setup": [],
+    "actions": [
+      {"do": "key", "keys": "Tab"},
+      {"do": "key", "keys": "3"},
+      {"do": "select_elements", "elem": "face", "where": "z > 0.9 or x > 0.9"},
+      {"do": "key", "keys": "Alt+E"},
+      {"do": "pick", "label": "Extrude Faces Along Normals", "expect_op": false},
+      {"do": "type", "text": "0.5"},
+      {"do": "key", "keys": "Enter"},
+      {"do": "key", "keys": "Tab"}
+    ],
+    "checks": [
+      {"name": "top face went straight up", "expr": "sum(1 for v in world_verts('Cube') if approx(v.z, 1.5, 0.01) and approx(v.x, -1.0, 0.01)) == 2"},
+      {"name": "side face went straight out", "expr": "sum(1 for v in world_verts('Cube') if approx(v.x, 1.5, 0.01) and approx(v.z, -1.0, 0.01)) == 2"},
+      {"name": "rest of the box stays", "expr": "sum(1 for v in world_verts('Cube') if approx(v.z, -1.0) and approx(v.x, -1.0)) == 2"}
+    ]
+  }
+}

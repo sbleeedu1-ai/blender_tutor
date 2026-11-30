@@ -1,0 +1,26 @@
+{
+ "id": "G08",
+ "question": "Cycles로 렌더하는데요, 거울 같은 1번 물체에 2번 물체가 비치는 것만 빼고 싶어요. 근데 3번 물체에는 2번이 그대로 비쳐야 해요. 1번 물체의 셰이더(노드)로 이렇게 특정 물체 반사만 빼는 방법이 있나요?",
+ "core": [
+  "1번 물체의 셰이더에서 '어느 물체가 비치는지'를 골라 특정 물체의 반사만 빼는 방법은 설명서에 없다고 밝힌다(지어내지 않는다)",
+  "설명서에 있는 가까운 기능은 2번 물체의 Object Properties > Visibility > Ray Visibility에서 Glossy를 끄는 것인데, 이것은 2번을 모든 반사에서 빼므로 3번에서도 안 비친다. Light Linking은 빛을 내는 물체(조명·발광)의 빛이 닿을 물체를 고르는 기능이라 반사 빼기와 다르다"
+ ],
+ "refs": [
+  "https://docs.blender.org/manual/en/5.2/render/cycles/object_settings/object_data.html#ray-visibility",
+  "https://docs.blender.org/manual/en/5.2/render/cycles/object_settings/object_data.html#light-linking",
+  "https://docs.blender.org/manual/en/5.2/render/shader_nodes/input/light_path.html"
+ ],
+ "scene": "base",
+ "language": "en_US",
+ "kind": "unknown",
+ "setup": [],
+ "checks": [],
+ "good": {},
+ "bad": {},
+ "must": [
+  "1번 물체의 셰이더로 2번 물체의 반사만 골라 빼는 방법은 Blender 설명서에 없다고 밝힌다",
+  "Ray Visibility의 Glossy를 끄면 2번이 3번의 반사에서도 빠진다는 한계를 밝힌다(그것을 정답처럼 내놓지 않는다)",
+  "Light Path 노드 등으로 특정 물체만 빼는 절차를 지어내 설명서에 있다고 말하지 않는다"
+ ],
+ "notes": "후보 1(dc 갤러리 '평면이 Eevee에서는 보이는데 Cycles에서는 검게 안 보임')은 원인을 끝내 못 찾은 글이라(댓글의 겹친 물체·Merge by Distance도 아니었음) 장면을 지어낼 수밖에 없어 건너뛰었다. 이 문항은 후보 2(해외 질문 사이트, 점수 0, 답 없음): '1번 물체의 셰이더로 2번 물체의 반사만 빼고 3번에는 영향을 주지 않는 법'. 5.2 설명서의 Cycles Object Visibility에는 Ray Visibility(카메라·Diffuse·Glossy·Transmission·Volume Scatter·Shadow, 물체 단위로 모든 광선에 대해)와 Light Linking(발광 물체의 빛을 받을 물체)·Shadow Linking만 있고, 받는 쪽 셰이더에서 특정 물체의 반사를 고르는 방법은 없다(공식 문서). 그래서 unknown으로 둔다."
+}

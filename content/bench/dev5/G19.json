@@ -1,0 +1,289 @@
+{
+ "id": "G19",
+ "question": "블렌더 완전 처음인데요, 인터넷에서 캐릭터 눈 부품 STL을 받아서 3D 프린트하려고 해요. 그런데 이게 비스듬하게 기울어진 채로 저장돼 있어서 슬라이서에 넣으면 깔끔하게 안 나와요. 원래는 납작한 판처럼 평평하게 눕혀서 만든 모양인 게 보이는데, 블렌더에서 보면 회전 값은 전부 0이라 Alt + R이나 회전 적용을 해도 그대로예요. 손으로 R 눌러서 맞춰 보는 건 정확히 안 맞고요. 이 부품의 평평한 뒷면이 바닥에 딱 붙게 바로 세워서 새 STL로 저장하려면 어떻게 해요?",
+ "core": [
+  "기울기가 메시 자체에 들어가 있어(회전 값이 이미 0) Clear/Apply Rotation으로는 안 바뀐다. 평평한 면을 기준으로 방향을 만들어 맞춰야 한다",
+  "편집 모드에서 평평한 뒷면(또는 그 테두리 변 루프)을 고르고 Transform Orientation 패널의 + 로 사용자 방향(Create Orientation)을 만든다",
+  "물체 모드에서 Options > Affect Only Origins를 켜고 Object > Transform > Align to Transform Orientation으로 물체 축만 그 면에 맞춘 뒤, Affect Only Origins를 끄고 Alt + R(Clear Rotation)을 하면 메시가 바로 눕는다. 필요하면 Ctrl + A > Rotation으로 적용하고 File > Export > STL로 새로 내보낸다"
+ ],
+ "refs": [
+  "https://docs.blender.org/manual/en/5.2/editors/3dview/controls/orientation.html",
+  "https://docs.blender.org/manual/en/5.2/scene_layout/object/editing/transform/align_transform_orientation.html",
+  "https://docs.blender.org/manual/en/5.2/scene_layout/object/editing/clear.html",
+  "https://docs.blender.org/manual/en/5.2/files/import_export/stl.html"
+ ],
+ "scene": "dv5_G19_tilted_stl",
+ "language": "en_US",
+ "kind": "scene",
+ "setup": [],
+ "checks": [
+  {
+   "name": "새로 내보낸 STL에서 눈 판이 바닥에 평평하게 누움(높이가 두께 0.3, 가로세로 약 2)",
+   "expr": "(lambda ns: (exec(\"\\nimport struct\\nf = newest('*.stl')\\ntris = []\\nif f is not None:\\n    raw = f.read_bytes()\\n    if raw[:5] == b'solid' and b'facet' in raw[:400]:\\n        vs = [tuple(float(x) for x in l.split()[1:4]) for l in raw.decode('ascii', 'ignore').splitlines() if l.strip().startswith('vertex')]\\n        tris = [vs[i:i + 3] for i in range(0, len(vs) - 2, 3)]\\n    else:\\n        n = struct.unpack('<I', raw[80:84])[0]\\n        for i in range(n):\\n            v = struct.unpack('<12f', raw[84 + 50 * i:84 + 50 * i + 48])\\n            tris.append([v[3:6], v[6:9], v[9:12]])\\npts = [p for t in tris for p in t]\\next = [max(p[i] for p in pts) - min(p[i] for p in pts) for i in range(3)] if pts else [0, 0, 0]\\nresult = (len(tris), ext)\\n\", ns), approx(ns['result'][1][2], 0.3, 0.01) and approx(ns['result'][1][0], 2.0, 0.03) and approx(ns['result'][1][1], 2.0, 0.03))[1])({'newest': newest})"
+  },
+  {
+   "name": "STL의 모양은 그대로(삼각형 124개)",
+   "expr": "(lambda ns: (exec(\"\\nimport struct\\nf = newest('*.stl')\\ntris = []\\nif f is not None:\\n    raw = f.read_bytes()\\n    if raw[:5] == b'solid' and b'facet' in raw[:400]:\\n        vs = [tuple(float(x) for x in l.split()[1:4]) for l in raw.decode('ascii', 'ignore').splitlines() if l.strip().startswith('vertex')]\\n        tris = [vs[i:i + 3] for i in range(0, len(vs) - 2, 3)]\\n    else:\\n        n = struct.unpack('<I', raw[80:84])[0]\\n        for i in range(n):\\n            v = struct.unpack('<12f', raw[84 + 50 * i:84 + 50 * i + 48])\\n            tris.append([v[3:6], v[6:9], v[9:12]])\\npts = [p for t in tris for p in t]\\next = [max(p[i] for p in pts) - min(p[i] for p in pts) for i in range(3)] if pts else [0, 0, 0]\\nresult = (len(tris), ext)\\n\", ns), ns['result'][0] == 124)[1])({'newest': newest})"
+  }
+ ],
+ "good": {
+  "뒷면으로 사용자 방향 만들고 Affect Only Origins로 Align, 끄고 Alt+R 뒤 STL 내보내기": [
+   {
+    "do": "select_objects",
+    "names": [
+     "eye"
+    ]
+   },
+   {
+    "do": "key",
+    "keys": "Tab"
+   },
+   {
+    "do": "select_elements",
+    "elem": "face",
+    "where": "(x - 0.6) * -0.1576 + (y + 0.4) * -0.4569 + (z - 0.9) * 0.8754 < -0.14"
+   },
+   {
+    "do": "operator",
+    "op": "transform.create_orientation",
+    "props": {
+     "use": true
+    },
+    "labels": {
+     "use": "Use After Creation"
+    },
+    "label": "+"
+   },
+   {
+    "do": "key",
+    "keys": "Tab"
+   },
+   {
+    "do": "set",
+    "owner": "C.scene.tool_settings",
+    "prop": "use_transform_data_origin",
+    "value": true,
+    "label": "Affect Only Origins"
+   },
+   {
+    "do": "menu",
+    "path": "Object > Transform > Align to Transform Orientation"
+   },
+   {
+    "do": "set",
+    "owner": "C.scene.tool_settings",
+    "prop": "use_transform_data_origin",
+    "value": false,
+    "label": "Affect Only Origins"
+   },
+   {
+    "do": "key",
+    "keys": "Alt+R"
+   },
+   {
+    "do": "operator",
+    "op": "wm.stl_export",
+    "props": {
+     "filepath": "eye_fixed.stl"
+    }
+   }
+  ],
+  "같은 순서에 Ctrl+A > Rotation 적용까지 하고 STL 내보내기": [
+   {
+    "do": "select_objects",
+    "names": [
+     "eye"
+    ]
+   },
+   {
+    "do": "key",
+    "keys": "Tab"
+   },
+   {
+    "do": "select_elements",
+    "elem": "face",
+    "where": "(x - 0.6) * -0.1576 + (y + 0.4) * -0.4569 + (z - 0.9) * 0.8754 < -0.14"
+   },
+   {
+    "do": "operator",
+    "op": "transform.create_orientation",
+    "props": {
+     "use": true
+    },
+    "labels": {
+     "use": "Use After Creation"
+    },
+    "label": "+"
+   },
+   {
+    "do": "key",
+    "keys": "Tab"
+   },
+   {
+    "do": "set",
+    "owner": "C.scene.tool_settings",
+    "prop": "use_transform_data_origin",
+    "value": true,
+    "label": "Affect Only Origins"
+   },
+   {
+    "do": "menu",
+    "path": "Object > Transform > Align to Transform Orientation"
+   },
+   {
+    "do": "set",
+    "owner": "C.scene.tool_settings",
+    "prop": "use_transform_data_origin",
+    "value": false,
+    "label": "Affect Only Origins"
+   },
+   {
+    "do": "key",
+    "keys": "Alt+R"
+   },
+   {
+    "do": "key",
+    "keys": "Ctrl+A"
+   },
+   {
+    "do": "pick",
+    "label": "Rotation"
+   },
+   {
+    "do": "operator",
+    "op": "wm.stl_export",
+    "props": {
+     "filepath": "eye_fixed.stl"
+    }
+   }
+  ]
+ },
+ "bad": {
+  "고치지 않고 STL 내보내기": [
+   {
+    "do": "operator",
+    "op": "wm.stl_export",
+    "props": {
+     "filepath": "eye_fixed.stl"
+    }
+   }
+  ],
+  "Ctrl+A > All Transforms 뒤 내보내기": [
+   {
+    "do": "select_objects",
+    "names": [
+     "eye"
+    ]
+   },
+   {
+    "do": "key",
+    "keys": "Ctrl+A"
+   },
+   {
+    "do": "pick",
+    "label": "All Transforms"
+   },
+   {
+    "do": "operator",
+    "op": "wm.stl_export",
+    "props": {
+     "filepath": "eye_fixed.stl"
+    }
+   }
+  ],
+  "Alt+R 뒤 내보내기": [
+   {
+    "do": "select_objects",
+    "names": [
+     "eye"
+    ]
+   },
+   {
+    "do": "key",
+    "keys": "Alt+R"
+   },
+   {
+    "do": "operator",
+    "op": "wm.stl_export",
+    "props": {
+     "filepath": "eye_fixed.stl"
+    }
+   }
+  ],
+  "눈대중으로 R X -25 해서 내보내기": [
+   {
+    "do": "select_objects",
+    "names": [
+     "eye"
+    ]
+   },
+   {
+    "do": "key",
+    "keys": "R X"
+   },
+   {
+    "do": "type",
+    "text": "-25"
+   },
+   {
+    "do": "key",
+    "keys": "Enter"
+   },
+   {
+    "do": "operator",
+    "op": "wm.stl_export",
+    "props": {
+     "filepath": "eye_fixed.stl"
+    }
+   }
+  ],
+  "Affect Only Origins 없이 Align to Transform Orientation 뒤 Alt+R, 내보내기": [
+   {
+    "do": "select_objects",
+    "names": [
+     "eye"
+    ]
+   },
+   {
+    "do": "key",
+    "keys": "Tab"
+   },
+   {
+    "do": "select_elements",
+    "elem": "face",
+    "where": "(x - 0.6) * -0.1576 + (y + 0.4) * -0.4569 + (z - 0.9) * 0.8754 < -0.14"
+   },
+   {
+    "do": "operator",
+    "op": "transform.create_orientation",
+    "props": {
+     "use": true
+    },
+    "labels": {
+     "use": "Use After Creation"
+    },
+    "label": "+"
+   },
+   {
+    "do": "key",
+    "keys": "Tab"
+   },
+   {
+    "do": "menu",
+    "path": "Object > Transform > Align to Transform Orientation"
+   },
+   {
+    "do": "key",
+    "keys": "Alt+R"
+   },
+   {
+    "do": "operator",
+    "op": "wm.stl_export",
+    "props": {
+     "filepath": "eye_fixed.stl"
+    }
+   }
+  ]
+ },
+ "notes": "장면: 반지름 1, 두께 0.3인 32각 판(눈 부품)을 (25, -15, 10)도 돌려 회전을 적용하고 STL로 썼다가 다시 불러온 것(물체 eye, 회전 0, 삼각형 124개). 그래서 Alt+R·회전 적용은 아무것도 바꾸지 않는다. 검사는 질문의 목표(뒷면이 바닥에 평평하게 눕은 새 STL)를 실행 폴더에서 마지막에 쓴 STL로 잰다: 높이(Z 범위)가 판 두께 0.3, 가로세로가 약 2. 뒷면이 위를 보든 아래를 보든 평평하면 통과한다(질문은 눕히기만 물음). 원글은 눈 바깥 부품과 눈동자 두 부품이고 눈동자를 가운데 맞추는 것도 물었지만, 이 문항은 첫 목표(기울어진 부품 바로 눕히기)만 잰다. 뒷면 고르기는 원래 판 축(-0.1576, -0.4569, 0.8754) 쪽으로 가운데에서 0.15 뒤에 있는 면(삼각형 30개)을 고르는 식이다."
+}

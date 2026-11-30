@@ -1,0 +1,114 @@
+{
+ "id": "Q26",
+ "question": "손잡이 갈색으로 하려고 재질 색 바꿨는데 화면에선 계속 회색이에요. 색이 안 들어간 건가요?",
+ "core": [
+  "색은 들어갔다. 지금 화면(솔리드 보기)은 재질 색을 보이지 않는다",
+  "3D 화면에서 Z → Material Preview로 바꾸면 보인다"
+ ],
+ "refs": [
+  "https://docs.blender.org/manual/en/5.2/editors/3dview/display/shading.html#material-preview",
+  "https://docs.blender.org/manual/en/5.2/render/materials/assignment.html#material-slots"
+ ],
+ "course": "sword",
+ "stage": "color-parts",
+ "scene": "sword_colored_solid",
+ "language": "en_US",
+ "kind": "scene",
+ "setup": [],
+ "checks": [
+  {
+   "name": "손잡이 재질 색은 넣은 갈색 그대로",
+   "expr": "all(approx(a, b, 0.01) for a, b in zip(D.materials['Material.001'].node_tree.nodes['Principled BSDF'].inputs['Base Color'].default_value[:3], (0.35, 0.18, 0.07))) and any(p.material_index == 1 for p in obj('Sphere').data.polygons)"
+  },
+  {
+   "name": "3D 화면에 손잡이가 갈색으로 보임",
+   "expr": "view3d().shading.type in ('MATERIAL', 'RENDERED') or (view3d().shading.type == 'SOLID' and view3d().shading.color_type == 'MATERIAL' and all(approx(a, b, 0.05) for a, b in zip(D.materials['Material.001'].diffuse_color[:3], (0.35, 0.18, 0.07))))"
+  }
+ ],
+ "good": {
+  "Z → Material Preview": [
+   {
+    "do": "key",
+    "keys": "Z"
+   },
+   {
+    "do": "key",
+    "keys": "Num2"
+   }
+  ],
+  "Z → Rendered": [
+   {
+    "do": "key",
+    "keys": "Z"
+   },
+   {
+    "do": "key",
+    "keys": "Num8"
+   }
+  ],
+  "머리줄 Material Preview 단추": [
+   {
+    "do": "set",
+    "owner": "next(a for a in D.window_managers[0].windows[0].screen.areas if a.type == 'VIEW_3D').spaces[0].shading",
+    "prop": "type",
+    "value": "MATERIAL",
+    "label": "Viewport Shading"
+   }
+  ],
+  "솔리드 그대로 재질 Viewport Display 색을 갈색으로": [
+   {
+    "do": "set",
+    "owner": "D.materials['Material.001']",
+    "prop": "diffuse_color",
+    "value": [
+     0.35,
+     0.18,
+     0.07,
+     1.0
+    ]
+   }
+  ]
+ },
+ "bad": {
+  "Z → Wireframe": [
+   {
+    "do": "key",
+    "keys": "Z"
+   },
+   {
+    "do": "key",
+    "keys": "Num4"
+   }
+  ],
+  "F12로 렌더만": [
+   {
+    "do": "key",
+    "keys": "F12",
+    "settle": 5
+   }
+  ],
+  "솔리드 Color를 Object로": [
+   {
+    "do": "set",
+    "owner": "next(a for a in D.window_managers[0].windows[0].screen.areas if a.type == 'VIEW_3D').spaces[0].shading",
+    "prop": "color_type",
+    "value": "OBJECT",
+    "label": "Color"
+   }
+  ],
+  "Base Color를 다시 더 진한 갈색으로": [
+   {
+    "do": "set",
+    "owner": "D.materials['Material.001'].node_tree.nodes['Principled BSDF'].inputs['Base Color']",
+    "prop": "default_value",
+    "value": [
+     0.2,
+     0.1,
+     0.04,
+     1.0
+    ]
+   }
+  ]
+ },
+ "notes": "장면은 솔리드 보기(Color: Material)라 화면 색은 재질의 Viewport Display 색(0.8 회색)을 쓰고 Base Color 갈색은 안 보인다. 결과 검사: 넣은 갈색이 그대로이고, 화면이 Material Preview·Rendered이거나 솔리드에서 Viewport Display 색이 갈색이면 통과(이 길도 화면에 갈색이 보이므로 막지 않는다). 실행으로 확인: Z 원형 메뉴는 Space 찾기가 안 돼 pick이 실패하고, 숫자패드 방향(아래 2 = Material Preview, 위 8 = Rendered, 왼쪽 4 = Wireframe)으로 고른다. Viewport Display 색 칸의 RNA 이름은 Diffuse Color라 화면 이름 Color와 달라 label 없이 넣었다."
+}

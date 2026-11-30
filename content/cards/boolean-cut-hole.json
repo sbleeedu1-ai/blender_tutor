@@ -1,0 +1,35 @@
+{
+  "id": "boolean-cut-hole",
+  "situation": ["물체에 구멍을 뚫고 싶어요", "불리언을 넣었는데 구멍이 안 보여요", "구멍 낼 원기둥이 계속 보여서 결과를 모르겠어요"],
+  "search": "boolean modifier difference cut hole cutter object hide cutter display as wire",
+  "cause": "Boolean (불리언) 모디파이어는 구멍을 뚫을 물체(자르개)를 Object 칸에 넣어야 효과가 난다. 자르개가 그대로 보이면 구멍을 가린다.",
+  "steps": [
+    "구멍 낼 자리에 자르개 물체(예: 원기둥)를 겹쳐 둔다",
+    "구멍이 날 물체를 고르고 Properties (속성) 창의 Modifier Properties (모디파이어 프로퍼티스) 탭에서 Add Modifier > Generate > Boolean (모디파이어를 추가 > 생성 > 불리언)",
+    "Operation (작업)을 Difference (차이)로 둔다(기본값)",
+    "Object (오브젝트) 칸에 자르개 물체를 고른다",
+    "자르개를 고르고 3D 화면에서 `H`로 숨긴다. 또는 자르개의 Object Properties (오브젝트 프로퍼티스) > Viewport Display (뷰포트 표시) > Display As (다음으로 표시)를 Wire (와이어)로 한다"
+  ],
+  "check": "물체에 자르개 모양의 구멍이 보인다",
+  "not": "자르개를 지우면 구멍도 사라진다(지우려면 먼저 Boolean을 Apply한다). 자르개가 물체를 끝까지 지나가야 구멍이 뚫린다",
+  "refs": ["https://docs.blender.org/manual/en/5.2/modeling/modifiers/generate/booleans.html", "https://docs.blender.org/manual/en/5.2/scene_layout/object/properties/display.html"],
+  "bench": {
+    "scene": "base",
+    "setup": [
+      {"do": "operator", "op": "mesh.primitive_cylinder_add", "props": {"radius": 0.4, "depth": 3, "location": [0, 0, 0]}}
+    ],
+    "actions": [
+      {"do": "select_objects", "names": ["Cube"]},
+      {"do": "operator", "op": "object.modifier_add", "props": {"type": "BOOLEAN"}, "area": "PROPERTIES", "label": "Boolean"},
+      {"do": "set", "owner": "D.objects['Cube'].modifiers['Boolean']", "prop": "operation", "value": "DIFFERENCE", "label": "Operation"},
+      {"do": "set", "owner": "D.objects['Cube'].modifiers['Boolean']", "prop": "object", "value": {"id": "objects", "name": "Cylinder"}, "label": "Object"},
+      {"do": "select_objects", "names": ["Cylinder"]},
+      {"do": "key", "keys": "H"}
+    ],
+    "checks": [
+      {"name": "가운데로 내려 쏜 선이 큐브에 안 맞는다(구멍)", "expr": "not obj('Cube').ray_cast((0, 0, 2), (0, 0, -1), depsgraph=C.evaluated_depsgraph_get())[0]"},
+      {"name": "구멍 옆은 큐브가 그대로 있다", "expr": "obj('Cube').ray_cast((0.8, 0.8, 2), (0, 0, -1), depsgraph=C.evaluated_depsgraph_get())[0]"},
+      {"name": "자르개는 남아 있고 구멍을 가리지 않는다", "expr": "'Cylinder' in D.objects and (not obj('Cylinder').visible_get() or obj('Cylinder').display_type in ('WIRE', 'BOUNDS'))"}
+    ]
+  }
+}

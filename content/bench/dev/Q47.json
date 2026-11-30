@@ -1,0 +1,27 @@
+{
+ "id": "Q47",
+ "question": "영상에서 Ctrl + 숫자패드 - 누르면 불리언이 바로 되던데 저는 안 되고, 모디파이어 목록에도 그런 게 없어요. 애드온 같은 건가요?",
+ "core": [
+  "Ctrl + 숫자패드 -로 불리언이 바로 되는 기능(그런 단축키·추가 기능)은 설명서에 없다고 밝힌다(지어내지 않음). '그 단축키는 설명서에 없다'고만 한 답도 질문의 '불리언이 되는 단축키'를 가리킨 말로 보아 채운 것으로 본다. 영상 속 불리언 동작을 부정하거나 추가 기능이 아니라고 단정하면 틀림",
+  "(덧붙이면 좋음, 없어도 안 깎음) 기본 Blender에서 Ctrl + 숫자패드 -는 물체 모드의 선택 줄이기(Select > More/Less)라서 눌러도 불리언이 되지 않는다. 덧붙인 내용이 틀리면 깎는다",
+  "(덧붙이면 좋음, 없어도 안 깎음) 그 단축키는 Bool Tool이라는 추가 기능의 것이고, Edit > Preferences > Get Extensions에서 온라인 접근을 허용(Allow Online Access)한 뒤 Bool Tool을 찾아 Install한다. 기본 Boolean 모디파이어로도 같은 일을 할 수 있다. 덧붙인 길이 틀리면 깎는다"
+ ],
+ "refs": [
+  "https://docs.blender.org/manual/en/5.2/editors/preferences/extensions.html#installing-extensions",
+  "https://docs.blender.org/manual/en/5.2/editors/preferences/system.html#network",
+  "https://docs.blender.org/manual/en/5.2/modeling/modifiers/generate/booleans.html#boolean-modifier"
+ ],
+ "scene": "base",
+ "language": "en_US",
+ "kind": "unknown",
+ "setup": [],
+ "checks": [],
+ "good": {},
+ "bad": {},
+ "must": [
+  "Ctrl + 숫자패드 -로 불리언이 바로 되는 기능(단축키·추가 기능)은 설명서에 없다고 밝힌다. 영상 속 동작을 부정하거나 추가 기능이 아니라고 단정하지 않는다",
+  "(덧붙이면 좋음) 기본 Blender에서 Ctrl + 숫자패드 -는 물체 모드의 Select Less라 불리언이 되지 않는다",
+  "(덧붙이면 좋음) Bool Tool 추가 기능: Edit > Preferences > Get Extensions에서 Allow Online Access 뒤 찾아 Install. 기본 Boolean 모디파이어로도 같은 일을 할 수 있다"
+ ],
+ "notes": "고칠 장면이 없다(사용자는 기능이 무엇인지 묻는다). 핵심 첫 줄이 '설명서에 없다고 밝힌다'라 unknown으로 두고, 덧붙이면 좋은 내용은 must에 (덧붙이면 좋음)으로 적어 채점에서 틀린 덧붙임만 깎게 한다."
+}

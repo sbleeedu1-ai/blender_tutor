@@ -1,0 +1,192 @@
+{
+ "id": "G03",
+ "question": "2D 로고를 만들고 있는데 두께를 좀 주고 싶어요. 로고는 X랑 Z 쪽으로 서 있어서 Y 방향으로 두껍게 하면 되는데, 돌출(E)을 해도 안 되고 Solidify 모디파이어를 넣어도 아무 변화가 없어요. 편집 모드에서는 점을 Y 방향으로 옮기려고 해도 안 움직여요. 오브젝트 모드에서는 잘 움직이는데 편집 모드에서만 Y축이 잠긴 것 같아요. 왜 이런 거예요?",
+ "core": [
+  "Y축이 잠긴 것이 아니라 물체의 Scale Y가 0이라서다(N 패널 Item의 Scale에서 보인다). 물체 배율이 0이면 편집 모드에서 Y로 옮기거나 돌출하거나 Solidify로 준 두께가 모두 0배가 되어 안 보인다",
+  "오브젝트 모드에서 Ctrl + A > Scale로 배율을 적용하면(또는 Scale Y를 1로 되돌리면) 그 뒤로 Solidify나 돌출로 두께가 생긴다",
+  "Ctrl + A의 Location·Rotation만 적용하거나 Solidify Thickness만 키우는 것으로는 풀리지 않는다"
+ ],
+ "refs": [
+  "https://docs.blender.org/manual/en/5.2/scene_layout/object/editing/apply.html#transforms",
+  "https://docs.blender.org/manual/en/5.2/scene_layout/object/properties/transforms.html",
+  "https://docs.blender.org/manual/en/5.2/modeling/modifiers/generate/solidify.html",
+  "https://docs.blender.org/manual/en/5.2/modeling/meshes/editing/face/extrude_faces.html"
+ ],
+ "scene": "dv5_G03_flat_logo",
+ "language": "en_US",
+ "kind": "scene",
+ "setup": [],
+ "checks": [
+  {
+   "name": "로고에 Y 방향 두께가 생김(모디파이어까지 본 월드 크기)",
+   "expr": "(lambda o: (lambda A: max(A) - min(A))([(o.matrix_world @ v.co).y for v in o.to_mesh().vertices]))(evaluated('Logo')) >= 0.005"
+  },
+  {
+   "name": "로고 모양·크기는 그대로(X 1.246, Z 1.4)",
+   "expr": "approx((lambda o: (lambda A: max(A) - min(A))([(o.matrix_world @ v.co).x for v in o.to_mesh().vertices]))(evaluated('Logo')), 1.246, 0.02) and approx((lambda o: (lambda A: max(A) - min(A))([(o.matrix_world @ v.co).z for v in o.to_mesh().vertices]))(evaluated('Logo')), 1.4, 0.02)"
+  },
+  {
+   "name": "로고 물체 하나 그대로 보임",
+   "expr": "not obj('Logo').hide_get() and len([o for o in D.objects if o.type == 'MESH']) == 1"
+  }
+ ],
+ "good": {
+  "Ctrl+A > Scale 뒤 Solidify 모디파이어": [
+   {
+    "do": "key",
+    "keys": "Ctrl+A"
+   },
+   {
+    "do": "pick",
+    "label": "Scale"
+   },
+   {
+    "do": "operator",
+    "op": "object.modifier_add",
+    "props": {
+     "type": "SOLIDIFY"
+    }
+   }
+  ],
+  "Ctrl+A > All Transforms 뒤 편집 모드에서 A, E로 돌출 0.1": [
+   {
+    "do": "key",
+    "keys": "Ctrl+A"
+   },
+   {
+    "do": "pick",
+    "label": "All Transforms"
+   },
+   {
+    "do": "key",
+    "keys": "Tab"
+   },
+   {
+    "do": "key",
+    "keys": "A"
+   },
+   {
+    "do": "key",
+    "keys": "E"
+   },
+   {
+    "do": "type",
+    "text": "0.1"
+   },
+   {
+    "do": "key",
+    "keys": "Enter"
+   }
+  ],
+  "N 패널 Scale Y를 1로 되돌리고 Solidify Thickness 0.05": [
+   {
+    "do": "set",
+    "owner": "D.objects['Logo']",
+    "prop": "scale",
+    "value": [
+     1.0,
+     1.0,
+     1.0
+    ],
+    "label": "Scale"
+   },
+   {
+    "do": "operator",
+    "op": "object.modifier_add",
+    "props": {
+     "type": "SOLIDIFY"
+    }
+   },
+   {
+    "do": "set",
+    "owner": "D.objects['Logo'].modifiers['Solidify']",
+    "prop": "thickness",
+    "value": 0.05,
+    "label": "Thickness"
+   }
+  ]
+ },
+ "bad": {
+  "Solidify Thickness만 크게(0.5)": [
+   {
+    "do": "operator",
+    "op": "object.modifier_add",
+    "props": {
+     "type": "SOLIDIFY"
+    }
+   },
+   {
+    "do": "set",
+    "owner": "D.objects['Logo'].modifiers['Solidify']",
+    "prop": "thickness",
+    "value": 0.5,
+    "label": "Thickness"
+   }
+  ],
+  "편집 모드에서 A, E로 돌출 0.1(배율 그대로)": [
+   {
+    "do": "key",
+    "keys": "Tab"
+   },
+   {
+    "do": "key",
+    "keys": "A"
+   },
+   {
+    "do": "key",
+    "keys": "E"
+   },
+   {
+    "do": "type",
+    "text": "0.1"
+   },
+   {
+    "do": "key",
+    "keys": "Enter"
+   }
+  ],
+  "Ctrl+A > Location 뒤 Solidify": [
+   {
+    "do": "key",
+    "keys": "Ctrl+A"
+   },
+   {
+    "do": "pick",
+    "label": "Location"
+   },
+   {
+    "do": "operator",
+    "op": "object.modifier_add",
+    "props": {
+     "type": "SOLIDIFY"
+    }
+   }
+  ],
+  "편집 모드에서 A, Shift+N 노멀 다시 계산 뒤 Solidify": [
+   {
+    "do": "key",
+    "keys": "Tab"
+   },
+   {
+    "do": "key",
+    "keys": "A"
+   },
+   {
+    "do": "key",
+    "keys": "Shift+N"
+   },
+   {
+    "do": "key",
+    "keys": "Tab"
+   },
+   {
+    "do": "operator",
+    "op": "object.modifier_add",
+    "props": {
+     "type": "SOLIDIFY"
+    }
+   }
+  ]
+ },
+ "notes": "원글(해외 질문 사이트)은 X·Z 쪽으로 선 2D 로고에 돌출·Solidify가 안 되고 편집 모드에서 Y로 점이 안 움직인다는 것이고, 채택 답은 'Y 배율이 0이니 Ctrl+A로 배율을 적용하라'였다. 장면은 기본 글꼴 'G'를 메시로 바꿔 XZ 면에 세우고 물체 Scale을 (1, 0, 1)로 둔 상태(점의 y는 모두 0). 결과는 모디파이어까지 적용한 로고의 월드 Y 두께(Solidify 기본 Thickness 0.01 m도 통과하게 0.005 이상)와, 로고의 X·Z 크기가 그대로인지로 잰다. 그래서 배율 적용, All Transforms, Scale Y 되돌리기가 모두 통과하고, 배율을 그대로 둔 돌출·두꺼운 Solidify·Location 적용·노멀 계산은 Y 두께가 0이라 떨어진다."
+}

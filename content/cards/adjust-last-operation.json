@@ -1,0 +1,27 @@
+{
+  "id": "adjust-last-operation",
+  "situation": ["방금 넣은 원기둥의 면 개수를 줄이고 싶어요", "물체를 추가할 때 나오던 설정 창이 사라졌어요", "구를 넣었는데 더 매끈하게 세그먼트를 늘리고 싶어요"],
+  "search": "adjust last operation panel f9 redo add mesh vertices segments radius after adding",
+  "cause": "물체를 넣거나 조작을 한 직후에는 3D 화면 왼쪽 아래에 Adjust Last Operation(마지막 작업을 조정) 패널이 생겨 그 조작의 설정(꼭짓점 수·반지름 등)을 바꿀 수 있다. 접혀 있거나 다른 조작을 하면 안 보인다.",
+  "steps": [
+    "물체를 넣은 직후, 다른 조작을 하기 전에 3D 화면 왼쪽 아래의 패널 제목(예 `Add Cylinder`)을 눌러 편다. 안 보이면 마우스를 3D 화면에 두고 `F9`",
+    "패널의 칸을 바꾼다(예 Cylinder의 `Vertices`(버텍스)를 `8`로). 물체가 바로 다시 만들어진다"
+  ],
+  "check": "새로 넣은 물체 하나가 바꾼 설정으로 바뀐다(원기둥 둘레가 8각이 된다)",
+  "not": "물체를 옮기거나 Edit Mode에 들어가는 등 다른 조작을 하면 그 조작의 패널로 바뀐다. `Ctrl+Z`로 되돌린 뒤에는 패널이 열리지 않으니 지우고 다시 넣는다",
+  "refs": ["https://docs.blender.org/manual/en/5.2/interface/undo_redo.html"],
+  "bench": {
+    "scene": "base",
+    "setup": [
+      {"do": "key", "keys": "Shift+A"},
+      {"do": "pick", "label": "Mesh > Cylinder"}
+    ],
+    "actions": [
+      {"do": "redo", "props": {"vertices": 8}, "labels": {"vertices": "Vertices"}}
+    ],
+    "checks": [
+      {"name": "원기둥이 하나이고 둘레가 8각이다(점 16개)", "expr": "len([o for o in C.scene.objects if o.name.startswith('Cylinder')]) == 1 and len(obj('Cylinder').data.vertices) == 16"},
+      {"name": "큐브는 그대로다", "expr": "len(obj('Cube').data.vertices) == 8"}
+    ]
+  }
+}

@@ -1,0 +1,151 @@
+{
+ "id": "G02",
+ "question": "머그컵 강의 따라 하는 중인데 손잡이에 Solidify 모디파이어를 넣으면 손잡이 아랫부분이 이상하게 뾰족하게 나와요. 손잡이를 세 번이나 지우고 다시 만들어도 똑같아요. Scale은 1, 1, 1이고 Recalculate Outside도 해 봤어요. Face Orientation을 켜 보니까 손잡이 아래쪽 안쪽 면이 빨간색으로 보이긴 해요. 뭘 더 해 봐야 할까요?",
+ "core": [
+  "빨간 면은 노멀이 반대로 뒤집힌 면이다. Solidify는 노멀 방향을 기준으로 두께를 주므로 뒤집힌 아래쪽만 반대쪽으로 두꺼워져 이음매가 뾰족하게 어긋난다",
+  "Recalculate Outside(Shift + N)는 고른 면에만 된다. 편집 모드에서 A로 손잡이 전체를 고른 뒤 Shift + N을 하면 면 방향이 한쪽으로 맞춰진다(빨간 면만 골라 Alt + N > Flip도 된다)",
+  "위아래를 따로 만들어 이음매에 점이 겹쳐 있으면 M > By Distance로 합친 뒤 다시 Shift + N을 한다. Solidify Offset을 0으로 두어도 두께가 면 양쪽에 고르게 붙는다"
+ ],
+ "refs": [
+  "https://docs.blender.org/manual/en/5.2/modeling/meshes/editing/mesh/normals.html#recalculate",
+  "https://docs.blender.org/manual/en/5.2/modeling/meshes/editing/mesh/normals.html#flip",
+  "https://docs.blender.org/manual/en/5.2/editors/3dview/display/overlays.html#geometry",
+  "https://docs.blender.org/manual/en/5.2/modeling/modifiers/generate/solidify.html",
+  "https://docs.blender.org/manual/en/5.2/modeling/meshes/editing/mesh/cleanup.html#merge-by-distance"
+ ],
+ "scene": "dv5_G02_mug_handle",
+ "language": "en_US",
+ "kind": "scene",
+ "setup": [
+  {
+   "do": "key",
+   "keys": "Tab"
+  },
+  {
+   "do": "select_elements",
+   "elem": "face",
+   "where": "z > 0.01"
+  },
+  {
+   "do": "key",
+   "keys": "Shift+N"
+  }
+ ],
+ "checks": [
+  {
+   "name": "Solidify 두께가 손잡이 전체에서 고르게 붙음(두께 0.05 한 겹, 이음매 어긋남 없음)",
+   "expr": "(lambda R: approx(max(R) - min(R), 0.05, 0.003))((lambda me: [math.hypot(v.co.x - 1.4, v.co.z) for v in me.vertices])(evaluated('Handle').to_mesh()))"
+  },
+  {
+   "name": "Solidify 결과 겉면이 모두 바깥을 향함(안팎이 뒤집힌 부분 없음)",
+   "expr": "(lambda me: (lambda R: all(p.normal.dot(__import__('mathutils').Vector((p.center.x - 1.4, 0, p.center.z))) > 0 for p in me.polygons if math.hypot(p.center.x - 1.4, p.center.z) > R - 0.004))(max(math.hypot(v.co.x - 1.4, v.co.z) for v in me.vertices)))(evaluated('Handle').to_mesh())"
+  },
+  {
+   "name": "손잡이 모양 그대로(면 24장, 바탕 점은 모두 반지름 0.5 위)",
+   "expr": "len(obj('Handle').to_mesh().polygons) == 24 and all(approx(math.hypot(v.co.x - 1.4, v.co.z), 0.5, 0.002) for v in obj('Handle').to_mesh().vertices) and any(m.type == 'SOLIDIFY' and m.show_viewport for m in obj('Handle').modifiers)"
+  }
+ ],
+ "good": {
+  "A로 전체 고르고 Shift+N": [
+   {
+    "do": "key",
+    "keys": "A"
+   },
+   {
+    "do": "key",
+    "keys": "Shift+N"
+   }
+  ],
+  "A, M > By Distance로 겹친 점 합치고 Shift+N": [
+   {
+    "do": "key",
+    "keys": "A"
+   },
+   {
+    "do": "key",
+    "keys": "M"
+   },
+   {
+    "do": "pick",
+    "label": "By Distance"
+   },
+   {
+    "do": "key",
+    "keys": "Shift+N"
+   }
+  ],
+  "빨간 아래쪽 면만 골라 Alt+N > Flip": [
+   {
+    "do": "select_elements",
+    "elem": "face",
+    "where": "z < -0.01"
+   },
+   {
+    "do": "key",
+    "keys": "Alt+N"
+   },
+   {
+    "do": "pick",
+    "label": "Flip"
+   }
+  ],
+  "Solidify Offset을 0으로(두께를 면 가운데에)": [
+   {
+    "do": "set",
+    "owner": "D.objects['Handle'].modifiers['Solidify']",
+    "prop": "offset",
+    "value": 0.0,
+    "label": "Offset"
+   }
+  ]
+ },
+ "bad": {
+  "A로 전체 고르고 Alt+N > Flip": [
+   {
+    "do": "key",
+    "keys": "A"
+   },
+   {
+    "do": "key",
+    "keys": "Alt+N"
+   },
+   {
+    "do": "pick",
+    "label": "Flip"
+   }
+  ],
+  "A, M > By Distance만": [
+   {
+    "do": "key",
+    "keys": "A"
+   },
+   {
+    "do": "key",
+    "keys": "M"
+   },
+   {
+    "do": "pick",
+    "label": "By Distance"
+   }
+  ],
+  "Solidify Even Thickness 켜기": [
+   {
+    "do": "set",
+    "owner": "D.objects['Handle'].modifiers['Solidify']",
+    "prop": "use_even_offset",
+    "value": true,
+    "label": "Even Thickness"
+   }
+  ],
+  "Solidify Thickness를 0.02로 줄임": [
+   {
+    "do": "set",
+    "owner": "D.objects['Handle'].modifiers['Solidify']",
+    "prop": "thickness",
+    "value": 0.02,
+    "label": "Thickness"
+   }
+  ]
+ },
+ "notes": "원글(국내 강의 질문, 4.5.7)은 머그컵 손잡이에 Solidify를 넣으면 아래가 뾰족하게 나오고, Scale 1·Recalculate Outside를 해 봤으며 Face Orientation에서 손잡이 안쪽이 빨갛다는 것. 강사 답은 '그 부분을 고르고 했는지 보라, 전체 선택 후 Shift N, 겹친 점이면 M > By Distance'였다. 장면은 컵 옆의 C자 띠 손잡이(반지름 0.5, 너비 0.3)를 위아래 두 반쪽으로 만들어 이음매 점이 따로 있고 아래 반쪽 면이 안쪽을 향한 상태에 Solidify(0.05). setup이 질문자의 시도를 되풀이한다: 편집 모드에서 위쪽 면만 고른 채 Shift+N(바뀌는 것 없음). 결과는 모디파이어 적용 뒤 점들의 원호 중심까지 거리 폭이 두께 한 겹(0.05)인지(한쪽만 반대로 두꺼워지면 0.1), 겉면(가장 바깥 반지름)의 면 노멀이 모두 바깥인지, 바탕 손잡이 모양과 Solidify가 그대로인지로 잰다. 실행으로 확인: 이어지지 않은 두 반쪽도 전체를 골라 Shift+N 하면 각각 바깥으로 맞춰져 폭 0.05가 된다(그래서 합치기는 good의 한 길일 뿐 필수가 아니다). Solidify Offset 0(두께를 면 양쪽에 반씩)도 노멀 방향과 상관없이 폭 0.05의 고른 껍질이 되고 겉면도 바깥을 향해(실행으로 확인) 다른 올바른 길로 good에 둔다. Recalculate Inside(전체가 안쪽으로 맞춰져 바깥으로 고르게 두꺼워짐)도 통과하지만 그럴듯한 답이 아니라 어느 쪽에도 두지 않았다. 전체 Flip·합치기만·Even Thickness·두께 줄이기는 어긋남이 남는다."
+}

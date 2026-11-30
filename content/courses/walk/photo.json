@@ -1,0 +1,185 @@
+{
+"course": "photo",
+"steps": [
+{
+"label": "camera-view",
+"ops": [
+[
+{
+"do": "set",
+"owner": "C.scene.render",
+"prop": "engine",
+"value": "BLENDER_WORKBENCH"
+},
+{
+"do": "set",
+"owner": "C.scene.render",
+"prop": "resolution_percentage",
+"value": 10
+},
+{
+"do": "key",
+"keys": "NUM0"
+}
+]
+],
+"wrong": [
+{
+"at": 0,
+"why": "카메라 대신 앞에서 보기(넘버패드 1)",
+"actions": [
+{
+"do": "key",
+"keys": "NUM1"
+}
+]
+}
+]
+},
+{
+"label": "camera-aim",
+"ops": [
+[
+{
+"do": "key",
+"keys": "NUM1"
+},
+{
+"do": "operator",
+"op": "tutor.practice_move",
+"props": {
+"action": "next"
+}
+}
+],
+[
+{
+"do": "key",
+"keys": "Ctrl+Alt+NUM0"
+}
+]
+],
+"wrong": [
+{
+"at": 1,
+"why": "카메라를 옮기지 않고 넘버패드 0으로 카메라 눈만 다시 켬",
+"actions": [
+{
+"do": "key",
+"keys": "NUM0"
+}
+]
+}
+]
+},
+{
+"label": "light-power",
+"ops": [
+[
+{
+"do": "select_objects",
+"names": [
+"Light"
+]
+}
+],
+[
+{
+"do": "set",
+"owner": "D.objects['Light'].data",
+"prop": "energy",
+"value": 3000.0
+}
+]
+],
+"wrong": [
+{
+"at": 0,
+"why": "빛 대신 정육면체를 고름",
+"actions": [
+{
+"do": "select_objects",
+"names": [
+"Cube"
+]
+}
+]
+},
+{
+"at": 1,
+"why": "세기 대신 빛 색을 바꿈",
+"actions": [
+{
+"do": "set",
+"owner": "D.objects['Light'].data",
+"prop": "color",
+"value": [
+1.0,
+0.5,
+0.5
+]
+}
+]
+}
+]
+},
+{
+"label": "render-shot",
+"ops": [
+[
+{
+"do": "key",
+"keys": "F12"
+}
+]
+],
+"wrong": [
+{
+"at": 0,
+"why": "F12 대신 F11(지난 사진 보기)",
+"actions": [
+{
+"do": "key",
+"keys": "F11"
+}
+]
+}
+]
+},
+{
+"label": "save-png",
+"ops": [
+[
+{
+"do": "operator",
+"op": "tutor.practice_move",
+"props": {
+"action": "next"
+}
+}
+],
+[
+{
+"do": "operator",
+"op": "tutor.practice_move",
+"props": {
+"action": "next"
+}
+}
+]
+],
+"wrong": [
+{
+"at": 0,
+"why": "저장 창을 열지 않고 Esc",
+"actions": [
+{
+"do": "key",
+"keys": "ESC"
+}
+]
+}
+]
+}
+]
+}

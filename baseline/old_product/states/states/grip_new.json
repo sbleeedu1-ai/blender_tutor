@@ -1,0 +1,49 @@
+{
+  "mode": "OBJECT",
+  "active_object": {
+    "name": "Cylinder",
+    "type": "MESH",
+    "modifiers": [],
+    "scale": [
+      1.0,
+      1.0,
+      1.0
+    ],
+    "dimensions": [
+      2.0,
+      2.0,
+      2.0
+    ],
+    "material_slot_count": 0,
+    "location": [
+      0.0,
+      0.0,
+      0.0
+    ]
+  },
+  "selected_objects": [
+    "Cylinder"
+  ],
+  "language": "ko_KR",
+  "translate_interface": true,
+  "file_path": "C:\\WORK\\rag_blender_tutor\\data\\eval\\dev50\\scenes\\grip_new\\검.blend",
+  "scene_object_count": 5,
+  "blender_version": "5.2.2 LTS",
+  "edit_selected": {},
+  "recent_operators": [],
+  "running_operators": [],
+  "view": {
+    "distance": 7.0,
+    "rotation": [
+      0.7544066309928894,
+      0.6330222487449646,
+      0.11161890625953674,
+      0.1330222338438034
+    ],
+    "center": [
+      0.0,
+      0.0,
+      -0.4000000059604645
+    ]
+  }
+}

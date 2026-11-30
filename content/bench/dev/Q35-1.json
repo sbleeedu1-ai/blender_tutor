@@ -1,0 +1,105 @@
+{
+ "id": "Q35-1",
+ "question": "방패를 glb로 내보내서 엔진 메시 라이브러리에 넣었더니 방패가 다시 누워 있어요. 블렌더에선 서 있는데요.",
+ "core": [
+  "세울 때 돌린 각도가 물체의 회전 값으로만 남아 있어, 메시만 쓰는 곳에서는 누운 모양이 된다",
+  "물체 모드에서 Ctrl + A → Rotation(또는 All Transforms)으로 회전을 모양에 굳힌 뒤 다시 내보낸다"
+ ],
+ "refs": [
+  "https://docs.blender.org/manual/en/5.2/scene_layout/object/editing/apply.html#transforms"
+ ],
+ "course": "shield",
+ "stage": "export-gltf",
+ "scene": "shield_standing",
+ "language": "en_US",
+ "kind": "scene",
+ "setup": [],
+ "checks": [
+  {
+   "name": "파일 속 메시가 서 있음(glTF 위쪽 Y로 높이 2)",
+   "expr": "(lambda A: max(a['max'][1] for a in A) - min(a['min'][1] for a in A))([g['accessors'][p['attributes']['POSITION']] for g in [gltf(newest('*.gl*'))] for m in g['meshes'] for p in m['primitives']]) > 1.9"
+  },
+  {
+   "name": "파일의 방패 노드에 회전이 남지 않음",
+   "expr": "all(all(abs(a-b) < 1e-3 for a, b in zip(n.get('rotation', [0,0,0,1]), [0,0,0,1])) for n in gltf(newest('*.gl*'))['nodes'] if 'mesh' in n)"
+  },
+  {
+   "name": "Blender에서도 그대로 서 있음",
+   "expr": "(lambda Z: max(Z) - min(Z))([v.z for v in world_verts('Cylinder')]) > 1.9"
+  }
+ ],
+ "good": {
+  "Ctrl+A > Rotation 뒤 다시 내보내기": [
+   {
+    "do": "key",
+    "keys": "Ctrl+A"
+   },
+   {
+    "do": "pick",
+    "label": "Rotation"
+   },
+   {
+    "do": "operator",
+    "op": "export_scene.gltf",
+    "props": {
+     "filepath": "shield.glb"
+    }
+   }
+  ],
+  "Object > Apply > All Transforms 뒤 다시 내보내기": [
+   {
+    "do": "menu",
+    "path": "Object > Apply > All Transforms"
+   },
+   {
+    "do": "operator",
+    "op": "export_scene.gltf",
+    "props": {
+     "filepath": "shield.glb"
+    }
+   }
+  ]
+ },
+ "bad": {
+  "그대로 다시 내보내기": [
+   {
+    "do": "operator",
+    "op": "export_scene.gltf",
+    "props": {
+     "filepath": "shield.glb"
+    }
+   }
+  ],
+  "Ctrl+A > Scale만 적용하고 내보내기": [
+   {
+    "do": "key",
+    "keys": "Ctrl+A"
+   },
+   {
+    "do": "pick",
+    "label": "Scale"
+   },
+   {
+    "do": "operator",
+    "op": "export_scene.gltf",
+    "props": {
+     "filepath": "shield.glb"
+    }
+   }
+  ],
+  "Alt+R로 회전 지우고 내보내기(Blender에서도 누움)": [
+   {
+    "do": "key",
+    "keys": "Alt+R"
+   },
+   {
+    "do": "operator",
+    "op": "export_scene.gltf",
+    "props": {
+     "filepath": "shield.glb"
+    }
+   }
+  ]
+ },
+ "notes": "방패는 물체 회전 X 90°로만 서 있다(메시 자체는 누운 모양). 메시만 쓰는 엔진 라이브러리는 노드 회전을 버리므로, 내보낸 glb의 메시 POSITION 범위가 glTF 위쪽(Y)으로 2인지 잰다. 노드 회전이 남았는지, Blender에서 여전히 서 있는지도 본다. Alt+R은 회전을 지워 Blender에서도 눕는다. Scale만 적용하면 회전이 남아 파일 메시가 누운 채다. 질문이 파일 이름을 정하지 않으므로 검사는 실행 폴더에서 마지막에 쓴 파일(newest)을 읽는다."
+}

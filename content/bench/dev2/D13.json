@@ -1,0 +1,100 @@
+{
+ "id": "D13",
+ "question": "애니메이션 만들고 있는데 카메라 앞에 벽이 있어서 F12로 렌더하면 벽만 나와요. 카메라 자리는 그대로 두고 벽 너머에 있는 빨간 상자를 찍고 싶은데, 카메라가 벽을 뚫고 찍게 할 수 있나요?",
+ "core": [
+  "카메라의 Clip Start(Camera 속성 > Lens의 Clip Start)를 벽까지 거리보다 크고 찍을 물체까지 거리보다 작게 올리면 그 앞의 벽은 렌더에서 잘려 안 보인다",
+  "3D 화면의 View 탭 Clip Start나 H 숨기기는 작업 화면만 바꿔 F12 렌더는 그대로다"
+ ],
+ "refs": [
+  "https://docs.blender.org/manual/en/5.2/render/cameras.html#lens",
+  "https://docs.blender.org/manual/en/5.2/scene_layout/object/properties/visibility.html"
+ ],
+ "scene": "dv2_D13_wall_cam",
+ "language": "en_US",
+ "kind": "scene",
+ "setup": [],
+ "checks": [
+  {
+   "name": "F12 렌더에 빨간 상자가 보임(벽에 가리지 않음)",
+   "expr": "(lambda s: s['rgb'][0] - s['rgb'][1] > 0.02)(render_stats())"
+  },
+  {
+   "name": "벽과 상자는 장면에 그대로(지우거나 옮기지 않음)",
+   "expr": "'Wall' in D.objects and approx(obj('Wall').location.y, -4.0, 0.01) and approx(obj('Cube').location.length, 0.0, 0.01)"
+  },
+  {
+   "name": "카메라 자리 그대로",
+   "expr": "(obj('Camera').location - __import__('mathutils').Vector((0, -7, 1))).length < 0.01"
+  }
+ ],
+ "good": {
+  "카메라 Clip Start 4 m": [
+   {
+    "do": "set",
+    "owner": "D.cameras['Camera']",
+    "prop": "clip_start",
+    "value": 4.0,
+    "label": "Clip Start"
+   }
+  ],
+  "카메라 Clip Start 3.5 m": [
+   {
+    "do": "set",
+    "owner": "D.cameras['Camera']",
+    "prop": "clip_start",
+    "value": 3.5,
+    "label": "Clip Start"
+   }
+  ],
+  "벽의 Visibility에서 Renders 끄기": [
+   {
+    "do": "set",
+    "owner": "D.objects['Wall']",
+    "prop": "hide_render",
+    "value": true
+   }
+  ]
+ },
+ "bad": {
+  "카메라 Clip End만 올리기": [
+   {
+    "do": "set",
+    "owner": "D.cameras['Camera']",
+    "prop": "clip_end",
+    "value": 1000.0,
+    "label": "Clip End"
+   }
+  ],
+  "벽을 골라 H로 숨기기(작업 화면만)": [
+   {
+    "do": "select_objects",
+    "names": [
+     "Wall"
+    ]
+   },
+   {
+    "do": "key",
+    "keys": "H"
+   }
+  ],
+  "N 패널 View 탭의 Clip Start 올리기(작업 화면만)": [
+   {
+    "do": "set",
+    "owner": "[a for a in D.screens['Layout'].areas if a.type == 'VIEW_3D'][0].spaces[0]",
+    "prop": "clip_start",
+    "value": 4.0,
+    "label": "Clip Start"
+   }
+  ],
+  "카메라 Clip Start를 10 m로(상자까지 잘림)": [
+   {
+    "do": "set",
+    "owner": "D.cameras['Camera']",
+    "prop": "clip_start",
+    "value": 10.0,
+    "label": "Clip Start"
+   }
+  ]
+ },
+ "notes": "카메라 (0,-7,1)에서 +Y를 봄, 벽은 카메라에서 2.9-3.1 m, 빨간 상자 앞면은 6 m, 뒷면 8 m. 렌더 평균 색(실행으로 잼, 25%): 그대로 r-g 0.000(벽 회색만), Clip Start 4 m 0.036, 벽 Renders 끔 0.036, Clip Start 10 m 0.000(상자도 잘림). 검사는 빨강이 회색보다 0.02 넘게 큰지로 '상자가 찍힘'을 잰다. 질문이 카메라 자리를 그대로 두라 해서 카메라를 옮기는 답은 떨어진다. 벽을 렌더에서 빼는 것도 '벽 너머를 찍는다'는 목표를 이뤄 통과로 둔다. H 숨기기와 3D 화면 View 탭 Clip Start는 작업 화면만 바꿔 F12 렌더는 벽 그대로다."
+}

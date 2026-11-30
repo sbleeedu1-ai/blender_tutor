@@ -1,0 +1,355 @@
+{
+ "id": "F15",
+ "question": "게임 엔진에 쓸 볼록 도로 반사경(곡면 거울)을 블렌더로 만들었어요. 엔진에서 카메라로 찍은 그림을 이 곡면에 비추는데, 비친 그림이 면 단위로 각지게 깨져 보여요. 캡처 해상도도 올려 보고 블렌더에서 서브디비전도 하고 Shade Auto Smooth도 해 봤는데 하나도 달라지지 않아요. 비친 그림이 매끈하게 휘어 보이게 하려면 어떻게 해야 하나요?",
+ "core": [
+  "면을 더 쪼개거나 셰이딩을 부드럽게 하는 것으로는 안 풀린다. 거울 메시는 평평한 면으로 두고, 둥근 곡면의 모양을 노멀 맵으로 구워(Bake) 그 평평한 면에 입히면 반사가 매끈하게 휜다",
+  "Blender에서: 곡면 거울 위(또는 같은 자리)에 UV가 있는 평면을 놓고, 평면 재질에 Image Texture 노드와 새 이미지를 만들어 그 노드를 고른 채, 곡면 거울을 먼저 고르고 평면을 마지막(활성)으로 골라 Render Properties > Bake에서 Cycles, Bake Type Normal, Selected to Active(필요하면 Extrusion·Max Ray Distance 조절)로 굽는다",
+  "구운 이미지를 Image Editor에서 Image > Save As로 저장해 엔진에서 평평한 거울의 노멀 맵으로 쓴다. 엔진 쪽 거울 재질 설정은 Blender 설명서 밖이다"
+ ],
+ "refs": [
+  "https://docs.blender.org/manual/en/5.2/render/cycles/baking.html",
+  "https://docs.blender.org/manual/en/5.2/render/cycles/baking.html#selected-to-active",
+  "https://docs.blender.org/manual/en/5.2/editors/image/editing.html#save-as"
+ ],
+ "scene": "dv4_F15_curved_mirror",
+ "language": "en_US",
+ "kind": "scene",
+ "setup": [],
+ "checks": [
+  {
+   "name": "곡면 모양이 담긴 노멀 맵 그림을 그림 파일(PNG·TGA·TIFF·EXR·JPG)로 저장함(가장자리로 갈수록 기울어 R 값이 퍼지고 대체로 파랑)",
+   "expr": "(lambda ns: (exec(\"\\nok = False\\nfor f in [g for g in OUT.iterdir() if g.suffix.lower() in ('.png', '.tga', '.tif', '.tiff', '.exr', '.jpg', '.jpeg')]:\\n    if f.name.startswith('menu_') or f.name.startswith('render_check'):\\n        continue\\n    img = bpy.data.images.load(str(f), check_existing=False)\\n    px = list(img.pixels)\\n    rs = sorted(px[0::4])\\n    B = px[2::4]\\n    ok = ok or (rs[-len(rs) // 20] - rs[len(rs) // 20] > 0.08 and sum(B) / len(B) > 0.75)\\n    bpy.data.images.remove(img)\\nresult = ok\\n\", ns), ns['result'])[1])({'OUT': OUT, 'bpy': bpy})"
+  },
+  {
+   "name": "엔진에 넣을 평평한 거울 메시(UV 있음, 거울만 한 크기)가 있음",
+   "expr": "any(o.type == 'MESH' and len(o.data.vertices) >= 4 and o.data.uv_layers and (lambda zs: max(zs) - min(zs) < 0.001)([(o.matrix_world @ v.co).z for v in o.data.vertices]) and (lambda xs: max(xs) - min(xs) > 1.5)([(o.matrix_world @ v.co).x for v in o.data.vertices]) for o in C.view_layer.objects)"
+  }
+ ],
+ "good": {
+  "평면 추가, 재질·Image Texture·새 이미지, 곡면→평면 순 선택, Cycles Bake Normal Selected to Active, Save As": [
+   {
+    "do": "key",
+    "keys": "Shift+A"
+   },
+   {
+    "do": "pick",
+    "label": "Mesh > Plane"
+   },
+   {
+    "do": "redo",
+    "props": {
+     "location": [
+      0,
+      0,
+      0.35
+     ]
+    },
+    "labels": {
+     "location": "Location"
+    }
+   },
+   {
+    "do": "operator",
+    "op": "material.new",
+    "label": "New"
+   },
+   {
+    "do": "add_node",
+    "tree": "D.objects['Plane'].active_material.node_tree",
+    "type": "ShaderNodeTexImage",
+    "label": "Image Texture"
+   },
+   {
+    "do": "operator",
+    "op": "image.new",
+    "props": {
+     "name": "MirrorNormal",
+     "width": 256,
+     "height": 256
+    },
+    "labels": {
+     "name": "Name",
+     "width": "Width",
+     "height": "Height"
+    },
+    "label": "New Image"
+   },
+   {
+    "do": "set",
+    "owner": "D.objects['Plane'].active_material.node_tree.nodes['Image Texture']",
+    "prop": "image",
+    "value": {
+     "id": "images",
+     "name": "MirrorNormal"
+    },
+    "label": "Image"
+   },
+   {
+    "do": "set",
+    "owner": "D.scenes['Scene'].render",
+    "prop": "engine",
+    "value": "CYCLES",
+    "label": "Render Engine"
+   },
+   {
+    "do": "select_objects",
+    "names": [
+     "CurvedMirror",
+     "Plane"
+    ],
+    "active": "Plane"
+   },
+   {
+    "do": "operator",
+    "op": "object.bake",
+    "props": {
+     "type": "NORMAL",
+     "use_selected_to_active": true,
+     "cage_extrusion": 0.05
+    },
+    "labels": {
+     "type": "Bake Type",
+     "use_selected_to_active": "Selected to Active",
+     "cage_extrusion": "Extrusion"
+    },
+    "label": "Bake"
+   },
+   {
+    "do": "operator",
+    "op": "image.save_as",
+    "image": "MirrorNormal",
+    "props": {
+     "filepath": "mirror_normal.png"
+    },
+    "label": "Save As"
+   }
+  ],
+  "같은 순서, 평면을 바닥(z 0)에 두고 Extrusion 0.4로 굽기": [
+   {
+    "do": "key",
+    "keys": "Shift+A"
+   },
+   {
+    "do": "pick",
+    "label": "Mesh > Plane"
+   },
+   {
+    "do": "redo",
+    "props": {
+     "location": [
+      0,
+      0,
+      0
+     ]
+    },
+    "labels": {
+     "location": "Location"
+    }
+   },
+   {
+    "do": "operator",
+    "op": "material.new",
+    "label": "New"
+   },
+   {
+    "do": "add_node",
+    "tree": "D.objects['Plane'].active_material.node_tree",
+    "type": "ShaderNodeTexImage",
+    "label": "Image Texture"
+   },
+   {
+    "do": "operator",
+    "op": "image.new",
+    "props": {
+     "name": "MirrorNormal",
+     "width": 256,
+     "height": 256
+    },
+    "labels": {
+     "name": "Name",
+     "width": "Width",
+     "height": "Height"
+    },
+    "label": "New Image"
+   },
+   {
+    "do": "set",
+    "owner": "D.objects['Plane'].active_material.node_tree.nodes['Image Texture']",
+    "prop": "image",
+    "value": {
+     "id": "images",
+     "name": "MirrorNormal"
+    },
+    "label": "Image"
+   },
+   {
+    "do": "set",
+    "owner": "D.scenes['Scene'].render",
+    "prop": "engine",
+    "value": "CYCLES",
+    "label": "Render Engine"
+   },
+   {
+    "do": "select_objects",
+    "names": [
+     "CurvedMirror",
+     "Plane"
+    ],
+    "active": "Plane"
+   },
+   {
+    "do": "operator",
+    "op": "object.bake",
+    "props": {
+     "type": "NORMAL",
+     "use_selected_to_active": true,
+     "cage_extrusion": 0.4
+    },
+    "labels": {
+     "type": "Bake Type",
+     "use_selected_to_active": "Selected to Active",
+     "cage_extrusion": "Extrusion"
+    },
+    "label": "Bake"
+   },
+   {
+    "do": "operator",
+    "op": "image.save_as",
+    "image": "MirrorNormal",
+    "props": {
+     "filepath": "mirror_normal.png"
+    },
+    "label": "Save As"
+   }
+  ]
+ },
+ "bad": {
+  "곡면 거울에 Subdivision Surface를 더 줌": [
+   {
+    "do": "select_objects",
+    "names": [
+     "CurvedMirror"
+    ]
+   },
+   {
+    "do": "operator",
+    "op": "object.modifier_add",
+    "props": {
+     "type": "SUBSURF"
+    }
+   },
+   {
+    "do": "set",
+    "owner": "D.objects['CurvedMirror'].modifiers['Subdivision']",
+    "prop": "levels",
+    "value": 3,
+    "label": "Levels Viewport"
+   }
+  ],
+  "Selected to Active 없이 평면만 Normal로 구워 저장": [
+   {
+    "do": "key",
+    "keys": "Shift+A"
+   },
+   {
+    "do": "pick",
+    "label": "Mesh > Plane"
+   },
+   {
+    "do": "redo",
+    "props": {
+     "location": [
+      0,
+      0,
+      0.35
+     ]
+    },
+    "labels": {
+     "location": "Location"
+    }
+   },
+   {
+    "do": "operator",
+    "op": "material.new",
+    "label": "New"
+   },
+   {
+    "do": "add_node",
+    "tree": "D.objects['Plane'].active_material.node_tree",
+    "type": "ShaderNodeTexImage",
+    "label": "Image Texture"
+   },
+   {
+    "do": "operator",
+    "op": "image.new",
+    "props": {
+     "name": "MirrorNormal",
+     "width": 256,
+     "height": 256
+    },
+    "labels": {
+     "name": "Name",
+     "width": "Width",
+     "height": "Height"
+    },
+    "label": "New Image"
+   },
+   {
+    "do": "set",
+    "owner": "D.objects['Plane'].active_material.node_tree.nodes['Image Texture']",
+    "prop": "image",
+    "value": {
+     "id": "images",
+     "name": "MirrorNormal"
+    },
+    "label": "Image"
+   },
+   {
+    "do": "set",
+    "owner": "D.scenes['Scene'].render",
+    "prop": "engine",
+    "value": "CYCLES",
+    "label": "Render Engine"
+   },
+   {
+    "do": "select_objects",
+    "names": [
+     "Plane"
+    ]
+   },
+   {
+    "do": "operator",
+    "op": "object.bake",
+    "props": {
+     "type": "NORMAL"
+    },
+    "labels": {
+     "type": "Bake Type"
+    },
+    "label": "Bake"
+   },
+   {
+    "do": "operator",
+    "op": "image.save_as",
+    "image": "MirrorNormal",
+    "props": {
+     "filepath": "mirror_normal.png"
+    },
+    "label": "Save As"
+   }
+  ],
+  "곡면 거울을 Shade Smooth": [
+   {
+    "do": "select_objects",
+    "names": [
+     "CurvedMirror"
+    ]
+   },
+   {
+    "do": "menu",
+    "path": "Object > Shade Smooth"
+   }
+  ]
+ },
+ "notes": "원 글(언리얼 포럼): 도로 시뮬레이션용 곡면 반사경에 렌더 캡처를 비추는데 각져 보이고, 해상도·서브디비전·오토 스무스가 소용없었다. 해결 답: 거울 메시를 평평하게 하고 부드럽게 휜 노멀 맵을 쓰라(글쓴이가 해 보고 해결). 엔진 쪽은 Blender 밖이라 Blender에서 할 일(평평한 메시 + 곡면에서 구운 노멀 맵 파일)을 잰다. 장면: 2 m 격자를 가운데 점을 비례 편집으로 0.3 올려 돔(z 0.1-0.3)으로 만든 CurvedMirror, Shade Smooth, UV 있음. 검사: 실행 폴더의 그림 파일(PNG·TGA·TIFF·EXR·JPG, 검수대 화면 캡처 menu_*, render_check 제외) 중 하나라도 R 값 5%-95% 폭이 0.08 넘고(이 장면의 good은 0.16, 자기 자신만 구우면 0) B 평균이 0.75 넘는지(곡면에서 구운 접선 공간 노멀 맵; 자기 자신만 구우면 고른 파랑이라 떨어짐), 그리고 거울만 한(가로 1.5 m 넘음) 평평한 메시가 UV와 함께 있는지. 노멀 맵을 저장해야 엔진에 넘길 수 있어 파일을 잰다."
+}

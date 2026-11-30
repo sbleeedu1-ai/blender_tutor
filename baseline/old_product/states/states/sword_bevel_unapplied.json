@@ -1,0 +1,51 @@
+{
+  "mode": "OBJECT",
+  "active_object": {
+    "name": "Cube",
+    "type": "MESH",
+    "modifiers": [
+      "BEVEL"
+    ],
+    "scale": [
+      0.13999998569488525,
+      0.050000011920928955,
+      1.2000000476837158
+    ],
+    "dimensions": [
+      1.0,
+      0.23999999463558197,
+      3.320000171661377
+    ],
+    "material_slot_count": 2,
+    "location": [
+      0.0,
+      0.0,
+      0.0
+    ]
+  },
+  "selected_objects": [
+    "Cube"
+  ],
+  "language": "ko_KR",
+  "translate_interface": true,
+  "file_path": "C:\\WORK\\rag_blender_tutor\\data\\eval\\dev50\\scenes\\sword_bevel_unapplied\\검.blend",
+  "scene_object_count": 3,
+  "blender_version": "5.2.2 LTS",
+  "edit_selected": {},
+  "recent_operators": [],
+  "running_operators": [],
+  "view": {
+    "distance": 7.0,
+    "rotation": [
+      0.7399420738220215,
+      0.6208851337432861,
+      0.16636566817760468,
+      0.198266863822937
+    ],
+    "center": [
+      0.0,
+      0.0,
+      -0.4000000059604645
+    ]
+  }
+}

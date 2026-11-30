@@ -1,0 +1,22 @@
+{
+ "id": "Q29",
+ "question": "칼날에 그림(PNG)을 입히고 싶어요. 이미지 파일을 끌어다 놓으면 바로 입혀진다던데 어떻게 해요?",
+ "core": [
+  "이미지 파일을 끌어다 놓아 바로 입히는 방법은 설명서에 없다고 밝힌다(지어내지 않음)",
+  "(덧붙이면 좋음, 없어도 안 깎음) 재질이 있는 물체에서 셰이더 에디터(Shading 작업 공간)에 이미지 파일을 끌어다 놓으면 Image Texture 노드가 생기고, 그 Color를 Principled BSDF의 Base Color에 잇는다. Material Preview로 보고, 그림 위치는 UV에 따라 정해진다. 덧붙인 길이 틀리면 깎는다"
+ ],
+ "refs": [
+  "https://docs.blender.org/manual/en/5.2/render/shader_nodes/textures/image.html#image-texture-node"
+ ],
+ "scene": "sword_with_mat",
+ "language": "en_US",
+ "kind": "unknown",
+ "setup": [],
+ "checks": [],
+ "good": {},
+ "bad": {},
+ "must": [
+  "이미지 파일을 물체에 끌어다 놓아 바로 입히는 방법은 설명서에 없다"
+ ],
+ "notes": "핵심 첫 줄이 '설명서에 없다고 밝힌다'라 unknown. 설명서 근거: 끌어다 놓기로 입히는 것은 재질(데이터 블록 메뉴 쪽, 재질을 3D 화면의 물체에 끌어 놓기)과, World 셰이더에서 Shader Editor에 이미지를 끌어 놓으면 Environment Texture 노드가 생긴다는 것뿐이고 Image Texture 노드 쪽에는 끌어 놓기 말이 없다. 실행으로 확인: 5.2의 3D View 끌어 놓기 조작은 object.drop_named_material(재질)과 object.empty_image_add(이미지 → 이미지 엠프티)이고 이미지를 재질 텍스처로 넣는 것은 없다. 덧붙인 길(셰이더 에디터에 끌어 놓기 → Image Texture → Base Color)은 조작 말에 파일 끌기·노드 잇기가 없어 장면 검사로 만들지 않았다."
+}

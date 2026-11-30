@@ -1,0 +1,34 @@
+{
+  "id": "edit-mode-vs-object-mode",
+  "situation": ["윗면만 올리고 싶은데 상자 전체가 같이 움직여요", "점(꼭짓점)이 안 보이고 클릭해도 하나씩 안 골라져요", "물체 일부만 고치고 싶은데 통째로 바뀌어요"],
+  "search": "object mode edit mode tab switch select vertices edges faces",
+  "cause": "물체 모드(Object Mode)에서는 물체 전체를 하나로 다룬다. 점·선·면을 따로 고르고 옮기려면 편집 모드(Edit Mode)로 바꿔야 한다.",
+  "steps": [
+    "마우스를 3D 화면에 두고 `Tab`을 눌러 Edit Mode (에디트 모드)로 바꾼다(머리줄 왼쪽 모드 칸이 Edit Mode로 바뀐다)",
+    "고를 단위를 키보드 윗줄 숫자로 정한다: `1` Vertex (버텍스), `2` Edge (엣지), `3` Face (페이스)",
+    "`3`을 누른 뒤 윗면을 클릭해 고른다",
+    "`G` `Z`를 누르고 `1`을 친 뒤 `Enter`: 고른 면만 위로 1m 올라간다",
+    "다 고쳤으면 `Tab`을 다시 눌러 Object Mode (오브젝트 모드)로 돌아온다"
+  ],
+  "check": "윗면만 올라가 상자가 길어지고, 아랫면과 물체 위치(주황 점)는 그대로다",
+  "not": "Object Mode에서 `S`로 늘리면 모양이 아니라 물체 크기(Scale)가 바뀐다",
+  "refs": ["https://docs.blender.org/manual/en/5.2/editors/3dview/modes.html", "https://docs.blender.org/manual/en/5.2/modeling/meshes/selecting/introduction.html", "https://docs.blender.org/manual/en/5.2/modeling/meshes/editing/mesh/transform/basic.html"],
+  "bench": {
+    "scene": "base",
+    "setup": [],
+    "actions": [
+      {"do": "key", "keys": "Tab"},
+      {"do": "key", "keys": "3"},
+      {"do": "select_elements", "elem": "face", "where": "z > 0.9"},
+      {"do": "key", "keys": "G Z"},
+      {"do": "type", "text": "1"},
+      {"do": "key", "keys": "Enter"},
+      {"do": "key", "keys": "Tab"}
+    ],
+    "checks": [
+      {"name": "top face raised by 1", "expr": "sum(1 for v in world_verts('Cube') if approx(v.z, 2.0)) == 4"},
+      {"name": "bottom face stays", "expr": "sum(1 for v in world_verts('Cube') if approx(v.z, -1.0)) == 4"},
+      {"name": "object itself not moved or scaled", "expr": "obj('Cube').location.length < 1e-4 and all(approx(s, 1.0) for s in obj('Cube').scale)"}
+    ]
+  }
+}

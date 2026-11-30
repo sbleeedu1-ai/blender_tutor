@@ -1,0 +1,70 @@
+{
+  "id": "merge-by-distance",
+  "situation": [
+    "점이 겹쳐 있는 것 같아요, 하나를 옮기면 밑에 또 점이 있어요",
+    "버텍스 개수가 보이는 것보다 두 배예요",
+    "면 사이에 이상한 줄이 보이고 매끈하게 안 돼요"
+  ],
+  "search": "merge by distance remove doubles overlapping duplicate vertices",
+  "cause": "같은 자리에 점이 두 겹으로 있다(Shift+D로 복제하고 취소했거나, 붙여 놓은 조각이 이어지지 않음). 겉보기엔 같아도 서로 붙어 있지 않다.",
+  "steps": [
+    "`Tab`으로 Edit Mode (에디트 모드)에 들어간다",
+    "`A`로 모두 고른다",
+    "`M`을 눌러 Merge (병합) 메뉴에서 `By Distance` (거리에 의해)를 고른다. 머리줄 `Mesh > Clean Up > Merge by Distance` (메시 > 정리 > 거리로 병합)도 같다",
+    "화면 아래에 지운 점 개수가 뜬다. 조금 떨어진 점까지 합쳐야 하면 왼쪽 아래 Adjust Last Operation (마지막 작업을 조정) 패널의 Merge Distance (병합 거리)를 조금 키운다"
+  ],
+  "check": "겹친 점이 하나로 합쳐져 버텍스 수가 줄고, 모양은 그대로다",
+  "not": "점이 겹친 상태에서 Shade Smooth나 Subdivision을 먼저 하지 않는다(이음매가 갈라져 보인다)",
+  "refs": [
+    "https://docs.blender.org/manual/en/5.2/modeling/meshes/editing/mesh/merge.html"
+  ],
+  "bench": {
+    "scene": "base",
+    "setup": [
+      {
+        "do": "key",
+        "keys": "Tab"
+      },
+      {
+        "do": "key",
+        "keys": "A"
+      },
+      {
+        "do": "operator",
+        "op": "mesh.duplicate"
+      },
+      {
+        "do": "key",
+        "keys": "Tab"
+      }
+    ],
+    "actions": [
+      {
+        "do": "key",
+        "keys": "Tab"
+      },
+      {
+        "do": "key",
+        "keys": "A"
+      },
+      {
+        "do": "key",
+        "keys": "M"
+      },
+      {
+        "do": "pick",
+        "label": "By Distance"
+      }
+    ],
+    "checks": [
+      {
+        "name": "no doubled vertices left",
+        "expr": "len(obj('Cube').data.vertices) == 8"
+      },
+      {
+        "name": "shape kept",
+        "expr": "len(obj('Cube').data.polygons) == 6 and all(approx(abs(c), 1.0) for v in world_verts('Cube') for c in v)"
+      }
+    ]
+  }
+}

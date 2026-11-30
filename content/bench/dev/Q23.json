@@ -1,0 +1,60 @@
+{
+ "id": "Q23",
+ "question": "책 따라 하다가 고른 것만 보려고 뭔가 눌렀는데 나머지가 다 사라졌어요. Alt + H 눌러도 안 돌아오고 아웃라이너 눈 아이콘은 다 켜져 있어요.",
+ "core": [
+  "숨긴 게 아니라 로컬 뷰(고른 것만 보기) 상태다(화면 왼쪽 위 글에 Local이 보임)",
+  "숫자패드 /(또는 View > Local View > Toggle Local View)로 빠져나온다"
+ ],
+ "refs": [
+  "https://docs.blender.org/manual/en/5.2/editors/3dview/navigate/local_view.html#toggle-local-view"
+ ],
+ "scene": "local_view",
+ "language": "en_US",
+ "kind": "scene",
+ "setup": [],
+ "checks": [
+  {
+   "name": "로컬 뷰에서 빠져나옴",
+   "expr": "view3d().local_view is None"
+  },
+  {
+   "name": "물체가 모두 다시 보임",
+   "expr": "all(o.visible_get(viewport=view3d()) for o in D.objects)"
+  }
+ ],
+ "good": {
+  "숫자패드 /": [
+   {
+    "do": "key",
+    "keys": "Num/"
+   }
+  ],
+  "View > Local View > Toggle Local View": [
+   {
+    "do": "menu",
+    "path": "View > Local View > Toggle Local View"
+   }
+  ]
+ },
+ "bad": {
+  "Alt+H(숨긴 것 보이기)": [
+   {
+    "do": "key",
+    "keys": "Alt+H"
+   }
+  ],
+  "Home(모두 보이게 화면 맞추기)": [
+   {
+    "do": "key",
+    "keys": "Home"
+   }
+  ],
+  "숫자패드 .(고른 것으로 화면 맞추기)": [
+   {
+    "do": "key",
+    "keys": "Num."
+   }
+  ]
+ },
+ "notes": "장면은 Cylinder만 남긴 로컬 뷰 상태라 물체를 숨긴 게 아니다. 검사는 3D View의 local_view가 비었는지와 모든 물체가 그 화면에 보이는지(visible_get(viewport=))를 잰다. Alt+H·Home·숫자패드 .은 로컬 뷰를 그대로 두어 떨어진다."
+}

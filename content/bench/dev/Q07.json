@@ -1,0 +1,93 @@
+{
+ "id": "Q07",
+ "question": "방패 세우려고 R X 90 했는데, 오른쪽 패널 Dimensions 보니까 높이가 Z가 아니라 Y에 나와요. Y랑 Z가 뒤집힌 거 같은데 뭐 잘못한 건가요?",
+ "core": [
+  "잘못한 게 아니다. Dimensions는 물체 자신의 축 기준이라 돌린 뒤에도 원래 축으로 보인다",
+  "숫자를 화면 방향과 맞추고 싶으면 Ctrl + A → Rotation으로 회전을 모양에 굳힌다"
+ ],
+ "refs": [
+  "https://docs.blender.org/manual/en/5.2/scene_layout/object/properties/transforms.html#transform",
+  "https://docs.blender.org/manual/en/5.2/scene_layout/object/editing/apply.html#transforms"
+ ],
+ "course": "shield",
+ "stage": "stand-up",
+ "scene": "shield_standing",
+ "language": "en_US",
+ "kind": "scene",
+ "setup": [],
+ "checks": [
+  {
+   "name": "회전이 모양에 굳음(Rotation 0)",
+   "expr": "obj('Cylinder').rotation_euler.to_quaternion().angle < 1e-4"
+  },
+  {
+   "name": "Dimensions의 Z가 높이(2)",
+   "expr": "approx(obj('Cylinder').dimensions.z, 2.0, 0.01) and obj('Cylinder').dimensions.y < 0.5"
+  },
+  {
+   "name": "방패는 선 채 그대로(월드 높이 2, 두께 0.395)",
+   "expr": "(lambda w: approx(max(c.z for c in w) - min(c.z for c in w), 2.0, 0.01) and approx(max(c.y for c in w) - min(c.y for c in w), 0.395, 0.01) and approx(max(c.x for c in w) - min(c.x for c in w), 2.0, 0.01))(world_verts('Cylinder'))"
+  }
+ ],
+ "good": {
+  "Ctrl+A → Rotation": [
+   {
+    "do": "key",
+    "keys": "Ctrl+A"
+   },
+   {
+    "do": "pick",
+    "label": "Rotation"
+   }
+  ],
+  "Object 메뉴 Apply > All Transforms": [
+   {
+    "do": "menu",
+    "path": "Object > Apply > All Transforms"
+   }
+  ],
+  "Ctrl+A → Rotation & Scale": [
+   {
+    "do": "key",
+    "keys": "Ctrl+A"
+   },
+   {
+    "do": "pick",
+    "label": "Rotation & Scale"
+   }
+  ]
+ },
+ "bad": {
+  "Alt+R(회전 지우기)": [
+   {
+    "do": "key",
+    "keys": "Alt+R"
+   }
+  ],
+  "Ctrl+A → Scale": [
+   {
+    "do": "key",
+    "keys": "Ctrl+A"
+   },
+   {
+    "do": "pick",
+    "label": "Scale"
+   }
+  ],
+  "R X -90으로 되돌리기": [
+   {
+    "do": "key",
+    "keys": "R X"
+   },
+   {
+    "do": "type",
+    "text": "-90"
+   },
+   {
+    "do": "key",
+    "keys": "Enter"
+   }
+  ]
+ },
+ "notes": "장면은 R X 90으로 세운 방패(회전 X 90도, Bevel 모디파이어). 핵심 첫 줄(잘못한 게 아니다, Dimensions는 물체 자신의 축)은 답 글로 보고, 장면 검사는 둘째 줄(Ctrl+A → Rotation)의 결과를 잰다: 회전 값 0, Dimensions Z가 2, 월드에서 선 모양 그대로. Alt+R나 R X -90은 숫자는 맞아도 방패가 다시 눕는다."
+}

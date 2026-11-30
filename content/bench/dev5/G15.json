@@ -1,0 +1,160 @@
+{
+ "id": "G15",
+ "question": "블렌더 어제 시작한 뉴비예요. 폴리헤이븐에서 받은 텍스처 묶음을 노드 랭글러의 Principled Texture Setup으로 넣었는데, 어제 하다 만 파일에서는 바닥 낙엽이랑 나무 재질이 잘 입혀졌거든요. 그런데 오늘 새로 만든 땅(Ground)은 셰이더 노드가 완전히 똑같은데도 Material Preview로 봐도 그냥 찰흙처럼 아무 텍스처도 안 보여요. 엄청 단순한 이유일 것 같은데 못 찾겠어요.",
+ "core": [
+  "노드가 같아도 물체 쪽에 UV 맵이 없으면(Object Data 속성 > UV Maps가 비어 있음) Principled Texture Setup이 쓰는 UV 좌표가 모두 한 점이라 그림의 한 픽셀 색만 칠해져 찰흙처럼 보인다. Remesh 등으로 새로 만든 메시는 UV가 없을 수 있다",
+  "편집 모드에서 A로 전체를 고르고 U > Smart UV Project(또는 Unwrap)로 UV를 만들면 텍스처가 보인다",
+  "또는 Texture Coordinate 노드의 UV 대신 Generated(또는 Object) 출력을 Mapping에 이으면 UV 없이도 보인다. Material Preview나 Rendered로 보는 것은 그대로 둔다"
+ ],
+ "refs": [
+  "https://docs.blender.org/manual/en/5.2/modeling/meshes/uv/unwrapping/introduction.html",
+  "https://docs.blender.org/manual/en/5.2/modeling/meshes/editing/uv.html#smart-uv-project",
+  "https://docs.blender.org/manual/en/5.2/render/shader_nodes/input/texture_coordinate.html",
+  "https://docs.blender.org/manual/en/5.2/addons/node_wrangler.html"
+ ],
+ "scene": "dv5_G15_ground_no_uv",
+ "language": "en_US",
+ "kind": "scene",
+ "setup": [],
+ "checks": [
+  {
+   "name": "땅에 텍스처가 입혀짐(그림이 펼쳐진 UV나 Generated/Object 좌표로 읽힘, 재질 노드는 그대로)",
+   "expr": "(lambda ns: (exec(\"\\no = obj('Ground')\\nme = o.data\\nmat = o.active_material\\nok_mat = False\\ncoords = None\\nif mat is not None and mat.use_nodes:\\n    bsdf = next((n for n in mat.node_tree.nodes if n.type == 'BSDF_PRINCIPLED'), None)\\n    if bsdf is not None and bsdf.inputs['Base Color'].is_linked:\\n        tex = bsdf.inputs['Base Color'].links[0].from_node\\n        if tex.type == 'TEX_IMAGE' and tex.image is not None:\\n            ok_mat = True\\n            node, sock = tex, 'Vector'\\n            coords = 'UV'\\n            for _ in range(4):\\n                inp = node.inputs.get(sock)\\n                if inp is None or not inp.is_linked:\\n                    break\\n                link = inp.links[0]\\n                if link.from_node.type == 'TEX_COORD':\\n                    coords = link.from_socket.name\\n                    break\\n                node, sock = link.from_node, 'Vector'\\nuv_area = 0.0\\nif me.uv_layers.active is not None:\\n    uv = me.uv_layers.active.data\\n    for p in me.polygons:\\n        pts = [uv[i].uv for i in p.loop_indices]\\n        uv_area += 0.5 * abs(sum(pts[i].x * pts[(i + 1) % len(pts)].y - pts[(i + 1) % len(pts)].x * pts[i].y for i in range(len(pts))))\\nshows = ok_mat and (coords in ('Generated', 'Object') or (coords == 'UV' and 0.05 < uv_area <= 1.05))\\nresult = (shows, ok_mat, coords, round(uv_area, 3))\\n\", ns), ns['result'][0])[1])({'obj': obj})"
+  },
+  {
+   "name": "3D View에서 텍스처가 보이는 보기(Material Preview·Rendered, 또는 Solid의 Texture 색)",
+   "expr": "view3d().shading.type in ('MATERIAL', 'RENDERED') or (view3d().shading.type == 'SOLID' and view3d().shading.color_type == 'TEXTURE')"
+  },
+  {
+   "name": "땅 메시는 그대로(점 1672개)",
+   "expr": "len(obj('Ground').data.vertices) == 1672"
+  }
+ ],
+ "good": {
+  "편집 모드에서 A, U > Smart UV Project": [
+   {
+    "do": "key",
+    "keys": "Tab"
+   },
+   {
+    "do": "key",
+    "keys": "A"
+   },
+   {
+    "do": "key",
+    "keys": "U"
+   },
+   {
+    "do": "pick",
+    "label": "Smart UV Project"
+   },
+   {
+    "do": "key",
+    "keys": "Tab"
+   }
+  ],
+  "편집 모드에서 A, U > Unwrap": [
+   {
+    "do": "key",
+    "keys": "Tab"
+   },
+   {
+    "do": "key",
+    "keys": "A"
+   },
+   {
+    "do": "key",
+    "keys": "U"
+   },
+   {
+    "do": "pick",
+    "label": "Unwrap"
+   },
+   {
+    "do": "key",
+    "keys": "Tab"
+   }
+  ],
+  "Texture Coordinate의 Generated를 Mapping Vector에 잇기": [
+   {
+    "do": "link",
+    "tree": "D.materials['forest_leaves'].node_tree",
+    "from": "Texture Coordinate.Generated",
+    "to": "Mapping.Vector"
+   }
+  ]
+ },
+ "bad": {
+  "Rendered로 바꾸기": [
+   {
+    "do": "set",
+    "owner": "view3d().shading",
+    "prop": "type",
+    "value": "RENDERED",
+    "label": "Viewport Shading"
+   }
+  ],
+  "Solid로 바꾸고 Color를 Texture로": [
+   {
+    "do": "set",
+    "owner": "view3d().shading",
+    "prop": "type",
+    "value": "SOLID",
+    "label": "Viewport Shading"
+   },
+   {
+    "do": "set",
+    "owner": "view3d().shading",
+    "prop": "color_type",
+    "value": "TEXTURE",
+    "label": "Color"
+   }
+  ],
+  "편집 모드에서 A, U > Reset": [
+   {
+    "do": "key",
+    "keys": "Tab"
+   },
+   {
+    "do": "key",
+    "keys": "A"
+   },
+   {
+    "do": "key",
+    "keys": "U"
+   },
+   {
+    "do": "pick",
+    "label": "Reset"
+   },
+   {
+    "do": "key",
+    "keys": "Tab"
+   }
+  ],
+  "Ctrl+A > Scale 적용": [
+   {
+    "do": "key",
+    "keys": "Ctrl+A"
+   },
+   {
+    "do": "pick",
+    "label": "Scale"
+   }
+  ],
+  "Mapping의 Scale을 10으로": [
+   {
+    "do": "set",
+    "owner": "D.materials['forest_leaves'].node_tree.nodes['Mapping'].inputs['Scale']",
+    "prop": "default_value",
+    "value": [
+     10,
+     10,
+     10
+    ],
+    "label": "Scale"
+   }
+  ]
+ },
+ "notes": "원글(디시)은 어제 파일과 오늘 파일의 화면 그림 두 장(지금은 열리지 않음)과 '노드가 완전히 같은데 찰흙처럼 텍스처가 안 입혀짐'만 있고 답(원인)이 없다. 셰이더 노드가 보이는 화면(Shading 작업 공간의 보기는 Material Preview)에서 노드가 같다면 다른 것은 물체이므로, 장면의 원인을 '새 메시에 UV 맵이 없음'으로 잡았다(근사, 확정 아님). 장면: 납작한 UV 구를 Voxel Remesh로 다듬어 적용한 땅(UV 맵 없음, 실행으로 확인)에 Node Wrangler Principled Texture Setup과 같은 노드(Texture Coordinate UV → Mapping → 이미지 셋 → Principled)를 단 상태, 3D View는 Material Preview. 검사는 질문의 목표(텍스처가 보임)를 잰다: Base Color 그림이 펼쳐진 UV(면 UV 넓이 합 0.05-1.05)로 읽히거나 Generated/Object 좌표로 읽힘, 그리고 텍스처가 보이는 보기. U > Reset은 면마다 그림 전체를 깔아(넓이 합이 면 수만큼) 텍스처가 자글자글한 무늬가 되므로 떨어뜨린다. 보기만 바꾸는 답·Scale 적용·Mapping 크기 바꾸기는 UV가 없어 떨어진다."
+}

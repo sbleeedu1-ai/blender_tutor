@@ -1,0 +1,49 @@
+{
+  "mode": "OBJECT",
+  "active_object": {
+    "name": "Camera",
+    "type": "CAMERA",
+    "modifiers": [],
+    "scale": [
+      1.0,
+      1.0,
+      1.0
+    ],
+    "dimensions": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "material_slot_count": 0,
+    "location": [
+      7.358891487121582,
+      -6.925790786743164,
+      4.958309173583984
+    ]
+  },
+  "selected_objects": [
+    "Camera"
+  ],
+  "language": "ko_KR",
+  "translate_interface": true,
+  "file_path": "C:\\WORK\\rag_blender_tutor\\data\\eval\\dev50\\scenes\\follow_path_offset\\카메라.blend",
+  "scene_object_count": 4,
+  "blender_version": "5.2.2 LTS",
+  "edit_selected": {},
+  "recent_operators": [],
+  "running_operators": [],
+  "view": {
+    "distance": 25.0,
+    "rotation": [
+      0.939692497253418,
+      0.34202006459236145,
+      -0.0,
+      -0.0
+    ],
+    "center": [
+      0.0,
+      0.0,
+      0.0
+    ]
+  }
+}

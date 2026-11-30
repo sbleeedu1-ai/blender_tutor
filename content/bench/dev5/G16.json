@@ -1,0 +1,277 @@
+{
+ "id": "G16",
+ "question": "3ds Max 쓰다가 블렌더로 넘어왔는데요, UV 에디터에서 UV 크기를 줄이려고 S를 누르면 항상 UV 가운데를 기준으로 줄어들어요. 맥스에서는 UV에 네모난 틀 같은 게 있어서 한쪽 기준으로 늘이고 줄이고 했는데 블렌더엔 그런 틀이 없네요. 지금 판 UV 조각의 오른쪽 위 꼭짓점은 제자리에 그대로 두고 그 점을 기준으로 조각 전체를 줄이고 싶은데, 원하는 버텍스를 기준점으로 스케일하는 방법이 있나요?",
+ "core": [
+  "UV 에디터에서 크기·회전의 기준은 머리줄의 피벗 포인트(Pivot) 설정이 정한다. 기본(Bounding Box Center)은 고른 것의 가운데라 가운데 기준으로 줄어드는 것이다",
+  "기준으로 삼을 UV 점(오른쪽 위 꼭짓점)만 골라 Shift + S > Cursor to Selected로 2D 커서를 그 점에 옮기고(또는 Shift + 오른쪽 클릭, 사이드바 View 탭의 2D Cursor Location), 피벗을 2D Cursor로 바꾼다",
+  "그다음 조각 전체를 골라(A) S로 줄이면 그 꼭짓점은 제자리에 있고 나머지가 그 점 쪽으로 줄어든다"
+ ],
+ "refs": [
+  "https://docs.blender.org/manual/en/5.2/editors/uv/navigating.html#d-cursor",
+  "https://docs.blender.org/manual/en/5.2/editors/3dview/controls/pivot_point/index.html",
+  "https://docs.blender.org/manual/en/5.2/modeling/meshes/uv/editing.html"
+ ],
+ "scene": "dv5_G16_uv_anchor",
+ "language": "ko_KR",
+ "kind": "scene",
+ "setup": [],
+ "checks": [
+  {
+   "name": "UV 조각이 오른쪽 위 꼭짓점(0.9, 0.9)은 그대로 두고 그 점을 기준으로 고르게 크기가 바뀜",
+   "expr": "(lambda bm: (lambda uv: (lambda L: (lambda k: k > 0.05 and abs(k - 1) > 0.05 and all(abs(c.x - (0.9 + k * (o[0] - 0.9))) < 0.004 and abs(c.y - (0.9 + k * (o[1] - 0.9))) < 0.004 for c, o in L))([(c.x - 0.9) / (o[0] - 0.9) for c, o in L if abs(o[0] - 0.1) < 1e-4][0]))([(l[uv].uv.copy(), (0.5 + 0.4 * l.vert.co.x, 0.5 + 0.4 * l.vert.co.y)) for f in bm.faces for l in f.loops]))(bm.loops.layers.uv.active))((lambda me: __import__('bmesh').from_edit_mesh(me) if obj('Panel').mode == 'EDIT' else (lambda b: (b.from_mesh(me), b)[1])(__import__('bmesh').new()))(obj('Panel').data))"
+  },
+  {
+   "name": "메시는 그대로(점 9개, 면 4개, 2 x 2 판)",
+   "expr": "len(obj('Panel').data.vertices) == 9 and len(obj('Panel').data.polygons) == 4 and all(approx(d, e, 0.001) for d, e in zip(obj('Panel').dimensions, (2.0, 2.0, 0.0)))"
+  }
+ ],
+ "good": {
+  "꼭짓점 클릭, Shift+S > Cursor to Selected, A, 피벗 2D Cursor, S 0.5": [
+   {
+    "do": "click",
+    "area": "IMAGE_EDITOR",
+    "at": [
+     0.9,
+     0.9
+    ]
+   },
+   {
+    "do": "key",
+    "keys": "Shift+S",
+    "area": "IMAGE_EDITOR"
+   },
+   {
+    "do": "pick",
+    "label": "Cursor to Selected"
+   },
+   {
+    "do": "key",
+    "keys": "A",
+    "area": "IMAGE_EDITOR"
+   },
+   {
+    "do": "set",
+    "owner": "[a for a in D.screens['Layout'].areas if a.type == 'IMAGE_EDITOR'][0].spaces[0]",
+    "prop": "pivot_point",
+    "value": "CURSOR",
+    "label": "Pivot"
+   },
+   {
+    "do": "key",
+    "keys": "S",
+    "area": "IMAGE_EDITOR"
+   },
+   {
+    "do": "type",
+    "text": "0.5"
+   },
+   {
+    "do": "key",
+    "keys": "Enter",
+    "area": "IMAGE_EDITOR"
+   }
+  ],
+  "사이드바 View 탭에서 2D 커서 위치를 0.9, 0.9로 넣고 피벗 2D Cursor, S 0.5": [
+   {
+    "do": "set",
+    "owner": "[a for a in D.screens['Layout'].areas if a.type == 'IMAGE_EDITOR'][0].spaces[0]",
+    "prop": "cursor_location",
+    "value": [
+     0.9,
+     0.9
+    ],
+    "label": "Location"
+   },
+   {
+    "do": "set",
+    "owner": "[a for a in D.screens['Layout'].areas if a.type == 'IMAGE_EDITOR'][0].spaces[0]",
+    "prop": "pivot_point",
+    "value": "CURSOR",
+    "label": "Pivot"
+   },
+   {
+    "do": "key",
+    "keys": "S",
+    "area": "IMAGE_EDITOR"
+   },
+   {
+    "do": "type",
+    "text": "0.5"
+   },
+   {
+    "do": "key",
+    "keys": "Enter",
+    "area": "IMAGE_EDITOR"
+   }
+  ],
+  "Shift+오른쪽 클릭으로 2D 커서를 꼭짓점에 놓고 피벗 2D Cursor, S 0.5": [
+   {
+    "do": "click",
+    "area": "IMAGE_EDITOR",
+    "at": [
+     0.9,
+     0.9
+    ],
+    "button": "RIGHTMOUSE",
+    "mods": [
+     "Shift"
+    ]
+   },
+   {
+    "do": "set",
+    "owner": "[a for a in D.screens['Layout'].areas if a.type == 'IMAGE_EDITOR'][0].spaces[0]",
+    "prop": "pivot_point",
+    "value": "CURSOR",
+    "label": "Pivot"
+   },
+   {
+    "do": "key",
+    "keys": "S",
+    "area": "IMAGE_EDITOR"
+   },
+   {
+    "do": "type",
+    "text": "0.5"
+   },
+   {
+    "do": "key",
+    "keys": "Enter",
+    "area": "IMAGE_EDITOR"
+   }
+  ]
+ },
+ "bad": {
+  "그냥 S 0.5(가운데 기준)": [
+   {
+    "do": "key",
+    "keys": "S",
+    "area": "IMAGE_EDITOR"
+   },
+   {
+    "do": "type",
+    "text": "0.5"
+   },
+   {
+    "do": "key",
+    "keys": "Enter",
+    "area": "IMAGE_EDITOR"
+   }
+  ],
+  "Cursor to Selected만 하고 피벗은 그대로 두고 A, S 0.5": [
+   {
+    "do": "click",
+    "area": "IMAGE_EDITOR",
+    "at": [
+     0.9,
+     0.9
+    ]
+   },
+   {
+    "do": "key",
+    "keys": "Shift+S",
+    "area": "IMAGE_EDITOR"
+   },
+   {
+    "do": "pick",
+    "label": "Cursor to Selected"
+   },
+   {
+    "do": "key",
+    "keys": "A",
+    "area": "IMAGE_EDITOR"
+   },
+   {
+    "do": "key",
+    "keys": "S",
+    "area": "IMAGE_EDITOR"
+   },
+   {
+    "do": "type",
+    "text": "0.5"
+   },
+   {
+    "do": "key",
+    "keys": "Enter",
+    "area": "IMAGE_EDITOR"
+   }
+  ],
+  "피벗을 Individual Origins로 바꾸고 S 0.5": [
+   {
+    "do": "set",
+    "owner": "[a for a in D.screens['Layout'].areas if a.type == 'IMAGE_EDITOR'][0].spaces[0]",
+    "prop": "pivot_point",
+    "value": "INDIVIDUAL_ORIGINS",
+    "label": "Pivot"
+   },
+   {
+    "do": "key",
+    "keys": "S",
+    "area": "IMAGE_EDITOR"
+   },
+   {
+    "do": "type",
+    "text": "0.5"
+   },
+   {
+    "do": "key",
+    "keys": "Enter",
+    "area": "IMAGE_EDITOR"
+   }
+  ],
+  "3D 뷰 머리줄 피벗을 3D Cursor로 바꾸고 UV에서 S 0.5": [
+   {
+    "do": "set",
+    "owner": "C.scene.tool_settings",
+    "prop": "transform_pivot_point",
+    "value": "CURSOR",
+    "label": "Transform Pivot Point"
+   },
+   {
+    "do": "key",
+    "keys": "S",
+    "area": "IMAGE_EDITOR"
+   },
+   {
+    "do": "type",
+    "text": "0.5"
+   },
+   {
+    "do": "key",
+    "keys": "Enter",
+    "area": "IMAGE_EDITOR"
+   }
+  ],
+  "꼭짓점만 고른 채 S 0.5(꼭짓점 하나만 줄임)": [
+   {
+    "do": "click",
+    "area": "IMAGE_EDITOR",
+    "at": [
+     0.9,
+     0.9
+    ]
+   },
+   {
+    "do": "set",
+    "owner": "[a for a in D.screens['Layout'].areas if a.type == 'IMAGE_EDITOR'][0].spaces[0]",
+    "prop": "pivot_point",
+    "value": "CURSOR",
+    "label": "Pivot"
+   },
+   {
+    "do": "key",
+    "keys": "S",
+    "area": "IMAGE_EDITOR"
+   },
+   {
+    "do": "type",
+    "text": "0.5"
+   },
+   {
+    "do": "key",
+    "keys": "Enter",
+    "area": "IMAGE_EDITOR"
+   }
+  ]
+ },
+ "notes": "장면: 2x2 칸 판(Panel)의 UV 조각이 (0.1, 0.1)-(0.9, 0.9)를 채우고, Layout 화면의 큰 영역이 UV Editor(아래에 작은 3D View)인 편집 모드··전체 선택·2D 커서 (0.5, 0.5)로 열린다. 검사는 질문의 목표(오른쪽 위 꼭짓점을 그대로 두고 그 점 기준으로 조각 전체 크기 바꾸기)를 잰다: 모든 UV가 (0.9, 0.9) + k(원래 - (0.9, 0.9))이고 k가 1이 아님. 줄이는 비율은 묻지 않았으므로 정하지 않는다. 가운데 기준·Individual Origins는 꼭짓점이 움직여 떨어지고, 2D 커서만 옮기고 피벗을 안 바꾸면 기본 Bounding Box Center라 떨어진다. 마지막 bad는 꼭짓점 하나만 고른 채 줄여 아무것도 안 바뀌어 떨어진다. 원글 댓글의 답(2D 커서로 옮기고 피벗을 2D 커서로)을 good 첫째로 둔다."
+}

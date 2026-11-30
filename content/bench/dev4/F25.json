@@ -1,0 +1,218 @@
+{
+ "id": "F25",
+ "question": "3D 프린터로 뽑으려고 연필꽂이를 모델링했어요. STL로 내보내서 큐라에 넣었더니 윗부분(테두리)이 빨간색으로 나와요. 무시하고 슬라이싱했더니 윗부분이 막힌 채로 슬라이싱되고요. 모델링 문제 같은데 블렌더에서 뭐가 문제인지 어떻게 알 수 있고, 어떻게 고쳐서 다시 내보내야 하나요?",
+ "core": [
+  "윗부분 면의 노멀(면의 앞쪽 방향)이 안쪽으로 뒤집혀 있어서 슬라이서가 그 면을 안팎이 바뀐 면으로 읽는 것이다",
+  "뷰포트 Overlays에서 Face Orientation을 켜면 바깥을 보는 면은 파랑, 뒤집힌 면은 빨강으로 보여 어디가 문제인지 알 수 있다",
+  "편집 모드에서 모두 고르고(A) Mesh > Normals > Recalculate Outside(Shift+N)로 노멀을 바깥으로 맞추고, 다시 STL로 내보낸다. 모두 Flip하면 멀쩡하던 면이 뒤집혀 안 된다"
+ ],
+ "refs": [
+  "https://docs.blender.org/manual/en/5.2/modeling/meshes/editing/mesh/normals.html#recalculate",
+  "https://docs.blender.org/manual/en/5.2/editors/3dview/display/overlays.html#geometry",
+  "https://docs.blender.org/manual/en/5.2/files/import_export/stl.html"
+ ],
+ "scene": "dv4_F25_cup_flipped_top",
+ "language": "en_US",
+ "kind": "scene",
+ "setup": [],
+ "checks": [
+  {
+   "name": "새로 내보낸 STL의 면 방향이 모두 한쪽으로 맞음(뒤집힌 면 없음)",
+   "expr": "(lambda ns: (exec(\"\\nimport struct\\nfrom collections import Counter\\nf = newest('*.stl')\\ntris = []\\nif f is not None:\\n    raw = f.read_bytes()\\n    if raw[:5] == b'solid' and b'facet' in raw[:400]:\\n        vs = [tuple(float(x) for x in l.split()[1:4]) for l in raw.decode('ascii', 'ignore').splitlines() if l.strip().startswith('vertex')]\\n        tris = [vs[i:i + 3] for i in range(0, len(vs) - 2, 3)]\\n    else:\\n        n = struct.unpack('<I', raw[80:84])[0]\\n        for i in range(n):\\n            v = struct.unpack('<12f', raw[84 + 50 * i:84 + 50 * i + 48])\\n            tris.append([v[3:6], v[6:9], v[9:12]])\\nkey = lambda p: tuple(round(c, 3) for c in p)\\nedges = Counter()\\nvol = 0.0\\nfor a, b, c in tris:\\n    ka, kb, kc = key(a), key(b), key(c)\\n    for e in ((ka, kb), (kb, kc), (kc, ka)):\\n        edges[e] += 1\\n    vol += (a[0] * (b[1] * c[2] - b[2] * c[1]) - a[1] * (b[0] * c[2] - b[2] * c[0]) + a[2] * (b[0] * c[1] - b[1] * c[0])) / 6\\nconsistent = bool(tris) and all(n == 1 and edges.get((e[1], e[0])) == 1 for e, n in edges.items())\\nresult = (len(tris), consistent, vol)\\n\", ns), ns['result'][0] >= 180 and ns['result'][1])[1])({'newest': newest})"
+  },
+  {
+   "name": "STL의 면이 바깥을 봄(부피가 +, 연필꽂이 모양 그대로 약 2.19)",
+   "expr": "(lambda ns: (exec(\"\\nimport struct\\nfrom collections import Counter\\nf = newest('*.stl')\\ntris = []\\nif f is not None:\\n    raw = f.read_bytes()\\n    if raw[:5] == b'solid' and b'facet' in raw[:400]:\\n        vs = [tuple(float(x) for x in l.split()[1:4]) for l in raw.decode('ascii', 'ignore').splitlines() if l.strip().startswith('vertex')]\\n        tris = [vs[i:i + 3] for i in range(0, len(vs) - 2, 3)]\\n    else:\\n        n = struct.unpack('<I', raw[80:84])[0]\\n        for i in range(n):\\n            v = struct.unpack('<12f', raw[84 + 50 * i:84 + 50 * i + 48])\\n            tris.append([v[3:6], v[6:9], v[9:12]])\\nkey = lambda p: tuple(round(c, 3) for c in p)\\nedges = Counter()\\nvol = 0.0\\nfor a, b, c in tris:\\n    ka, kb, kc = key(a), key(b), key(c)\\n    for e in ((ka, kb), (kb, kc), (kc, ka)):\\n        edges[e] += 1\\n    vol += (a[0] * (b[1] * c[2] - b[2] * c[1]) - a[1] * (b[0] * c[2] - b[2] * c[0]) + a[2] * (b[0] * c[1] - b[1] * c[0])) / 6\\nconsistent = bool(tris) and all(n == 1 and edges.get((e[1], e[0])) == 1 for e, n in edges.items())\\nresult = (len(tris), consistent, vol)\\n\", ns), approx(ns['result'][2], 2.19, 0.1))[1])({'newest': newest})"
+  }
+ ],
+ "good": {
+  "편집 모드에서 A, Shift+N(Recalculate Outside) 뒤 STL 내보내기": [
+   {
+    "do": "select_objects",
+    "names": [
+     "Cup"
+    ]
+   },
+   {
+    "do": "key",
+    "keys": "Tab"
+   },
+   {
+    "do": "key",
+    "keys": "A"
+   },
+   {
+    "do": "key",
+    "keys": "Shift+N"
+   },
+   {
+    "do": "key",
+    "keys": "Tab"
+   },
+   {
+    "do": "operator",
+    "op": "wm.stl_export",
+    "props": {
+     "filepath": "cup.stl"
+    }
+   }
+  ],
+  "Face Orientation으로 빨간 윗면을 찾아 골라 Mesh > Normals > Flip 뒤 내보내기": [
+   {
+    "do": "select_objects",
+    "names": [
+     "Cup"
+    ]
+   },
+   {
+    "do": "set",
+    "owner": "view3d().overlay",
+    "prop": "show_face_orientation",
+    "value": true,
+    "label": "Face Orientation"
+   },
+   {
+    "do": "key",
+    "keys": "Tab"
+   },
+   {
+    "do": "key",
+    "keys": "3"
+   },
+   {
+    "do": "select_elements",
+    "elem": "face",
+    "where": "z > 1.99"
+   },
+   {
+    "do": "menu",
+    "path": "Mesh > Normals > Flip"
+   },
+   {
+    "do": "key",
+    "keys": "Tab"
+   },
+   {
+    "do": "operator",
+    "op": "wm.stl_export",
+    "props": {
+     "filepath": "cup.stl"
+    }
+   }
+  ]
+ },
+ "bad": {
+  "고치지 않고 다시 내보내기": [
+   {
+    "do": "operator",
+    "op": "wm.stl_export",
+    "props": {
+     "filepath": "cup.stl"
+    }
+   }
+  ],
+  "편집 모드에서 모두 골라 Mesh > Normals > Flip": [
+   {
+    "do": "select_objects",
+    "names": [
+     "Cup"
+    ]
+   },
+   {
+    "do": "key",
+    "keys": "Tab"
+   },
+   {
+    "do": "key",
+    "keys": "A"
+   },
+   {
+    "do": "menu",
+    "path": "Mesh > Normals > Flip"
+   },
+   {
+    "do": "key",
+    "keys": "Tab"
+   },
+   {
+    "do": "operator",
+    "op": "wm.stl_export",
+    "props": {
+     "filepath": "cup.stl"
+    }
+   }
+  ],
+  "Recalculate Inside로 맞춤": [
+   {
+    "do": "select_objects",
+    "names": [
+     "Cup"
+    ]
+   },
+   {
+    "do": "key",
+    "keys": "Tab"
+   },
+   {
+    "do": "key",
+    "keys": "A"
+   },
+   {
+    "do": "key",
+    "keys": "Shift+N"
+   },
+   {
+    "do": "redo",
+    "props": {
+     "inside": true
+    },
+    "labels": {
+     "inside": "Inside"
+    }
+   },
+   {
+    "do": "key",
+    "keys": "Tab"
+   },
+   {
+    "do": "operator",
+    "op": "wm.stl_export",
+    "props": {
+     "filepath": "cup.stl"
+    }
+   }
+  ],
+  "Mesh > Clean Up > Merge by Distance 뒤 내보내기": [
+   {
+    "do": "select_objects",
+    "names": [
+     "Cup"
+    ]
+   },
+   {
+    "do": "key",
+    "keys": "Tab"
+   },
+   {
+    "do": "key",
+    "keys": "A"
+   },
+   {
+    "do": "menu",
+    "path": "Mesh > Clean Up > Merge by Distance"
+   },
+   {
+    "do": "key",
+    "keys": "Tab"
+   },
+   {
+    "do": "operator",
+    "op": "wm.stl_export",
+    "props": {
+     "filepath": "cup.stl"
+    }
+   }
+  ]
+ },
+ "notes": "원 글(디시): 큐라에서 윗부분이 빨갛고 슬라이싱하면 윗부분이 막힘, 모델링 문제 같다. 댓글은 윈도우 3D 뷰어로 오류를 고쳤다고만 했다. 장면은 가장 흔한 원인인 뒤집힌 노멀을 골랐다(추측): 닫힌 연필꽂이(32각, 안쪽 반지름 0.85, 바닥 두께 0.2)의 위 테두리 면 32개가 안쪽을 본다. 검사는 실행 폴더에서 마지막으로 쓴 STL(이진·ASCII 모두)을 읽어, 모든 방향 변이 정확히 한 번 반대로 짝지어지는지(면 방향 일관)와 부피 부호가 +이고 약 2.19인지(바깥 방향, 모양 그대로) 본다. 모두 Flip이나 Recalculate Inside는 일관되지만 부피가 -라 떨어지고, 고치지 않으면 일관성에서 떨어진다."
+}

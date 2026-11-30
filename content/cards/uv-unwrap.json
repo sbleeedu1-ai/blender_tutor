@@ -1,0 +1,75 @@
+{
+  "id": "uv-unwrap",
+  "situation": [
+    "텍스처를 넣었는데 한 가지 색으로만 보여요",
+    "그림이 물체에 쭉 늘어나서 뭉개져요",
+    "UV 펼치기는 어떻게 하나요"
+  ],
+  "search": "uv unwrap smart uv project mark seam texture stretched one color uv map",
+  "cause": "그림이 표면 어디에 놓일지는 UV(면을 펼친 평면 그림)가 정한다. UV가 한 점에 뭉쳐 있거나 펼쳐지지 않았으면 그림이 한 색이나 늘어난 모양으로 보인다.",
+  "steps": [
+    "물체를 고르고 3D 화면에서 `Tab`으로 Edit Mode(에디트 모드)에 들어간다",
+    "`A`로 모두 고른다",
+    "`U`를 눌러 UV Unwrap(UV 언랩) 메뉴를 열고 `Smart UV Project`(스마트 UV 프로젝트)를 고른 뒤 뜨는 창에서 `OK`를 누른다",
+    "자르는 자리를 직접 정하고 싶으면: 가를 변들을 고르고 `U` > `Mark Seam`(심을 마크)으로 선을 표시한 뒤, `A`로 모두 골라 `U` > `Unwrap`(포장 해제)"
+  ],
+  "check": "UV Editing(UV 편집함) 작업 공간의 왼쪽 UV 편집기에서 면들이 겹치지 않고 펼쳐져 보이고, Material Preview에서 그림 무늬가 각 면에 보인다",
+  "not": "이미 펼친 UV를 바꾸면 그 UV에 맞춰 그린 텍스처는 어긋난다",
+  "refs": [
+    "https://docs.blender.org/manual/en/5.2/modeling/meshes/uv/unwrapping/introduction.html",
+    "https://docs.blender.org/manual/en/5.2/modeling/meshes/uv/unwrapping/seams.html"
+  ],
+  "bench": {
+    "scene": "card_uv_collapsed",
+    "setup": [],
+    "actions": [
+      {
+        "do": "select_objects",
+        "names": [
+          "Cube"
+        ]
+      },
+      {
+        "do": "key",
+        "keys": "Tab"
+      },
+      {
+        "do": "key",
+        "keys": "A"
+      },
+      {
+        "do": "key",
+        "keys": "U"
+      },
+      {
+        "do": "pick",
+        "label": "Smart UV Project",
+        "expect_op": false
+      },
+      {
+        "do": "key",
+        "keys": "Enter",
+        "move_mouse": false,
+        "settle": 3
+      }
+    ],
+    "checks": [
+      {
+        "name": "모든 면이 UV에서 넓이를 가진다",
+        "expr": "(lambda faces: len(faces) == 6 and all(abs(sum(f[i][0] * f[(i + 1) % len(f)][1] - f[(i + 1) % len(f)][0] * f[i][1] for i in range(len(f)))) / 2 > 0.005 for f in faces))(((lambda bm: [[tuple(l[bm.loops.layers.uv.active].uv) for l in f.loops] for f in bm.faces])(__import__('bmesh').from_edit_mesh(obj('Cube').data)) if mode == 'EDIT_MESH' else [[tuple(obj('Cube').data.uv_layers.active.data[i].uv) for i in q.loop_indices] for q in obj('Cube').data.polygons]))"
+      },
+      {
+        "name": "UV가 0-1 칸 안에 있다",
+        "expr": "all(-1e-4 <= u <= 1.0001 and -1e-4 <= v <= 1.0001 for f in ((lambda bm: [[tuple(l[bm.loops.layers.uv.active].uv) for l in f.loops] for f in bm.faces])(__import__('bmesh').from_edit_mesh(obj('Cube').data)) if mode == 'EDIT_MESH' else [[tuple(obj('Cube').data.uv_layers.active.data[i].uv) for i in q.loop_indices] for q in obj('Cube').data.polygons]) for u, v in f)"
+      },
+      {
+        "name": "면들의 UV가 서로 겹치지 않는다(넓이 합이 1 이하, 면 중심이 모두 다르다)",
+        "expr": "(lambda faces: sum(abs(sum(f[i][0] * f[(i + 1) % len(f)][1] - f[(i + 1) % len(f)][0] * f[i][1] for i in range(len(f)))) / 2 for f in faces) <= 1.0001 and len({(round(sum(u for u, v in f) / len(f), 3), round(sum(v for u, v in f) / len(f), 3)) for f in faces}) == len(faces))(((lambda bm: [[tuple(l[bm.loops.layers.uv.active].uv) for l in f.loops] for f in bm.faces])(__import__('bmesh').from_edit_mesh(obj('Cube').data)) if mode == 'EDIT_MESH' else [[tuple(obj('Cube').data.uv_layers.active.data[i].uv) for i in q.loop_indices] for q in obj('Cube').data.polygons]))"
+      },
+      {
+        "name": "모양은 그대로다",
+        "expr": "len(obj('Cube').data.vertices) == 8"
+      }
+    ]
+  }
+}

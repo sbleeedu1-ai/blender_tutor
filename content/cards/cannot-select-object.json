@@ -1,0 +1,30 @@
+{
+  "id": "cannot-select-object",
+  "situation": ["물체를 클릭해도 선택이 안 돼요", "보이기는 하는데 아무리 눌러도 주황색 테두리가 안 생겨요", "다른 건 다 골라지는데 이 물체만 안 골라져요"],
+  "search": "cannot select object outliner disable selection selectable restriction toggles filter collection unselectable",
+  "cause": "그 물체나 물체가 든 컬렉션의 Disable Selection(선택 해제)이 켜져 있다. 이 표시는 Outliner(아웃라이너)에 기본으로는 안 보이는 칸이라 이유를 알기 어렵다.",
+  "steps": [
+    "Outliner (아웃라이너) 머리줄 오른쪽의 깔때기 아이콘(Filter (필터))을 누르고, Restriction Toggles (제한 토글) 줄에서 화살표 아이콘(Selectable (선택 가능))을 켠다",
+    "Outliner의 줄마다 화살표 아이콘 칸이 생긴다. 물체 줄이나 그 물체가 든 컬렉션(예: Collection) 줄에서 흐리게 꺼진 화살표를 눌러 켠다",
+    "3D 화면에서 물체를 다시 클릭한다"
+  ],
+  "check": "클릭한 물체에 주황 테두리가 생기고 골라진다",
+  "not": "숨겨진 물체(`H`)는 화면에 안 보이는 것이고, 이것은 보이는데 안 골라지는 것이다. 컬렉션의 화살표가 꺼져 있으면 물체 줄만 켜서는 안 골라진다",
+  "refs": ["https://docs.blender.org/manual/en/5.2/editors/outliner/interface.html", "https://docs.blender.org/manual/en/5.2/scene_layout/collections/collections.html"],
+  "bench": {
+    "scene": "base",
+    "setup": [
+      {"do": "key", "keys": "Alt+A"},
+      {"do": "set", "owner": "D.collections['Collection']", "prop": "hide_select", "value": true, "label": "Disable Selection"}
+    ],
+    "actions": [
+      {"do": "set", "owner": "next(a for a in C.window_manager.windows[0].screen.areas if a.type == 'OUTLINER').spaces[0]", "prop": "show_restrict_column_select", "value": true, "label": "Selectable"},
+      {"do": "set", "owner": "D.collections['Collection']", "prop": "hide_select", "value": false, "label": "Disable Selection"},
+      {"do": "click", "at": [0, 0, 0]}
+    ],
+    "checks": [
+      {"name": "큐브를 고를 수 있게 됐다", "expr": "not obj('Cube').hide_select and not D.collections['Collection'].hide_select"},
+      {"name": "큐브가 골라졌다", "expr": "obj('Cube').select_get()"}
+    ]
+  }
+}

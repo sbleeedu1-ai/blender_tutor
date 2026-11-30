@@ -1,0 +1,1148 @@
+{
+ "course": "sword",
+ "steps": [
+  {
+   "label": "view-navigate",
+   "ops": [
+    [
+     {
+      "do": "key",
+      "keys": "NUM4"
+     }
+    ],
+    [
+     {
+      "do": "key",
+      "keys": "WHEELUPMOUSE"
+     }
+    ],
+    [
+     {
+      "do": "key",
+      "keys": "WHEELDOWNMOUSE"
+     }
+    ],
+    [
+     {
+      "do": "key",
+      "keys": "Ctrl+NUM4"
+     }
+    ],
+    [
+     {
+      "do": "key",
+      "keys": "NUM."
+     }
+    ]
+   ],
+   "wrong": [
+    {
+     "at": 0,
+     "why": "돌리라는데 휠로 당김",
+     "actions": [
+      {
+       "do": "key",
+       "keys": "WHEELUPMOUSE"
+      }
+     ]
+    },
+    {
+     "at": 1,
+     "why": "당기라는데 휠을 뒤로(밀기)",
+     "actions": [
+      {
+       "do": "key",
+       "keys": "WHEELDOWNMOUSE"
+      }
+     ]
+    },
+    {
+     "at": 3,
+     "why": "옆으로 옮기라는데 돌림",
+     "actions": [
+      {
+       "do": "key",
+       "keys": "NUM6"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "label": "blade-stretch",
+   "ops": [
+    [
+     {
+      "do": "click",
+      "at": [
+       0,
+       0,
+       0
+      ]
+     },
+     {
+      "do": "operator",
+      "op": "tutor.practice_move",
+      "props": {
+       "action": "next"
+      }
+     }
+    ],
+    [
+     {
+      "do": "key",
+      "keys": "S Z"
+     },
+     {
+      "do": "type",
+      "text": "4"
+     },
+     {
+      "do": "key",
+      "keys": "ENTER"
+     }
+    ],
+    [
+     {
+      "do": "key",
+      "keys": "S X"
+     },
+     {
+      "do": "type",
+      "text": "0.3"
+     },
+     {
+      "do": "key",
+      "keys": "ENTER"
+     }
+    ],
+    [
+     {
+      "do": "key",
+      "keys": "S Y"
+     },
+     {
+      "do": "type",
+      "text": "0.1"
+     },
+     {
+      "do": "key",
+      "keys": "ENTER"
+     }
+    ],
+    [
+     {
+      "do": "key",
+      "keys": "N"
+     },
+     {
+      "do": "operator",
+      "op": "tutor.practice_move",
+      "props": {
+       "action": "next"
+      }
+     }
+    ]
+   ],
+   "wrong": [
+    {
+     "at": 1,
+     "why": "S만 눌러 세 방향 모두 늘림",
+     "actions": [
+      {
+       "do": "key",
+       "keys": "S"
+      },
+      {
+       "do": "type",
+       "text": "4"
+      },
+      {
+       "do": "key",
+       "keys": "ENTER"
+      }
+     ]
+    },
+    {
+     "at": 1,
+     "why": "Z 대신 X 방향으로 늘림",
+     "actions": [
+      {
+       "do": "key",
+       "keys": "S X"
+      },
+      {
+       "do": "type",
+       "text": "4"
+      },
+      {
+       "do": "key",
+       "keys": "ENTER"
+      }
+     ]
+    },
+    {
+     "at": 2,
+     "why": "폭(X) 대신 두께(Y)를 줄임",
+     "actions": [
+      {
+       "do": "key",
+       "keys": "S Y"
+      },
+      {
+       "do": "type",
+       "text": "0.3"
+      },
+      {
+       "do": "key",
+       "keys": "ENTER"
+      }
+     ]
+    },
+    {
+     "at": 2,
+     "why": "폭을 줄이라는데 늘림",
+     "actions": [
+      {
+       "do": "key",
+       "keys": "S X"
+      },
+      {
+       "do": "type",
+       "text": "2"
+      },
+      {
+       "do": "key",
+       "keys": "ENTER"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "label": "select-modes",
+   "ops": [
+    [
+     {
+      "do": "key",
+      "keys": "TAB"
+     }
+    ],
+    [
+     {
+      "do": "key",
+      "keys": "2"
+     }
+    ],
+    [
+     {
+      "do": "key",
+      "keys": "1"
+     }
+    ],
+    [
+     {
+      "do": "key",
+      "keys": "3"
+     }
+    ]
+   ],
+   "wrong": [
+    {
+     "at": 1,
+     "why": "선(2) 대신 면(3)을 누름",
+     "actions": [
+      {
+       "do": "key",
+       "keys": "3"
+      }
+     ]
+    },
+    {
+     "at": 3,
+     "why": "글자판 3 대신 숫자패드 3(화면 방향)을 누름",
+     "actions": [
+      {
+       "do": "key",
+       "keys": "NUM3"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "label": "blade-tip",
+   "ops": [
+    [
+     {
+      "do": "wait",
+      "settle": 12
+     }
+    ],
+    [
+     {
+      "do": "hover",
+      "at": [
+       0.25,
+       -0.1,
+       0.2
+      ]
+     },
+     {
+      "do": "hover",
+      "at": [
+       0.25,
+       -0.1,
+       0
+      ]
+     },
+     {
+      "do": "key",
+      "keys": "Ctrl+R",
+      "move_mouse": false
+     },
+     {
+      "do": "hover",
+      "at": [
+       0.25,
+       -0.1,
+       0.1
+      ]
+     },
+     {
+      "do": "hover",
+      "at": [
+       0.25,
+       -0.1,
+       0
+      ]
+     },
+     {
+      "do": "click",
+      "at": [
+       0.25,
+       -0.1,
+       0
+      ]
+     },
+     {
+      "do": "hover",
+      "at": [
+       0.25,
+       -0.1,
+       0.5
+      ]
+     },
+     {
+      "do": "click",
+      "at": [
+       0.25,
+       -0.1,
+       1
+      ]
+     }
+    ],
+    [
+     {
+      "do": "key",
+      "keys": "3"
+     },
+     {
+      "do": "key",
+      "keys": "HOME"
+     },
+     {
+      "do": "click",
+      "at": [
+       0,
+       0,
+       4
+      ]
+     }
+    ],
+    [
+     {
+      "do": "menu",
+      "path": "Mesh > Merge > At Center"
+     }
+    ]
+   ],
+   "wrong": [
+    {
+     "at": 1,
+     "why": "고리 대신 모서리 깎기(Ctrl+B)",
+     "actions": [
+      {
+       "do": "hover",
+       "at": [
+        0.25,
+        -0.1,
+        1
+       ]
+      },
+      {
+       "do": "key",
+       "keys": "Ctrl+B",
+       "move_mouse": false
+      },
+      {
+       "do": "hover",
+       "at": [
+        0.2,
+        -0.1,
+        1
+       ]
+      },
+      {
+       "do": "click",
+       "at": [
+        0.2,
+        -0.1,
+        1
+       ]
+      }
+     ]
+    },
+    {
+     "at": 2,
+     "why": "3만 누르고 면을 하나 고르지 않음(전체가 골라진 채)",
+     "actions": [
+      {
+       "do": "key",
+       "keys": "3"
+      }
+     ]
+    },
+    {
+     "at": 3,
+     "why": "At Center 대신 By Distance로 병합",
+     "actions": [
+      {
+       "do": "menu",
+       "path": "Mesh > Merge > By Distance"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "label": "guard-add",
+   "ops": [
+    [
+     {
+      "do": "key",
+      "keys": "TAB"
+     }
+    ],
+    [
+     {
+      "do": "menu",
+      "path": "Add > Mesh > Cube"
+     }
+    ],
+    [
+     {
+      "do": "key",
+      "keys": "S"
+     },
+     {
+      "do": "type",
+      "text": "0.9"
+     },
+     {
+      "do": "key",
+      "keys": "ENTER"
+     }
+    ],
+    [
+     {
+      "do": "key",
+      "keys": "S Y"
+     },
+     {
+      "do": "type",
+      "text": "0.2"
+     },
+     {
+      "do": "key",
+      "keys": "ENTER"
+     },
+     {
+      "do": "key",
+      "keys": "S Z"
+     },
+     {
+      "do": "type",
+      "text": "0.1"
+     },
+     {
+      "do": "key",
+      "keys": "ENTER"
+     }
+    ],
+    [
+     {
+      "do": "key",
+      "keys": "G Z"
+     },
+     {
+      "do": "type",
+      "text": "-4"
+     },
+     {
+      "do": "key",
+      "keys": "ENTER"
+     }
+    ]
+   ],
+   "wrong": [
+    {
+     "at": 1,
+     "why": "새 정육면체 대신 칼날을 Shift + D로 복제",
+     "actions": [
+      {
+       "do": "key",
+       "keys": "Shift+D"
+      },
+      {
+       "do": "key",
+       "keys": "ESC"
+      }
+     ]
+    },
+    {
+     "at": 2,
+     "why": "전체 대신 좌우(X)만 줄임",
+     "actions": [
+      {
+       "do": "key",
+       "keys": "S X"
+      },
+      {
+       "do": "type",
+       "text": "0.5"
+      },
+      {
+       "do": "key",
+       "keys": "ENTER"
+      }
+     ]
+    },
+    {
+     "at": 3,
+     "why": "앞뒤·위아래만 줄이라는데 S로 전체를 줄임",
+     "actions": [
+      {
+       "do": "key",
+       "keys": "S"
+      },
+      {
+       "do": "type",
+       "text": "0.5"
+      },
+      {
+       "do": "key",
+       "keys": "ENTER"
+      }
+     ]
+    },
+    {
+     "at": 4,
+     "why": "위아래 대신 옆(X)으로 옮김",
+     "actions": [
+      {
+       "do": "key",
+       "keys": "G X"
+      },
+      {
+       "do": "type",
+       "text": "1"
+      },
+      {
+       "do": "key",
+       "keys": "ENTER"
+      }
+     ]
+    },
+    {
+     "at": 4,
+     "why": "코등이를 칼날 밖까지 너무 내림",
+     "actions": [
+      {
+       "do": "key",
+       "keys": "G Z"
+      },
+      {
+       "do": "type",
+       "text": "-9"
+      },
+      {
+       "do": "key",
+       "keys": "ENTER"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "label": "grip-add",
+   "ops": [
+    [
+     {
+      "do": "menu",
+      "path": "Add > Mesh > Cylinder"
+     }
+    ],
+    [
+     {
+      "do": "key",
+      "keys": "S"
+     },
+     {
+      "do": "type",
+      "text": "0.3"
+     },
+     {
+      "do": "key",
+      "keys": "ENTER"
+     }
+    ],
+    [
+     {
+      "do": "key",
+      "keys": "S Y"
+     },
+     {
+      "do": "type",
+      "text": "0.8"
+     },
+     {
+      "do": "key",
+      "keys": "ENTER"
+     }
+    ],
+    [
+     {
+      "do": "key",
+      "keys": "S Z"
+     },
+     {
+      "do": "type",
+      "text": "3"
+     },
+     {
+      "do": "key",
+      "keys": "ENTER"
+     }
+    ],
+    [
+     {
+      "do": "key",
+      "keys": "G Z"
+     },
+     {
+      "do": "type",
+      "text": "-5"
+     },
+     {
+      "do": "key",
+      "keys": "ENTER"
+     }
+    ]
+   ],
+   "wrong": [
+    {
+     "at": 0,
+     "why": "원기둥 대신 코등이를 Shift + D로 복제",
+     "actions": [
+      {
+       "do": "key",
+       "keys": "Shift+D"
+      },
+      {
+       "do": "key",
+       "keys": "ESC"
+      }
+     ]
+    },
+    {
+     "at": 0,
+     "why": "원기둥 대신 정육면체를 더함",
+     "actions": [
+      {
+       "do": "menu",
+       "path": "Add > Mesh > Cube"
+      }
+     ]
+    },
+    {
+     "at": 3,
+     "why": "길이를 늘리라는데 줄임",
+     "actions": [
+      {
+       "do": "key",
+       "keys": "S Z"
+      },
+      {
+       "do": "type",
+       "text": "0.5"
+      },
+      {
+       "do": "key",
+       "keys": "ENTER"
+      }
+     ]
+    },
+    {
+     "at": 4,
+     "why": "위아래 대신 앞뒤(Y)로 옮김",
+     "actions": [
+      {
+       "do": "key",
+       "keys": "G Y"
+      },
+      {
+       "do": "type",
+       "text": "1"
+      },
+      {
+       "do": "key",
+       "keys": "ENTER"
+      }
+     ]
+    },
+    {
+     "at": 4,
+     "why": "손잡이를 코등이 밖까지 너무 내림",
+     "actions": [
+      {
+       "do": "key",
+       "keys": "G Z"
+      },
+      {
+       "do": "type",
+       "text": "-12"
+      },
+      {
+       "do": "key",
+       "keys": "ENTER"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "label": "pommel-add",
+   "ops": [
+    [
+     {
+      "do": "menu",
+      "path": "Add > Mesh > UV Sphere"
+     }
+    ],
+    [
+     {
+      "do": "key",
+      "keys": "S"
+     },
+     {
+      "do": "type",
+      "text": "0.3"
+     },
+     {
+      "do": "key",
+      "keys": "ENTER"
+     }
+    ],
+    [
+     {
+      "do": "key",
+      "keys": "G Z"
+     },
+     {
+      "do": "type",
+      "text": "-6"
+     },
+     {
+      "do": "key",
+      "keys": "ENTER"
+     }
+    ]
+   ],
+   "wrong": [
+    {
+     "at": 1,
+     "why": "줄이라는데 키움",
+     "actions": [
+      {
+       "do": "key",
+       "keys": "S"
+      },
+      {
+       "do": "type",
+       "text": "2"
+      },
+      {
+       "do": "key",
+       "keys": "ENTER"
+      }
+     ]
+    },
+    {
+     "at": 2,
+     "why": "위아래 대신 옆(X)으로 옮김",
+     "actions": [
+      {
+       "do": "key",
+       "keys": "G X"
+      },
+      {
+       "do": "type",
+       "text": "1"
+      },
+      {
+       "do": "key",
+       "keys": "ENTER"
+      }
+     ]
+    },
+    {
+     "at": 2,
+     "why": "공을 손잡이 밖까지 너무 내림",
+     "actions": [
+      {
+       "do": "key",
+       "keys": "G Z"
+      },
+      {
+       "do": "type",
+       "text": "-12"
+      },
+      {
+       "do": "key",
+       "keys": "ENTER"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "label": "join-parts",
+   "ops": [
+    [
+     {
+      "do": "key",
+      "keys": "A"
+     }
+    ],
+    [
+     {
+      "do": "key",
+      "keys": "Ctrl+J"
+     }
+    ]
+   ],
+   "wrong": [
+    {
+     "at": 0,
+     "why": "모두 고르기 대신 Alt + A로 모두 풀기(같은 조작 이름)",
+     "actions": [
+      {
+       "do": "key",
+       "keys": "Alt+A"
+      }
+     ]
+    },
+    {
+     "at": 1,
+     "why": "합치기 대신 H로 숨기기",
+     "actions": [
+      {
+       "do": "key",
+       "keys": "H"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "label": "apply-scale",
+   "ops": [
+    [
+     {
+      "do": "menu",
+      "path": "Object > Apply > Scale"
+     }
+    ]
+   ],
+   "wrong": [
+    {
+     "at": 0,
+     "why": "Scale 대신 Rotation을 확정(같은 조작 이름)",
+     "actions": [
+      {
+       "do": "menu",
+       "path": "Object > Apply > Rotation"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "label": "bevel-edges",
+   "ops": [
+    [
+     {
+      "do": "operator",
+      "op": "object.modifier_add",
+      "props": {
+       "type": "BEVEL"
+      }
+     }
+    ],
+    [
+     {
+      "do": "set",
+      "owner": "C.object.modifiers['Bevel']",
+      "prop": "width",
+      "value": 0.02
+     },
+     {
+      "do": "operator",
+      "op": "tutor.practice_move",
+      "props": {
+       "action": "next"
+      }
+     }
+    ]
+   ],
+   "wrong": [
+    {
+     "at": 0,
+     "why": "Bevel 대신 Subdivision Surface를 더함",
+     "actions": [
+      {
+       "do": "operator",
+       "op": "object.modifier_add",
+       "props": {
+        "type": "SUBSURF"
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "label": "color-parts",
+   "ops": [
+    [
+     {
+      "do": "set",
+      "owner": "C.object",
+      "prop": "active_material_index",
+      "value": 0
+     },
+     {
+      "do": "operator",
+      "op": "object.material_slot_remove",
+      "props": {}
+     }
+    ],
+    [
+     {
+      "do": "operator",
+      "op": "object.material_slot_add",
+      "props": {}
+     },
+     {
+      "do": "operator",
+      "op": "material.new",
+      "props": {}
+     }
+    ],
+    [
+     {
+      "do": "operator",
+      "op": "tutor.practice_move",
+      "props": {
+       "action": "next"
+      }
+     }
+    ],
+    [
+     {
+      "do": "operator",
+      "op": "tutor.practice_move",
+      "props": {
+       "action": "next"
+      }
+     }
+    ],
+    [
+     {
+      "do": "key",
+      "keys": "TAB"
+     }
+    ],
+    [
+     {
+      "do": "key",
+      "keys": "3"
+     },
+     {
+      "do": "key",
+      "keys": "A"
+     },
+     {
+      "do": "key",
+      "keys": "HOME"
+     },
+     {
+      "do": "click",
+      "at": [
+       0,
+       -0.24,
+       -5
+      ]
+     },
+     {
+      "do": "key",
+      "keys": "Ctrl+L"
+     }
+    ],
+    [
+     {
+      "do": "set",
+      "owner": "C.object",
+      "prop": "active_material_index",
+      "value": 1
+     },
+     {
+      "do": "operator",
+      "op": "object.material_slot_assign",
+      "props": {}
+     }
+    ]
+   ],
+   "wrong": [
+    {
+     "at": 0,
+     "why": "빈 칸 대신 이름 있는 칸(Material)을 지움",
+     "actions": [
+      {
+       "do": "set",
+       "owner": "C.object",
+       "prop": "active_material_index",
+       "value": 1
+      },
+      {
+       "do": "operator",
+       "op": "object.material_slot_remove",
+       "props": {}
+      }
+     ]
+    },
+    {
+     "at": 1,
+     "why": "+ 버튼으로 칸만 만들고 New를 누르지 않음",
+     "actions": [
+      {
+       "do": "operator",
+       "op": "object.material_slot_add",
+       "props": {}
+      }
+     ]
+    },
+    {
+     "at": 5,
+     "why": "면 하나만 누르고 Ctrl + L을 하지 않음",
+     "actions": [
+      {
+       "do": "key",
+       "keys": "3"
+      },
+      {
+       "do": "key",
+       "keys": "A"
+      },
+      {
+       "do": "key",
+       "keys": "HOME"
+      },
+      {
+       "do": "click",
+       "at": [
+        0,
+        -0.24,
+        -5
+       ]
+      }
+     ]
+    },
+    {
+     "at": 6,
+     "why": "갈색 칸이 아니라 첫 칸을 고른 채 Assign",
+     "actions": [
+      {
+       "do": "set",
+       "owner": "C.object",
+       "prop": "active_material_index",
+       "value": 0
+      },
+      {
+       "do": "operator",
+       "op": "object.material_slot_assign",
+       "props": {}
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "label": "export-gltf",
+   "ops": [
+    [
+     {
+      "do": "key",
+      "keys": "TAB"
+     }
+    ],
+    [
+     {
+      "do": "operator",
+      "op": "tutor.practice_move",
+      "props": {
+       "action": "next"
+      }
+     }
+    ],
+    [
+     {
+      "do": "operator",
+      "op": "export_scene.gltf",
+      "props": {
+       "filepath": "sword.glb",
+       "export_format": "GLB",
+       "export_apply": true
+      }
+     }
+    ]
+   ],
+   "wrong": [
+    {
+     "at": 2,
+     "why": "glTF 대신 OBJ로 내보냄",
+     "actions": [
+      {
+       "do": "operator",
+       "op": "wm.obj_export",
+       "props": {
+        "filepath": "sword.obj"
+       }
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

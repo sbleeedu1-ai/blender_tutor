@@ -1,0 +1,102 @@
+{
+ "id": "G07",
+ "question": "3ds Max에서는 카메라가 없으면 F12 누르면 지금 보고 있는 시점 그대로 렌더가 됐거든요. 블렌더에서도 카메라 없이 지금 뷰포트에서 보고 있는 그 각도 그대로 F12 렌더를 할 수 있나요? 지금 장면에는 카메라가 없어요.",
+ "core": [
+  "Blender의 F12 렌더(Render Image)는 늘 장면의 카메라(Scene의 Camera)로 찍는다. 카메라가 없으면 렌더되지 않고, 뷰포트 시점 그대로 F12로 렌더하는 설정은 없다",
+  "Shift + A > Camera로 카메라를 하나 넣고, 원하는 시점에서 View > Align View > Align Active Camera to View(Ctrl + Alt + Numpad 0)를 하면 카메라가 지금 보던 시점으로 옮겨진다. 그다음 F12",
+  "View > Render Viewport Preview는 뷰포트 그림을 그대로 찍는 것이라 렌더 엔진의 렌더와 다르다. 자주 바꾼다면 카메라 시점에서 사이드바 View 탭의 Lock Camera to View를 켜고 둘러보면 카메라가 따라 움직인다"
+ ],
+ "refs": [
+  "https://docs.blender.org/manual/en/5.2/editors/3dview/navigate/align.html",
+  "https://docs.blender.org/manual/en/5.2/editors/3dview/navigate/camera_view.html",
+  "https://docs.blender.org/manual/en/5.2/interface/window_system/topbar.html#render-menu",
+  "https://docs.blender.org/manual/en/5.2/scene_layout/scene/properties.html#scene"
+ ],
+ "scene": "dv5_G07_no_camera",
+ "language": "en_US",
+ "kind": "scene",
+ "setup": [],
+ "checks": [
+  {
+   "name": "장면에 렌더할 카메라가 있음",
+   "expr": "C.scene.camera is not None and C.scene.camera.type == 'CAMERA'"
+  },
+  {
+   "name": "카메라가 처음 보던 뷰포트 시점 그대로(눈 위치·보는 방향)",
+   "expr": "(C.scene.camera.matrix_world.translation - __import__('mathutils').Vector((-5.01, -5.9707, 4.5))).length < 0.05 and (C.scene.camera.matrix_world.to_3x3() @ __import__('mathutils').Vector((0, 0, -1))).dot(__import__('mathutils').Vector((0.5567, 0.6634, -0.5))) > 0.999"
+  },
+  {
+   "name": "F12 렌더가 됨(카메라로 렌더해 그림이 나옴)",
+   "expr": "render_stats()['luma'] >= 0"
+  }
+ ],
+ "good": {
+  "Shift+A > Camera 뒤 Ctrl+Alt+Num0": [
+   {
+    "do": "key",
+    "keys": "Shift+A"
+   },
+   {
+    "do": "pick",
+    "label": "Camera"
+   },
+   {
+    "do": "key",
+    "keys": "Ctrl+Alt+Num0"
+   }
+  ],
+  "Shift+A > Camera 뒤 F3 Align Active Camera to View": [
+   {
+    "do": "key",
+    "keys": "Shift+A"
+   },
+   {
+    "do": "pick",
+    "label": "Camera"
+   },
+   {
+    "do": "search",
+    "name": "Align Active Camera to View"
+   }
+  ]
+ },
+ "bad": {
+  "카메라 없이 Ctrl+Alt+Num0": [
+   {
+    "do": "key",
+    "keys": "Ctrl+Alt+Num0"
+   }
+  ],
+  "Shift+A > Camera만(커서 자리에 그대로)": [
+   {
+    "do": "key",
+    "keys": "Shift+A"
+   },
+   {
+    "do": "pick",
+    "label": "Camera"
+   }
+  ],
+  "Shift+A > Camera 뒤 Num0(카메라 시점으로 들어가기만)": [
+   {
+    "do": "key",
+    "keys": "Shift+A"
+   },
+   {
+    "do": "pick",
+    "label": "Camera"
+   },
+   {
+    "do": "key",
+    "keys": "Num0"
+   }
+  ],
+  "Num0만": [
+   {
+    "do": "key",
+    "keys": "Num0"
+   }
+  ]
+ },
+ "notes": "원글(해외 포럼, 5.0 무렵)은 '3ds Max처럼 카메라가 없으면 F12가 지금 원근 시점을 렌더하게 할 수 있나'이고 답은 카메라를 넣고 Ctrl+Alt+Num0(Align Active Camera to View), 또는 Lock Camera to View, 5.0의 Render Viewport Preview(뷰포트 그림)였다. 질문자는 그것은 렌더 엔진의 렌더가 아니라고 했으므로 결과로 치지 않는다. 장면은 기본 장면에서 Camera를 지우고 3D View를 앞 왼쪽 위의 원근 시점(view_location 0, 거리 9, 회전 Euler 60·0·-40°)으로 둔 상태. 결과는 장면 카메라가 있는지, 그 카메라가 처음 시점의 눈 위치(-5.01, -5.97, 4.5)에 같은 방향을 보는지(스크립트가 출력한 값), 그 카메라로 작게 렌더가 되는지로 잰다. 카메라만 넣거나 Num0으로 들어가기만 하면 카메라가 원점에 있어 떨어지고, 카메라 없이 Ctrl+Alt+Num0은 아무것도 못 한다."
+}

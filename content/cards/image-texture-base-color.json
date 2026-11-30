@@ -1,0 +1,74 @@
+{
+  "id": "image-texture-base-color",
+  "situation": [
+    "나무 사진을 물체 표면에 입히고 싶어요",
+    "이미지 텍스처를 재질 색으로 쓰는 법이 궁금해요",
+    "PNG 그림을 큐브에 붙이려면 어떻게 하나요"
+  ],
+  "search": "image texture node base color principled bsdf shader editor open image link",
+  "cause": "그림은 재질의 노드로 넣는다. Image Texture 노드에 그림 파일을 열고 그 Color 출력을 Principled BSDF의 Base Color 입력에 이어야 표면 색이 된다. 그림 파일을 3D 화면에 끌어 놓으면 재질이 아니라 이미지 Empty가 생긴다.",
+  "steps": [
+    "물체를 고르고 위쪽 탭에서 `Shading`(쉐이딩함) 작업 공간을 연다(아래쪽이 Shader Editor(셰이더 에디터)다). 물체에 재질이 없으면 Shader Editor 머리줄의 `New`(새로운)로 만든다",
+    "Shader Editor에서 `Shift+A` > `Texture`(텍스처) > `Image Texture`(이미지 텍스처)를 고르고 클릭해 놓는다",
+    "Image Texture 노드의 `Open`(열기) 단추를 눌러 그림 파일을 고른다",
+    "Image Texture 노드의 `Color`(색상) 출력 점을 끌어 Principled BSDF(프린시플드 BSDF)의 `Base Color`(베이스 색상) 입력 점에 놓는다"
+  ],
+  "check": "Material Preview(머티리얼 미리보기)로 보면 물체 표면에 그림이 보인다",
+  "not": "그림이 늘어나거나 뭉개져 보이면 UV 펼치기 문제다(UV 펼치기 카드). Solid 셰이딩에서는 그림이 안 보인다",
+  "refs": [
+    "https://docs.blender.org/manual/en/5.2/render/shader_nodes/textures/image.html",
+    "https://docs.blender.org/manual/en/5.2/editors/shader_editor.html"
+  ],
+  "bench": {
+    "scene": "card_image_texture",
+    "setup": [],
+    "actions": [
+      {
+        "do": "select_objects",
+        "names": [
+          "Cube"
+        ]
+      },
+      {
+        "do": "add_node",
+        "tree": "D.materials['Material'].node_tree",
+        "type": "ShaderNodeTexImage",
+        "label": "Image Texture"
+      },
+      {
+        "do": "operator",
+        "op": "image.open",
+        "props": {
+          "filepath": "wood.png"
+        },
+        "label": "Open"
+      },
+      {
+        "do": "set",
+        "owner": "D.materials['Material'].node_tree.nodes['Image Texture']",
+        "prop": "image",
+        "value": {
+          "id": "images",
+          "name": "wood.png"
+        },
+        "label": "Image"
+      },
+      {
+        "do": "link",
+        "tree": "D.materials['Material'].node_tree",
+        "from": "Image Texture.Color",
+        "to": "Principled BSDF.Base Color"
+      }
+    ],
+    "checks": [
+      {
+        "name": "큐브 재질의 Base Color가 그림을 읽는 노드에서 온다",
+        "expr": "(lambda l: bool(l) and l[0].from_node.type == 'TEX_IMAGE' and l[0].from_node.image is not None and l[0].from_node.image.size[0] > 0)(obj('Cube').active_material.node_tree.nodes['Principled BSDF'].inputs['Base Color'].links)"
+      },
+      {
+        "name": "그 재질이 Material Output에 이어진 채다",
+        "expr": "obj('Cube').active_material.node_tree.nodes['Material Output'].inputs['Surface'].links[0].from_node.type == 'BSDF_PRINCIPLED'"
+      }
+    ]
+  }
+}

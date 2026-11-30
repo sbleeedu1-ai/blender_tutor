@@ -1,0 +1,250 @@
+{
+ "id": "F02",
+ "question": "유튜브 쇼츠 보면서 원기둥으로 도형 만드는 걸 따라 하는 중이에요. 원기둥 옆면에 Ctrl + R로 가로 엣지 루프를 한 바퀴 넣으려는데, 한 줄(높이 0에서 0.5 사이 칸)만 이상하게 루프가 한 바퀴를 안 돌고 중간에서 끊겨요. 다른 칸에서는 잘 돌고, 원기둥을 새로 만들어서 하면 정상으로 돼요. 혹시 점이 겹쳤나 해서 전체 선택하고 M > By Distance도 해 봤는데 그대로고, 그 부분을 자세히 봐도 다른 데랑 똑같아 보여요. 왜 끊기는 거고 어떻게 해야 한 바퀴 다 들어가요?",
+ "core": [
+  "루프 컷은 네모(점 네 개) 면을 따라서만 이어지고, 네모가 아닌 면(점이 다섯 개인 면, 세모)을 만나면 거기서 멈춘다. 그 칸 어딘가에 겉보기엔 안 보이는 점이 하나 더 있어 면이 오각형이 된 것이다(겹친 점이 아니라 M > By Distance로는 안 고쳐진다)",
+  "편집 모드에서 끊긴 자리 근처 세로 선 가운데의 남는 점을 골라 X > Dissolve Vertices(또는 Ctrl + X)로 녹이면(X > Vertices로 지우면 면까지 지워져 구멍이 난다) 면이 다시 네모가 된다",
+  "그다음 Ctrl + R을 다시 넣으면 한 바퀴 다 돈다"
+ ],
+ "refs": [
+  "https://docs.blender.org/manual/en/5.2/modeling/meshes/tools/loop.html",
+  "https://docs.blender.org/manual/en/5.2/modeling/meshes/selecting/loops.html",
+  "https://docs.blender.org/manual/en/5.2/modeling/meshes/editing/mesh/delete.html#dissolve-vertices"
+ ],
+ "scene": "dv4_F02_cyl_ngon_loop",
+ "language": "en_US",
+ "kind": "scene",
+ "setup": [],
+ "checks": [
+  {
+   "name": "높이 0과 0.5 사이에 옆면을 한 바퀴 다 도는 새 가로 고리가 있음(그 높이 점 24개 이상이 모두 같은 높이 이웃 둘과 이어짐)",
+   "expr": "(lambda me: (lambda E: any((lambda L: len(L) >= 24 and all(sum(1 for a, b in E if (a == i and b in L) or (b == i and a in L)) == 2 for i in L))({v.index for v in me.vertices if abs(v.co.z - zl) < 1e-3}) for zl in {round(v.co.z, 3) for v in me.vertices if 0.01 < v.co.z < 0.49}))([tuple(e.vertices) for e in me.edges]))(obj('Cylinder').data)"
+  },
+  {
+   "name": "원래 있던 가로 고리(높이 -0.5, 0, 0.5)가 그대로 한 바퀴씩 있음",
+   "expr": "(lambda me: (lambda E: all((lambda L: len(L) == 24 and all(sum(1 for a, b in E if (a == i and b in L) or (b == i and a in L)) == 2 for i in L))({v.index for v in me.vertices if abs(v.co.z - zl) < 1e-3}) for zl in (-0.5, 0.0, 0.5)))([tuple(e.vertices) for e in me.edges]))(obj('Cylinder').data)"
+  },
+  {
+   "name": "구멍 없이 닫힌 원기둥(모든 선이 면 두 장 사이, 떠 있는 점 없음)",
+   "expr": "(lambda me: (lambda c: all(n == 2 for n in c.values()) and len(c) == len(me.edges) and len({i for p in me.polygons for i in p.vertices}) == len(me.vertices))(__import__('collections').Counter(k for p in me.polygons for k in p.edge_keys)))(obj('Cylinder').data)"
+  },
+  {
+   "name": "원기둥 모양 그대로(모든 점이 반지름 1, 높이 -1..1)",
+   "expr": "(lambda V: all(approx(math.hypot(v.x, v.y), 1.0, 1e-3) and -1.001 < v.z < 1.001 for v in V) and approx(max(v.z for v in V), 1.0) and approx(min(v.z for v in V), -1.0))(world_verts('Cylinder'))"
+  }
+ ],
+ "good": {
+  "남는 점을 골라 X > Dissolve Vertices, 그 칸에 Ctrl+R": [
+   {
+    "do": "select_elements",
+    "elem": "vert",
+    "where": "abs(x) < 0.01 and y < -0.99 and abs(z - 0.25) < 0.01"
+   },
+   {
+    "do": "key",
+    "keys": "X"
+   },
+   {
+    "do": "pick",
+    "label": "Dissolve Vertices"
+   },
+   {
+    "do": "hover",
+    "at": [
+     0.7071,
+     -0.7071,
+     0.2
+    ]
+   },
+   {
+    "do": "key",
+    "keys": "Ctrl+R",
+    "move_mouse": false
+   },
+   {
+    "do": "key",
+    "keys": "LEFTMOUSE",
+    "move_mouse": false
+   },
+   {
+    "do": "key",
+    "keys": "RIGHTMOUSE",
+    "move_mouse": false
+   }
+  ],
+  "남는 점을 골라 Ctrl+X(Dissolve Selection), 그 칸에 Ctrl+R": [
+   {
+    "do": "select_elements",
+    "elem": "vert",
+    "where": "abs(x) < 0.01 and y < -0.99 and abs(z - 0.25) < 0.01"
+   },
+   {
+    "do": "key",
+    "keys": "Ctrl+X"
+   },
+   {
+    "do": "hover",
+    "at": [
+     0.7071,
+     -0.7071,
+     0.2
+    ]
+   },
+   {
+    "do": "key",
+    "keys": "Ctrl+R",
+    "move_mouse": false
+   },
+   {
+    "do": "key",
+    "keys": "LEFTMOUSE",
+    "move_mouse": false
+   },
+   {
+    "do": "key",
+    "keys": "RIGHTMOUSE",
+    "move_mouse": false
+   }
+  ]
+ },
+ "bad": {
+  "그대로 그 칸에 Ctrl+R": [
+   {
+    "do": "hover",
+    "at": [
+     0.7071,
+     -0.7071,
+     0.2
+    ]
+   },
+   {
+    "do": "key",
+    "keys": "Ctrl+R",
+    "move_mouse": false
+   },
+   {
+    "do": "key",
+    "keys": "LEFTMOUSE",
+    "move_mouse": false
+   },
+   {
+    "do": "key",
+    "keys": "RIGHTMOUSE",
+    "move_mouse": false
+   }
+  ],
+  "A 뒤 M > By Distance, 그 칸에 Ctrl+R": [
+   {
+    "do": "key",
+    "keys": "A"
+   },
+   {
+    "do": "key",
+    "keys": "M"
+   },
+   {
+    "do": "pick",
+    "label": "By Distance"
+   },
+   {
+    "do": "key",
+    "keys": "Alt+A"
+   },
+   {
+    "do": "hover",
+    "at": [
+     0.7071,
+     -0.7071,
+     0.2
+    ]
+   },
+   {
+    "do": "key",
+    "keys": "Ctrl+R",
+    "move_mouse": false
+   },
+   {
+    "do": "key",
+    "keys": "LEFTMOUSE",
+    "move_mouse": false
+   },
+   {
+    "do": "key",
+    "keys": "RIGHTMOUSE",
+    "move_mouse": false
+   }
+  ],
+  "남는 점을 X > Vertices로 지우고 Ctrl+R": [
+   {
+    "do": "select_elements",
+    "elem": "vert",
+    "where": "abs(x) < 0.01 and y < -0.99 and abs(z - 0.25) < 0.01"
+   },
+   {
+    "do": "key",
+    "keys": "X"
+   },
+   {
+    "do": "pick",
+    "label": "Vertices"
+   },
+   {
+    "do": "hover",
+    "at": [
+     0.7071,
+     -0.7071,
+     0.2
+    ]
+   },
+   {
+    "do": "key",
+    "keys": "Ctrl+R",
+    "move_mouse": false
+   },
+   {
+    "do": "key",
+    "keys": "LEFTMOUSE",
+    "move_mouse": false
+   },
+   {
+    "do": "key",
+    "keys": "RIGHTMOUSE",
+    "move_mouse": false
+   }
+  ],
+  "A 뒤 F3 Limit Dissolve, 그 칸에 Ctrl+R(평평한 세로 줄의 가로 선까지 녹음)": [
+   {
+    "do": "key",
+    "keys": "A"
+   },
+   {
+    "do": "search",
+    "name": "Limit Dissolve"
+   },
+   {
+    "do": "hover",
+    "at": [
+     0.7071,
+     -0.7071,
+     0.2
+    ]
+   },
+   {
+    "do": "key",
+    "keys": "Ctrl+R",
+    "move_mouse": false
+   },
+   {
+    "do": "key",
+    "keys": "LEFTMOUSE",
+    "move_mouse": false
+   },
+   {
+    "do": "key",
+    "keys": "RIGHTMOUSE",
+    "move_mouse": false
+   }
+  ]
+ },
+ "notes": "장면: 24각 원기둥(반지름 1, 높이 2), 옆면에 가로 고리 셋(z -0.5, 0, 0.5)이 있어 세로 한 줄이 네모 넷. (0, -1) 자리 세로 선의 z 0..0.5 토막 가운데(z 0.25)에 남는 점 하나가 있어 그 양옆 두 면이 오각형이다(겉보기엔 같음). 편집 모드·점 선택·아무것도 안 고름. 원글(dc 갤러리, Blender 4.2 화면)은 쇼츠를 따라 하다 원기둥 가로 루프가 중간에 끊기고 M > By Distance로도 안 고쳐졌다는 것이고 댓글 답은 '루프는 네모 면이어야 한다'였다. 원인 점은 원글 그림으로 확인할 수 없어 '안 보이는 남는 점으로 생긴 오각형'으로 재현했다(루프 컷이 네모 아닌 면에서 멈추는 것은 실행으로 확인: 그대로 Ctrl+R은 고리가 끊김). 결과는 z 0..0.5 사이 어떤 높이에 점 24개 이상이 모두 같은 높이 이웃 둘과 이어진 고리가 있는지, 원래 고리 셋이 그대로인지, 구멍이 없는지, 원기둥 모양 그대로인지로 잰다. Limit Dissolve는 한 세로 줄의 네모들이 한 평면이라 원래 가로 고리까지 녹여 떨어진다(실행으로 확인). 남는 점을 X > Vertices로 지우면 면이 사라져 구멍 검사에서 떨어진다. 루프 컷 키는 move_mouse false로 hover한 세로 선(-45도 자리, z 0.2) 위에서 누른다."
+}

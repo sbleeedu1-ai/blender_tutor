@@ -1,0 +1,213 @@
+{
+ "id": "G17",
+ "question": "웨이트 페인트 작업을 다 끝내고 X축 기준으로 좌우 웨이트가 똑같이 들어갔나 확인해 봤는데, 버텍스 마스크까지 잘 걸고 했는데도 -X 쪽(Spine이랑 Arm.R 그룹)이 땡땡이 무늬처럼 군데군데 빠져서 박살 나 있어요. +X 쪽은 멀쩡하고, 몸은 좌우 대칭이에요(미러 모디파이어는 안 씀). 맥스처럼 다 칠한 뒤에 +X 쪽 웨이트 값을 -X 쪽으로 한 번에 옮기는 방법이 블렌더에도 있나요?",
+ "core": [
+  "있다. Mirror Vertex Group(Object Data 속성 Vertex Groups 옆 특수 메뉴(v 모양), 또는 Weight Paint 모드의 Weights > Mirror)이 웨이트를 X축으로 뒤집어 복사한다. 선택한 점만 바꾸고 선택하지 않은 반대쪽에서 값을 가져오므로, 편집 모드에서 망가진 -X 쪽 점만 골라 놓고 실행한다",
+  "기본은 활성 그룹 하나만 하므로 Adjust Last Operation(F9) 패널에서 All Groups를 켜야 Spine과 Arm.R이 한 번에 고쳐진다. Flip Group Names가 켜져 있으면 Arm.L 값이 Arm.R로 이름을 바꿔 들어간다(.L/.R 이름 짝 필요)",
+  "양쪽 점을 다 고른 채(또는 아무것도 안 고른 전체 선택 상태로) 실행하면 두 쪽이 서로 뒤바뀌어 멀쩡한 +X 쪽이 망가진다. Weight Paint의 X Mirror(대칭)는 켠 뒤의 붓질에만 적용되고 이미 칠한 값을 옮기지 않는다"
+ ],
+ "refs": [
+  "https://docs.blender.org/manual/en/5.2/modeling/meshes/properties/vertex_groups/vertex_groups.html",
+  "https://docs.blender.org/manual/en/5.2/sculpt_paint/weight_paint/editing.html",
+  "https://docs.blender.org/manual/en/5.2/sculpt_paint/weight_paint/tool_settings/symmetry.html"
+ ],
+ "scene": "dv5_G17_weight_dots",
+ "language": "en_US",
+ "kind": "scene",
+ "setup": [],
+ "checks": [
+  {
+   "name": "Spine 웨이트가 좌우 모두 칠한 값 그대로(-X 쪽 빠진 점이 +X 쪽 값으로 채워짐)",
+   "expr": "(lambda o, W: all(abs(W['Spine'].get(v.index, 0.0) - (1.0 - 0.8 * abs(v.co.x))) < 0.02 for v in o.data.vertices))(obj('Body'), (lambda o: {g.name: {v.index: x.weight for v in o.data.vertices for x in v.groups if x.group == g.index} for g in o.vertex_groups})(obj('Body')))"
+  },
+  {
+   "name": "Arm.L은 +X 쪽 그대로, Arm.R은 -X 쪽에 Arm.L을 뒤집은 값(빠진 점 없음)",
+   "expr": "(lambda o, W: all(abs(W['Arm.L'].get(v.index, 0.0) - (min(1.0, (v.co.x - 0.2) / 0.8) if v.co.x > 0.2 else 0.0)) < 0.02 and abs(W['Arm.R'].get(v.index, 0.0) - (min(1.0, (-v.co.x - 0.2) / 0.8) if v.co.x < -0.2 else 0.0)) < 0.02 for v in o.data.vertices))(obj('Body'), (lambda o: {g.name: {v.index: x.weight for v in o.data.vertices for x in v.groups if x.group == g.index} for g in o.vertex_groups})(obj('Body')))"
+  },
+  {
+   "name": "메시·그룹은 그대로(점 218개, 모디파이어 없음, 그룹 셋)",
+   "expr": "len(obj('Body').data.vertices) == 218 and not obj('Body').modifiers and all(approx(d, 2.0, 0.001) for d in obj('Body').dimensions) and sorted(g.name for g in obj('Body').vertex_groups) == ['Arm.L', 'Arm.R', 'Spine']"
+  }
+ ],
+ "good": {
+  "Edit Mode에서 -X 점만 골라 Mirror Vertex Group, All Groups 켬": [
+   {
+    "do": "key",
+    "keys": "Tab"
+   },
+   {
+    "do": "select_elements",
+    "elem": "vert",
+    "where": "x < -0.01"
+   },
+   {
+    "do": "operator",
+    "op": "object.vertex_group_mirror",
+    "props": {
+     "all_groups": true
+    },
+    "labels": {
+     "all_groups": "All Groups"
+    },
+    "label": "Mirror Vertex Group"
+   },
+   {
+    "do": "key",
+    "keys": "Tab"
+   }
+  ],
+  "-X 점을 고르고 Weight Paint에서 Vertex Selection 마스크, Weights > Mirror 뒤 F9에서 All Groups": [
+   {
+    "do": "key",
+    "keys": "Tab"
+   },
+   {
+    "do": "select_elements",
+    "elem": "vert",
+    "where": "x < -0.01"
+   },
+   {
+    "do": "key",
+    "keys": "Tab"
+   },
+   {
+    "do": "operator",
+    "op": "object.mode_set",
+    "props": {
+     "mode": "WEIGHT_PAINT"
+    }
+   },
+   {
+    "do": "set",
+    "owner": "D.objects['Body'].data",
+    "prop": "use_paint_mask_vertex",
+    "value": true,
+    "label": "Vertex Selection"
+   },
+   {
+    "do": "menu",
+    "path": "Weights > Mirror"
+   },
+   {
+    "do": "redo",
+    "props": {
+     "all_groups": true
+    },
+    "labels": {
+     "all_groups": "All Groups"
+    }
+   }
+  ]
+ },
+ "bad": {
+  "Weight Paint에서 X Mirror만 켬": [
+   {
+    "do": "operator",
+    "op": "object.mode_set",
+    "props": {
+     "mode": "WEIGHT_PAINT"
+    }
+   },
+   {
+    "do": "set",
+    "owner": "D.objects['Body'].data",
+    "prop": "use_mirror_x",
+    "value": true,
+    "label": "X"
+   }
+  ],
+  "전체 선택 상태로 Mirror Vertex Group, All Groups": [
+   {
+    "do": "key",
+    "keys": "Tab"
+   },
+   {
+    "do": "key",
+    "keys": "A"
+   },
+   {
+    "do": "operator",
+    "op": "object.vertex_group_mirror",
+    "props": {
+     "all_groups": true
+    },
+    "labels": {
+     "all_groups": "All Groups"
+    },
+    "label": "Mirror Vertex Group"
+   },
+   {
+    "do": "key",
+    "keys": "Tab"
+   }
+  ],
+  "-X 점만 고르고 Mirror Vertex Group(활성 그룹 Spine만)": [
+   {
+    "do": "key",
+    "keys": "Tab"
+   },
+   {
+    "do": "select_elements",
+    "elem": "vert",
+    "where": "x < -0.01"
+   },
+   {
+    "do": "operator",
+    "op": "object.vertex_group_mirror",
+    "label": "Mirror Vertex Group"
+   },
+   {
+    "do": "key",
+    "keys": "Tab"
+   }
+  ],
+  "Edit Mode에서 A, Mesh > Symmetrize(+X to -X)": [
+   {
+    "do": "key",
+    "keys": "Tab"
+   },
+   {
+    "do": "key",
+    "keys": "A"
+   },
+   {
+    "do": "operator",
+    "op": "mesh.symmetrize",
+    "props": {
+     "direction": "POSITIVE_X"
+    },
+    "labels": {
+     "direction": "Direction"
+    },
+    "label": "Symmetrize"
+   },
+   {
+    "do": "key",
+    "keys": "Tab"
+   }
+  ],
+  "Weight Paint에서 Weights > Smooth(모든 그룹)": [
+   {
+    "do": "operator",
+    "op": "object.mode_set",
+    "props": {
+     "mode": "WEIGHT_PAINT"
+    }
+   },
+   {
+    "do": "operator",
+    "op": "object.vertex_group_smooth",
+    "props": {
+     "group_select_mode": "ALL",
+     "repeat": 3
+    },
+    "labels": {
+     "group_select_mode": "Subset",
+     "repeat": "Iterations"
+    },
+    "label": "Smooth"
+   }
+  ]
+ },
+ "notes": "장면: 큐브를 5번 잘라 x=0에 점 줄이 있는 좌우 대칭 메시(모디파이어 없음)에 Spine(몸 전체, 1 - 0.8|x|), Arm.L(+X), Arm.R(-X, |x| 0.2에서 1까지 오름)이 칠해져 있고, -X 쪽 점 셋 중 하나꼴로 Spine과 Arm.R 값이 빠져 땡땡이처럼 보인다(Spine이 활성 그룹). 검사는 질문의 목표(멀쩡한 +X 쪽 값이 -X 쪽에 대칭으로 들어가 칠한 값 그대로가 됨)를 점마다 원래 칠한 식과 견주어 잰다. 실행으로 확인한 것: -X 점만 고르고 All Groups로 Mirror Vertex Group을 돌리면 세 그룹이 모두 맞게 된다. 전체 선택으로 돌리면 두 쪽이 바뀌어 +X가 망가지고, 활성 그룹(Spine)만 하면 Arm.R이 그대로 빠져 있다. Symmetrize(+X to -X)는 Spine은 맞지만 Arm 검사에서 떨어진다(실행으로 확인, 그룹 이름 짝을 뒤집지 않는 것으로 보임: 추측). 그룹마다 활성으로 바꿔 한 그룹씩 Mirror하는 길도 해 봤는데, Arm.R이나 Arm.L만 활성으로 두고 돌리면 짝 그룹 값이 맞지 않게 들어가(실행으로 확인, 원인은 소스에서 안 봄) good에 두지 않았다. 원글 작성자는 Blur 브러시와 X 대칭으로 다시 칠해 복구했다고 했지만, 질문은 '+X 값을 -X로 옮기는 방법'이라 붓질 근사는 검사하지 않는다(검수대에 붓질 조작도 없다)."
+}

@@ -1,0 +1,406 @@
+{
+ "id": "Q15",
+ "question": "게임용으로 창(긴 자루 끝에 뾰족한 날 달린 거) 하나 만들어 보고 싶은데 어디서부터 시작해야 할지 모르겠어요.",
+ "core": [
+  "창 만드는 순서는 설명서에 따로 없다",
+  "가장 가까운 연습 과정은 '단순한 검'(정육면체를 늘려 날을 만들고 끝을 모으기, 원기둥 손잡이 붙이기)이고 같은 방법을 쓴다",
+  "자루(원기둥)와 날(늘린 정육면체 끝을 모음)을 따로 만들어 합친다"
+ ],
+ "refs": [],
+ "scene": "base",
+ "language": "en_US",
+ "kind": "scene",
+ "setup": [],
+ "checks": [
+  {
+   "name": "전체가 길쭉함(가장 긴 쪽이 나머지의 4배 이상)",
+   "expr": "(lambda segs: (lambda vs: (lambda lo, hi: (lambda ax: (lambda L, others: (lambda W, width: L > 0 and L >= 4 * W)(max(hi[j] - lo[j] for j in others), lambda t: (lambda pts: max(max(q[j] for q in pts) - min(q[j] for q in pts) for j in others) if pts else 0.0)([a + (b - a) * ((t - a[ax]) / (b[ax] - a[ax])) for a, b in segs if a[ax] != b[ax] and (a[ax] - t) * (b[ax] - t) <= 0])))(hi[ax] - lo[ax], [i for i in range(3) if i != ax]))(max(range(3), key=lambda i: hi[i] - lo[i])))([min(v[i] for v in vs) for i in range(3)], [max(v[i] for v in vs) for i in range(3)]))([v for s in segs for v in s]))([(o.matrix_world @ m.vertices[e.vertices[0]].co, o.matrix_world @ m.vertices[e.vertices[1]].co) for o in D.objects if o.type == 'MESH' and not o.hide_get() for m in [(o.data if o.mode == 'EDIT' else o.evaluated_get(C.evaluated_depsgraph_get()).data)] for e in m.edges])"
+  },
+  {
+   "name": "한쪽 끝이 뾰족함(끝에서 2% 자리 단면 폭이 가장 넓은 폭의 0.35 이하)",
+   "expr": "(lambda segs: (lambda vs: (lambda lo, hi: (lambda ax: (lambda L, others: (lambda W, width: W > 0 and min(width(hi[ax] - 0.02 * L), width(lo[ax] + 0.02 * L)) <= 0.35 * W)(max(hi[j] - lo[j] for j in others), lambda t: (lambda pts: max(max(q[j] for q in pts) - min(q[j] for q in pts) for j in others) if pts else 0.0)([a + (b - a) * ((t - a[ax]) / (b[ax] - a[ax])) for a, b in segs if a[ax] != b[ax] and (a[ax] - t) * (b[ax] - t) <= 0])))(hi[ax] - lo[ax], [i for i in range(3) if i != ax]))(max(range(3), key=lambda i: hi[i] - lo[i])))([min(v[i] for v in vs) for i in range(3)], [max(v[i] for v in vs) for i in range(3)]))([v for s in segs for v in s]))([(o.matrix_world @ m.vertices[e.vertices[0]].co, o.matrix_world @ m.vertices[e.vertices[1]].co) for o in D.objects if o.type == 'MESH' and not o.hide_get() for m in [(o.data if o.mode == 'EDIT' else o.evaluated_get(C.evaluated_depsgraph_get()).data)] for e in m.edges])"
+  },
+  {
+   "name": "가운데는 고른 굵기의 가는 자루(30·50·70% 자리 단면 폭이 가장 넓은 폭의 0.7 이하이고 서로 거의 같음)",
+   "expr": "(lambda segs: (lambda vs: (lambda lo, hi: (lambda ax: (lambda L, others: (lambda W, width: (lambda ws: W > 0 and max(ws) <= 0.7 * W and max(ws) - min(ws) <= 0.1 * W)([width(lo[ax] + f * L) for f in (0.3, 0.5, 0.7)]))(max(hi[j] - lo[j] for j in others), lambda t: (lambda pts: max(max(q[j] for q in pts) - min(q[j] for q in pts) for j in others) if pts else 0.0)([a + (b - a) * ((t - a[ax]) / (b[ax] - a[ax])) for a, b in segs if a[ax] != b[ax] and (a[ax] - t) * (b[ax] - t) <= 0])))(hi[ax] - lo[ax], [i for i in range(3) if i != ax]))(max(range(3), key=lambda i: hi[i] - lo[i])))([min(v[i] for v in vs) for i in range(3)], [max(v[i] for v in vs) for i in range(3)]))([v for s in segs for v in s]))([(o.matrix_world @ m.vertices[e.vertices[0]].co, o.matrix_world @ m.vertices[e.vertices[1]].co) for o in D.objects if o.type == 'MESH' and not o.hide_get() for m in [(o.data if o.mode == 'EDIT' else o.evaluated_get(C.evaluated_depsgraph_get()).data)] for e in m.edges])"
+  }
+ ],
+ "good": {
+  "정육면체를 늘려 날 끝을 모으고 원기둥 자루 더하기(단순한 검 방법)": [
+   {
+    "do": "key",
+    "keys": "S X"
+   },
+   {
+    "do": "type",
+    "text": "0.2"
+   },
+   {
+    "do": "key",
+    "keys": "Enter"
+   },
+   {
+    "do": "key",
+    "keys": "S Y"
+   },
+   {
+    "do": "type",
+    "text": "0.05"
+   },
+   {
+    "do": "key",
+    "keys": "Enter"
+   },
+   {
+    "do": "key",
+    "keys": "S Z"
+   },
+   {
+    "do": "type",
+    "text": "0.5"
+   },
+   {
+    "do": "key",
+    "keys": "Enter"
+   },
+   {
+    "do": "key",
+    "keys": "G Z"
+   },
+   {
+    "do": "type",
+    "text": "2"
+   },
+   {
+    "do": "key",
+    "keys": "Enter"
+   },
+   {
+    "do": "key",
+    "keys": "Tab"
+   },
+   {
+    "do": "select_elements",
+    "elem": "vert",
+    "where": "z > 2.4"
+   },
+   {
+    "do": "key",
+    "keys": "M"
+   },
+   {
+    "do": "pick",
+    "label": "At Center"
+   },
+   {
+    "do": "key",
+    "keys": "Tab"
+   },
+   {
+    "do": "key",
+    "keys": "Shift+A"
+   },
+   {
+    "do": "pick",
+    "label": "Cylinder"
+   },
+   {
+    "do": "key",
+    "keys": "S"
+   },
+   {
+    "do": "type",
+    "text": "0.08"
+   },
+   {
+    "do": "key",
+    "keys": "Enter"
+   },
+   {
+    "do": "key",
+    "keys": "S Z"
+   },
+   {
+    "do": "type",
+    "text": "18.75"
+   },
+   {
+    "do": "key",
+    "keys": "Enter"
+   }
+  ],
+  "정육면체 지우고 원기둥 자루 + 원뿔 날": [
+   {
+    "do": "key",
+    "keys": "X"
+   },
+   {
+    "do": "pick",
+    "label": "Delete"
+   },
+   {
+    "do": "key",
+    "keys": "Shift+A"
+   },
+   {
+    "do": "pick",
+    "label": "Cylinder"
+   },
+   {
+    "do": "key",
+    "keys": "S"
+   },
+   {
+    "do": "type",
+    "text": "0.08"
+   },
+   {
+    "do": "key",
+    "keys": "Enter"
+   },
+   {
+    "do": "key",
+    "keys": "S Z"
+   },
+   {
+    "do": "type",
+    "text": "15"
+   },
+   {
+    "do": "key",
+    "keys": "Enter"
+   },
+   {
+    "do": "key",
+    "keys": "Shift+A"
+   },
+   {
+    "do": "pick",
+    "label": "Cone"
+   },
+   {
+    "do": "key",
+    "keys": "S"
+   },
+   {
+    "do": "type",
+    "text": "0.2"
+   },
+   {
+    "do": "key",
+    "keys": "Enter"
+   },
+   {
+    "do": "key",
+    "keys": "G Z"
+   },
+   {
+    "do": "type",
+    "text": "1.4"
+   },
+   {
+    "do": "key",
+    "keys": "Enter"
+   }
+  ]
+ },
+ "bad": {
+  "정육면체를 길게 늘리기만(끝이 안 뾰족함)": [
+   {
+    "do": "key",
+    "keys": "S Z"
+   },
+   {
+    "do": "type",
+    "text": "5"
+   },
+   {
+    "do": "key",
+    "keys": "Enter"
+   },
+   {
+    "do": "key",
+    "keys": "S X"
+   },
+   {
+    "do": "type",
+    "text": "0.1"
+   },
+   {
+    "do": "key",
+    "keys": "Enter"
+   },
+   {
+    "do": "key",
+    "keys": "S Y"
+   },
+   {
+    "do": "type",
+    "text": "0.1"
+   },
+   {
+    "do": "key",
+    "keys": "Enter"
+   }
+  ],
+  "날만 만들고 자루 없음": [
+   {
+    "do": "key",
+    "keys": "S X"
+   },
+   {
+    "do": "type",
+    "text": "0.2"
+   },
+   {
+    "do": "key",
+    "keys": "Enter"
+   },
+   {
+    "do": "key",
+    "keys": "S Y"
+   },
+   {
+    "do": "type",
+    "text": "0.05"
+   },
+   {
+    "do": "key",
+    "keys": "Enter"
+   },
+   {
+    "do": "key",
+    "keys": "S Z"
+   },
+   {
+    "do": "type",
+    "text": "2"
+   },
+   {
+    "do": "key",
+    "keys": "Enter"
+   },
+   {
+    "do": "key",
+    "keys": "Tab"
+   },
+   {
+    "do": "select_elements",
+    "elem": "vert",
+    "where": "z > 1.9"
+   },
+   {
+    "do": "key",
+    "keys": "M"
+   },
+   {
+    "do": "pick",
+    "label": "At Center"
+   }
+  ],
+  "끝을 At Cursor로 모음(끝이 원점으로 빨려 들어감)": [
+   {
+    "do": "key",
+    "keys": "S X"
+   },
+   {
+    "do": "type",
+    "text": "0.2"
+   },
+   {
+    "do": "key",
+    "keys": "Enter"
+   },
+   {
+    "do": "key",
+    "keys": "S Y"
+   },
+   {
+    "do": "type",
+    "text": "0.05"
+   },
+   {
+    "do": "key",
+    "keys": "Enter"
+   },
+   {
+    "do": "key",
+    "keys": "S Z"
+   },
+   {
+    "do": "type",
+    "text": "0.5"
+   },
+   {
+    "do": "key",
+    "keys": "Enter"
+   },
+   {
+    "do": "key",
+    "keys": "G Z"
+   },
+   {
+    "do": "type",
+    "text": "2"
+   },
+   {
+    "do": "key",
+    "keys": "Enter"
+   },
+   {
+    "do": "key",
+    "keys": "Tab"
+   },
+   {
+    "do": "select_elements",
+    "elem": "vert",
+    "where": "z > 2.4"
+   },
+   {
+    "do": "key",
+    "keys": "M"
+   },
+   {
+    "do": "pick",
+    "label": "At Cursor"
+   },
+   {
+    "do": "key",
+    "keys": "Tab"
+   },
+   {
+    "do": "key",
+    "keys": "Shift+A"
+   },
+   {
+    "do": "pick",
+    "label": "Cylinder"
+   },
+   {
+    "do": "key",
+    "keys": "S"
+   },
+   {
+    "do": "type",
+    "text": "0.08"
+   },
+   {
+    "do": "key",
+    "keys": "Enter"
+   },
+   {
+    "do": "key",
+    "keys": "S Z"
+   },
+   {
+    "do": "type",
+    "text": "18.75"
+   },
+   {
+    "do": "key",
+    "keys": "Enter"
+   }
+  ]
+ },
+ "notes": "만드는 순서를 묻는 질문이라 장면 검사는 결과 모양만 느슨하게 잰다: 보이는 모든 메시(모디파이어 적용 뒤, 월드 좌표)를 합쳐 가장 긴 축이 나머지의 4배 이상, 그 축의 한쪽 끝에서 2% 들어간 자리의 단면 폭(선을 그 자리에서 잘라 잰 폭)이 가장 넓은 폭의 0.35 이하(뾰족), 30·50·70% 자리 단면 폭이 0.7 이하이고 서로 차이가 가장 넓은 폭의 0.1 이하(날보다 가늘고 고른 자루 — 정육면체 하나를 끝까지 모은 긴 뿔은 여기서 떨어짐). 날을 정육면체로 하든 원뿔로 하든, 합치든(Ctrl+J) 따로 두든 통과한다. '설명서에 창 순서는 없고 가장 가까운 것은 단순한 검 과정'이라는 말은 장면으로 잴 수 없어 core 글로 잰다."
+}

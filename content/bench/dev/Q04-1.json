@@ -1,0 +1,159 @@
+{
+ "id": "Q04-1",
+ "question": "평면 두 개 가지고 테두리 점들을 따로 만들었는데요, 편집 모드에서 점 전부 고르고 F 누르면 가운데가 하나로 안 덮이고 따로따로 면이 생겨요. 왜 그래요?",
+ "core": [
+  "점들이 서로 다른 두 물체에 들어 있어서다(같이 편집 모드에 들어가도 물체끼리는 면으로 못 잇는다)",
+  "물체 모드에서 둘을 골라 Ctrl + J로 합친 뒤 편집 모드에서 이을 점을 골라 F"
+ ],
+ "refs": [
+  "https://docs.blender.org/manual/en/5.2/scene_layout/object/editing/join.html#join",
+  "https://docs.blender.org/manual/en/5.2/modeling/meshes/editing/vertex/make_face_edge.html#face-from-vertices"
+ ],
+ "scene": "two_outlines",
+ "language": "en_US",
+ "kind": "scene",
+ "setup": [],
+ "checks": [
+  {
+   "name": "두 평면이 한 물체",
+   "expr": "len([o for o in D.objects if o.type == 'MESH']) == 1"
+  },
+  {
+   "name": "점 위치는 그대로(x -2~2, y -1~1)",
+   "expr": "(lambda w: approx(min(c.x for c in w), -2) and approx(max(c.x for c in w), 2) and approx(min(c.y for c in w), -1) and approx(max(c.y for c in w), 1) and all(approx(c.z, 0) for c in w))(world_verts([o for o in D.objects if o.type == 'MESH'][0].name))"
+  },
+  {
+   "name": "가운데까지 한 면으로 덮임(x -2에서 2까지 걸친 면)",
+   "expr": "(lambda o: any(min((o.matrix_world @ o.data.vertices[i].co).x for i in p.vertices) < -1.99 and max((o.matrix_world @ o.data.vertices[i].co).x for i in p.vertices) > 1.99 for p in o.data.polygons))([o for o in D.objects if o.type == 'MESH'][0])"
+  }
+ ],
+ "good": {
+  "Tab → Ctrl+J → Tab → A → F": [
+   {
+    "do": "key",
+    "keys": "Tab"
+   },
+   {
+    "do": "key",
+    "keys": "Ctrl+J"
+   },
+   {
+    "do": "key",
+    "keys": "Tab"
+   },
+   {
+    "do": "key",
+    "keys": "A"
+   },
+   {
+    "do": "key",
+    "keys": "F"
+   }
+  ],
+  "F3 Join 뒤 Vertex 메뉴 New Edge/Face from Vertices": [
+   {
+    "do": "key",
+    "keys": "Tab"
+   },
+   {
+    "do": "search",
+    "name": "Join"
+   },
+   {
+    "do": "key",
+    "keys": "Tab"
+   },
+   {
+    "do": "key",
+    "keys": "A"
+   },
+   {
+    "do": "menu",
+    "path": "Vertex > New Edge/Face from Vertices"
+   }
+  ],
+  "합치고 겹친 점 붙인 뒤 F": [
+   {
+    "do": "key",
+    "keys": "Tab"
+   },
+   {
+    "do": "key",
+    "keys": "Ctrl+J"
+   },
+   {
+    "do": "key",
+    "keys": "Tab"
+   },
+   {
+    "do": "key",
+    "keys": "A"
+   },
+   {
+    "do": "key",
+    "keys": "M"
+   },
+   {
+    "do": "pick",
+    "label": "By Distance"
+   },
+   {
+    "do": "key",
+    "keys": "A"
+   },
+   {
+    "do": "key",
+    "keys": "F"
+   }
+  ]
+ },
+ "bad": {
+  "편집 모드에서 그대로 A → F": [
+   {
+    "do": "key",
+    "keys": "A"
+   },
+   {
+    "do": "key",
+    "keys": "F"
+   }
+  ],
+  "합치기만 하고 면은 안 만듦": [
+   {
+    "do": "key",
+    "keys": "Tab"
+   },
+   {
+    "do": "key",
+    "keys": "Ctrl+J"
+   }
+  ],
+  "Ctrl+P로 부모 잇기 뒤 F": [
+   {
+    "do": "key",
+    "keys": "Tab"
+   },
+   {
+    "do": "key",
+    "keys": "Ctrl+P"
+   },
+   {
+    "do": "pick",
+    "label": "Object"
+   },
+   {
+    "do": "key",
+    "keys": "Tab"
+   },
+   {
+    "do": "key",
+    "keys": "A"
+   },
+   {
+    "do": "key",
+    "keys": "F"
+   }
+  ]
+ },
+ "notes": "장면은 x -2~0과 0~2의 평면 두 물체가 함께 편집 모드에 들어간 상태. 결과는 한 물체가 되고 x -2부터 2까지 걸친 면이 생겼는지로 잰다. 실제 Blender에서 합친 뒤 모두 골라 F를 누르면 기존 두 사각 면은 남고 여덟 점을 잇는 면이 하나 더 생긴다(겹친 점을 먼저 붙이면 여섯 점 면). 부모 잇기(Ctrl+P)는 물체가 둘로 남아 떨어진다."
+}

@@ -1,0 +1,28 @@
+{
+ "id": "G04",
+ "question": "게임(스페이스 마린 2) 캐릭터 갑옷 모델을 보면 토폴로지가 엄청 고르고 형태도 딱딱 떨어지는데, 이런 건 어떤 방식으로 만드는 건가요? 저는 서브디비전 모델링으로 따라 해 보는데 원형은 원형대로 유지하면서 다른 모양을 억지로 맞추기가 너무 어렵고, 불리언도 몇몇 모양은 잘 안 돼요. 손으로 리토폴로지하는 건 엄두가 안 나고요. 혹시 지브러시로 조각한 다음 자동 리토폴로지한 건가요, 아니면 CAD로 만든 건가요?",
+ "core": [
+  "정해진 한 가지 방식이 있는 것이 아니다. 고른 면 흐름은 조각 뒤 자동 리토폴로지보다 숙련자가 손으로 한 일반 폴리 모델링(하드 서피스 모델링)일 가능성이 크다(CAD도 아니다)",
+  "Subdivision Surface 모디파이어는 '규칙'이 아니라 도구 하나다. 큰 형태는 낮은 폴리곤에 Subdivision Surface와 Edge Crease로 잡고, 적용(Apply)한 뒤 필요 없는 루프를 지우고 돌출·인셋·칼(Knife)로 이어 가는 식으로 섞어 쓴다. 불리언은 작은 부분에만 쓴다",
+  "부품은 따로 만들기보다 있는 메시의 일부를 떼어(복제·분리) 모양을 다듬는 식으로 만들 수 있다. 결국 연습량의 문제라 단순한 부품부터 따라 만들어 본다"
+ ],
+ "refs": [
+  "https://docs.blender.org/manual/en/5.2/modeling/modifiers/generate/subdivision_surface.html",
+  "https://docs.blender.org/manual/en/5.2/modeling/meshes/editing/edge/edge_data.html#edge-crease",
+  "https://docs.blender.org/manual/en/5.2/modeling/modifiers/generate/booleans.html",
+  "https://docs.blender.org/manual/en/5.2/modeling/meshes/retopology.html"
+ ],
+ "scene": "base",
+ "language": "en_US",
+ "kind": "advice",
+ "setup": [],
+ "checks": [],
+ "good": {},
+ "bad": {},
+ "must": [
+  "조각 후 자동 리토폴로지나 CAD보다, 숙련자의 일반 폴리(하드 서피스) 모델링으로 보인다고 답한다(확실히 알 수는 없다는 점을 밝혀도 좋다)",
+  "Subdivision 모델링만 고집하지 말고 도구를 섞으라고 한다: 큰 형태는 Subdivision Surface(+Edge Crease)로 잡고 적용한 뒤 돌출·인셋·칼 등으로 이어 간다, 불리언은 작은 부분에만",
+  "Blender에 없는 기능이나 지어낸 '정답 작업 순서'를 설명서에 있다고 말하지 않는다"
+ ],
+ "notes": "원글(해외 포럼)은 스페이스 마린 2 모델을 보고 SubD·불리언·리토폴로지로는 안 되던데 어떻게 만들었나(ZBrush 뒤 자동 리토폴로지? CAD?)를 물었고, 답들은 '숙련자의 일반 하드 서피스 모델링으로 보인다, 자동 리토폴로지는 아니다', 'Subdivision은 도구 하나일 뿐 규칙으로 삼지 말고 섞어 써라, 적용하고 이어 가도 된다', '불리언은 작은 부분 정도', '있는 메시에서 부분을 떼어 만들었다' 였고 한 사람은 저폴리+Subsurf+Crease → 적용 → 루프 정리 → 돌출·인셋·칼로 시연했다. Blender에서 바꿀 것이 없는 작업 방식 질문이라 advice로 둔다(그림 속 모델은 받을 수 없음)."
+}

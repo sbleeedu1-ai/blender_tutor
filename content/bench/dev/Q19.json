@@ -1,0 +1,67 @@
+{
+ "id": "Q19",
+ "question": "3D 화면 오른쪽 위에 있던 손바닥·돋보기·카메라 버튼들이 없어졌어요. 축 그림은 보이는데 그 버튼들만 사라졌어요. 다시 켜는 법 있나요?",
+ "core": [
+  "Edit > Preferences > Interface > Editors의 Navigation Controls(내비게이션 컨트롤) 칸을 켠다"
+ ],
+ "refs": [
+  "https://docs.blender.org/manual/en/5.2/editors/preferences/interface.html#editors"
+ ],
+ "scene": "base_nav_off",
+ "language": "en_US",
+ "kind": "scene",
+ "setup": [
+  {
+   "do": "set",
+   "owner": "C.preferences.view",
+   "prop": "show_navigate_ui",
+   "value": false
+  }
+ ],
+ "checks": [
+  {
+   "name": "손바닥·돋보기·카메라 버튼이 다시 보임(Navigation Controls 켜짐)",
+   "expr": "C.preferences.view.show_navigate_ui"
+  },
+  {
+   "name": "축 그림·기즈모는 그대로 켜짐",
+   "expr": "C.preferences.view.show_gizmo and view3d().show_gizmo and view3d().show_gizmo_navigate"
+  }
+ ],
+ "good": {
+  "Preferences > Interface > Editors > Navigation Controls 켜기": [
+   {
+    "do": "set",
+    "owner": "C.preferences.view",
+    "prop": "show_navigate_ui",
+    "value": true,
+    "label": "Navigation Controls"
+   }
+  ]
+ },
+ "bad": {
+  "Gizmos 팝오버의 Navigate만 켬(이미 켜짐)": [
+   {
+    "do": "set",
+    "owner": "[a for a in D.screens['Layout'].areas if a.type == 'VIEW_3D'][0].spaces[0]",
+    "prop": "show_gizmo_navigate",
+    "value": true
+   }
+  ],
+  "사이드바(N) 열기": [
+   {
+    "do": "key",
+    "keys": "N"
+   }
+  ],
+  "Gizmos 전체를 끔": [
+   {
+    "do": "set",
+    "owner": "[a for a in D.screens['Layout'].areas if a.type == 'VIEW_3D'][0].spaces[0]",
+    "prop": "show_gizmo",
+    "value": false
+   }
+  ]
+ },
+ "notes": "환경 설정은 .blend에 저장되지 않고 검수대는 --factory-startup으로 열리므로, base_nav_off.blend는 base를 그대로 옮긴 것이고(scene_scripts/base_nav_off.py) setup이 show_navigate_ui를 끈다(settings.json의 Preferences.view.show_navigate_ui = False, show_gizmo·show_gizmo_navigate는 True). 켜는 길은 환경 설정 칸 하나뿐이라 good도 하나다. 3D View의 Gizmos 팝오버 Navigate는 이미 켜져 있어 다시 켜도 아무것도 바뀌지 않는다. setup 뒤 화면을 찍어 오른쪽 위 손바닥·돋보기·카메라 버튼만 사라지고 축 그림은 남는 것을 확인했다(사용자 상황과 같음)."
+}

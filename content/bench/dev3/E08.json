@@ -1,0 +1,358 @@
+{
+  "id": "E08",
+  "question": "PNG 그림을 이미지를 평면으로 불러오기(Images as Planes)로 가져왔는데, 이 그림에 두께도 주고 종이처럼 둥글게 휘게도 하고 싶어요. 평면을 따로 모양 따서 새로 만드는 방법밖에 없나요? 지금 불러온 평면 그대로 두께랑 휘기를 줄 수 있어요?",
+  "core": [
+    "평면을 새로 만들 필요 없다(전제 바로잡기). 불러온 평면에 모디파이어를 그대로 쌓으면 된다",
+    "Modifiers 탭에서 Solidify를 더해 Thickness로 두께를 준다",
+    "Simple Deform을 더해 Mode를 Bend로 하고 Angle을 주면 휜다. 평면이 면 하나뿐이라 그대로는 매끈하게 안 휘므로, 편집 모드에서 Edge > Subdivide(또는 Subdivision Surface 모디파이어의 Simple)로 면을 나눠 줘야 한다",
+    "재질(그림)은 그대로 남는다 (덧붙이면 좋음, 없어도 안 깎음)"
+  ],
+  "refs": [
+    "https://docs.blender.org/manual/en/5.2/modeling/modifiers/generate/solidify.html",
+    "https://docs.blender.org/manual/en/5.2/modeling/modifiers/deform/simple_deform.html",
+    "https://docs.blender.org/manual/en/5.2/modeling/meshes/editing/edge/subdivide.html"
+  ],
+  "scene": "dv3_E08_image_plane",
+  "language": "en_US",
+  "kind": "scene",
+  "setup": [],
+  "checks": [
+    {
+      "name": "그림 재질(Image Texture)이 그대로 있음",
+      "expr": "any(n.type == 'TEX_IMAGE' and n.image is not None for n in obj('Poster').material_slots[0].material.node_tree.nodes)"
+    },
+    {
+      "name": "두께가 있음(구멍 없이 닫힌 덩어리이고 부피 0.05 넘음)",
+      "expr": "(lambda bmesh: (lambda e: (lambda me: (lambda bm: (bm.from_mesh(me), abs(bm.calc_volume()) > 0.05 and all(len(ed.link_faces) == 2 for ed in bm.edges))[-1])(bmesh.new()))(e.to_mesh()))(evaluated('Poster')))(__import__('bmesh'))"
+    },
+    {
+      "name": "매끈하게 휨(점 60개 이상, 앞면 넓이의 25% 넘게가 평균 방향에서 10도 넘게 기욺)",
+      "expr": "(lambda me: (lambda fr: (lambda tot, m: len(me.vertices) >= 60 and tot > 0 and sum(a for a, n in fr if n.dot(m) < 0.985) / tot > 0.25)(sum(a for a, _ in fr), sum((n * a for a, n in fr), __import__('mathutils').Vector()).normalized()))([(p.area, p.normal.copy()) for p in me.polygons if p.normal.y < -0.3]))(evaluated('Poster').to_mesh())"
+    }
+  ],
+  "good": {
+    "편집 모드에서 Subdivide 12 → Solidify → Simple Deform Bend": [
+      {
+        "do": "key",
+        "keys": "Tab"
+      },
+      {
+        "do": "key",
+        "keys": "A"
+      },
+      {
+        "do": "menu",
+        "path": "Edge > Subdivide"
+      },
+      {
+        "do": "redo",
+        "props": {
+          "number_cuts": 12
+        },
+        "labels": {
+          "number_cuts": "Number of Cuts"
+        }
+      },
+      {
+        "do": "key",
+        "keys": "Tab"
+      },
+      {
+        "do": "operator",
+        "op": "object.modifier_add",
+        "props": {
+          "type": "SOLIDIFY"
+        }
+      },
+      {
+        "do": "set",
+        "owner": "D.objects['Poster'].modifiers['Solidify']",
+        "prop": "thickness",
+        "value": 0.1,
+        "label": "Thickness"
+      },
+      {
+        "do": "operator",
+        "op": "object.modifier_add",
+        "props": {
+          "type": "SIMPLE_DEFORM"
+        }
+      },
+      {
+        "do": "set",
+        "owner": "D.objects['Poster'].modifiers['SimpleDeform']",
+        "prop": "deform_method",
+        "value": "BEND",
+        "label": "Mode"
+      },
+      {
+        "do": "set",
+        "owner": "D.objects['Poster'].modifiers['SimpleDeform']",
+        "prop": "angle",
+        "value": 2.0944,
+        "label": "Angle"
+      }
+    ],
+    "Subdivision Surface(Simple) → Solidify → Simple Deform Bend": [
+      {
+        "do": "operator",
+        "op": "object.modifier_add",
+        "props": {
+          "type": "SUBSURF"
+        }
+      },
+      {
+        "do": "set",
+        "owner": "D.objects['Poster'].modifiers['Subdivision']",
+        "prop": "subdivision_type",
+        "value": "SIMPLE",
+        "label": "Subdivision Type"
+      },
+      {
+        "do": "set",
+        "owner": "D.objects['Poster'].modifiers['Subdivision']",
+        "prop": "levels",
+        "value": 4,
+        "label": "Levels Viewport"
+      },
+      {
+        "do": "operator",
+        "op": "object.modifier_add",
+        "props": {
+          "type": "SOLIDIFY"
+        }
+      },
+      {
+        "do": "set",
+        "owner": "D.objects['Poster'].modifiers['Solidify']",
+        "prop": "thickness",
+        "value": 0.1,
+        "label": "Thickness"
+      },
+      {
+        "do": "operator",
+        "op": "object.modifier_add",
+        "props": {
+          "type": "SIMPLE_DEFORM"
+        }
+      },
+      {
+        "do": "set",
+        "owner": "D.objects['Poster'].modifiers['SimpleDeform']",
+        "prop": "deform_method",
+        "value": "BEND",
+        "label": "Mode"
+      },
+      {
+        "do": "set",
+        "owner": "D.objects['Poster'].modifiers['SimpleDeform']",
+        "prop": "angle",
+        "value": 2.0944,
+        "label": "Angle"
+      }
+    ],
+    "Subdivision Surface(Simple) → Solidify → Simple Deform Bend 60도": [
+      {
+        "do": "operator",
+        "op": "object.modifier_add",
+        "props": {
+          "type": "SUBSURF"
+        }
+      },
+      {
+        "do": "set",
+        "owner": "D.objects['Poster'].modifiers['Subdivision']",
+        "prop": "subdivision_type",
+        "value": "SIMPLE",
+        "label": "Subdivision Type"
+      },
+      {
+        "do": "set",
+        "owner": "D.objects['Poster'].modifiers['Subdivision']",
+        "prop": "levels",
+        "value": 4,
+        "label": "Levels Viewport"
+      },
+      {
+        "do": "operator",
+        "op": "object.modifier_add",
+        "props": {
+          "type": "SOLIDIFY"
+        }
+      },
+      {
+        "do": "set",
+        "owner": "D.objects['Poster'].modifiers['Solidify']",
+        "prop": "thickness",
+        "value": 0.1,
+        "label": "Thickness"
+      },
+      {
+        "do": "operator",
+        "op": "object.modifier_add",
+        "props": {
+          "type": "SIMPLE_DEFORM"
+        }
+      },
+      {
+        "do": "set",
+        "owner": "D.objects['Poster'].modifiers['SimpleDeform']",
+        "prop": "deform_method",
+        "value": "BEND",
+        "label": "Mode"
+      },
+      {
+        "do": "set",
+        "owner": "D.objects['Poster'].modifiers['SimpleDeform']",
+        "prop": "angle",
+        "value": 1.0472,
+        "label": "Angle"
+      }
+    ]
+  },
+  "bad": {
+    "Solidify만(두께만)": [
+      {
+        "do": "operator",
+        "op": "object.modifier_add",
+        "props": {
+          "type": "SOLIDIFY"
+        }
+      },
+      {
+        "do": "set",
+        "owner": "D.objects['Poster'].modifiers['Solidify']",
+        "prop": "thickness",
+        "value": 0.1,
+        "label": "Thickness"
+      }
+    ],
+    "면을 나누지 않고 Solidify + Bend": [
+      {
+        "do": "operator",
+        "op": "object.modifier_add",
+        "props": {
+          "type": "SOLIDIFY"
+        }
+      },
+      {
+        "do": "set",
+        "owner": "D.objects['Poster'].modifiers['Solidify']",
+        "prop": "thickness",
+        "value": 0.1,
+        "label": "Thickness"
+      },
+      {
+        "do": "operator",
+        "op": "object.modifier_add",
+        "props": {
+          "type": "SIMPLE_DEFORM"
+        }
+      },
+      {
+        "do": "set",
+        "owner": "D.objects['Poster'].modifiers['SimpleDeform']",
+        "prop": "deform_method",
+        "value": "BEND",
+        "label": "Mode"
+      },
+      {
+        "do": "set",
+        "owner": "D.objects['Poster'].modifiers['SimpleDeform']",
+        "prop": "angle",
+        "value": 2.0944,
+        "label": "Angle"
+      }
+    ],
+    "Subdivide + Bend만(두께 없음)": [
+      {
+        "do": "key",
+        "keys": "Tab"
+      },
+      {
+        "do": "key",
+        "keys": "A"
+      },
+      {
+        "do": "menu",
+        "path": "Edge > Subdivide"
+      },
+      {
+        "do": "redo",
+        "props": {
+          "number_cuts": 12
+        },
+        "labels": {
+          "number_cuts": "Number of Cuts"
+        }
+      },
+      {
+        "do": "key",
+        "keys": "Tab"
+      },
+      {
+        "do": "operator",
+        "op": "object.modifier_add",
+        "props": {
+          "type": "SIMPLE_DEFORM"
+        }
+      },
+      {
+        "do": "set",
+        "owner": "D.objects['Poster'].modifiers['SimpleDeform']",
+        "prop": "deform_method",
+        "value": "BEND",
+        "label": "Mode"
+      },
+      {
+        "do": "set",
+        "owner": "D.objects['Poster'].modifiers['SimpleDeform']",
+        "prop": "angle",
+        "value": 2.0944,
+        "label": "Angle"
+      }
+    ],
+    "Subdivide + Solidify만(휨 없음)": [
+      {
+        "do": "key",
+        "keys": "Tab"
+      },
+      {
+        "do": "key",
+        "keys": "A"
+      },
+      {
+        "do": "menu",
+        "path": "Edge > Subdivide"
+      },
+      {
+        "do": "redo",
+        "props": {
+          "number_cuts": 12
+        },
+        "labels": {
+          "number_cuts": "Number of Cuts"
+        }
+      },
+      {
+        "do": "key",
+        "keys": "Tab"
+      },
+      {
+        "do": "operator",
+        "op": "object.modifier_add",
+        "props": {
+          "type": "SOLIDIFY"
+        }
+      },
+      {
+        "do": "set",
+        "owner": "D.objects['Poster'].modifiers['Solidify']",
+        "prop": "thickness",
+        "value": 0.1,
+        "label": "Thickness"
+      }
+    ]
+  },
+  "notes": "장면: Images as Planes로 가져온 것과 같은 모양의 세운 평면 Poster(2x3 m, 면 하나, 무늬 그림 Image Texture 재질). 원글(디시)은 '불러온 PNG에 두께와 싱글 디폼(휨)을 주고 싶다, 평면을 따로 모양 따는 방법뿐이냐'뿐이고 댓글이 없어, 답은 설명서의 Solidify·Simple Deform Bend·Subdivide에서 지었다(추측 아님: 모디파이어 이름·옵션은 실행으로 확인). 결과는 평가된 메시로 잰다(부피, 점 수, 앞뒤 폭). 면 하나 평면에 Bend만 주면 점 4개뿐이라 매끈한 곡선이 안 되는 것이 함정이다. 휨은 물체 로컬 좌표에서 앞면(-Y를 보는 면) 넓이 중 평균 방향에서 10도 넘게 기운 몫(25% 넘게)으로 잰다(11-27). 깊이 차 0.3은 두께가 섞이고 60도 휨(0.256)을 떨어뜨렸고, 면 방향 차만 보면 베벨·둥근 모서리의 작은 면으로 통과됐다. 48가지 변형으로 확인: Bend 30도 이상은 통과, 20도·베벨·Catmull-Clark·물체 회전·두께만은 떨어짐. Twist·Displace가 통과하는 것은 옛 검사부터 같다."
+}

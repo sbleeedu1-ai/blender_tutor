@@ -1,0 +1,27 @@
+{
+  "id": "local-view-stuck",
+  "situation": ["물체 하나만 보이고 나머지가 다 사라졌어요", "카메라랑 조명이 화면에서 없어졌어요", "숫자패드 슬래시를 눌렀더니 이상해졌어요"],
+  "search": "local view toggle numpad slash exit local view other objects disappeared",
+  "cause": "Local View(로컬 뷰)에 들어가 있다. 고른 물체만 따로 떼어 보여 주는 보기라 다른 물체는 숨겨진 것처럼 보인다. 물체가 지워진 것은 아니다.",
+  "steps": [
+    "마우스를 3D 화면 위에 두고 숫자 패드 `/`를 한 번 더 누른다",
+    "숫자 패드가 없으면 머리줄 `View > Local View > Toggle Local View` (뷰 > 로컬 뷰 > 로컬 뷰를 토글)"
+  ],
+  "check": "다른 물체(카메라·조명 등)가 다시 보이고, 3D 화면 왼쪽 위 글자에서 (Local)이 사라진다",
+  "not": "`Alt + H`(숨긴 것 보이기)로는 Local View에서 나오지 않는다",
+  "refs": ["https://docs.blender.org/manual/en/5.2/editors/3dview/navigate/local_view.html"],
+  "bench": {
+    "scene": "base",
+    "setup": [
+      {"do": "select_objects", "names": ["Cube"]},
+      {"do": "key", "keys": "Num/", "settle": 3}
+    ],
+    "actions": [
+      {"do": "key", "keys": "Num/", "settle": 3}
+    ],
+    "checks": [
+      {"name": "로컬 뷰가 아니다", "expr": "view3d().local_view is None"},
+      {"name": "카메라와 조명이 보인다", "expr": "all(o.visible_get(viewport=view3d()) for o in D.objects if o.name in ('Camera', 'Light'))"}
+    ]
+  }
+}

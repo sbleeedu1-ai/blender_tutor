@@ -1,0 +1,14 @@
+schema_version = "1.0.0"
+
+id = "blender_tutor"
+version = "0.2.0"
+name = "Blender 첫걸음 도우미 v2"
+tagline = "F10으로 지금 작업 상태를 도우미 창에 보내고 묻는다"
+maintainer = "blender-tutor"
+type = "add-on"
+blender_version_min = "5.2.0"
+license = ["SPDX:GPL-3.0-or-later", "SPDX:OFL-1.1"]  # OFL: fonts/ 의 Pretendard
+
+[permissions]
+network = "작업 상태를 이 PC 안의 도우미 창(127.0.0.1)에 보낸다"
+files = "옆의 config.json을 읽는다"

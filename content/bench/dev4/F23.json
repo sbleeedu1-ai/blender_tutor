@@ -1,0 +1,95 @@
+{
+ "id": "F23",
+ "question": "믹사모에서 가져온 애니랑 제가 직접 만든 애니를 한 캐릭터에 같이 쓰려고 Nonlinear Animation에서 Push Down으로 쌓아서 이어 붙이고 있어요. 믹사모 손 흔들기(1~40프레임)를 Push Down 해 두고, Action Editor에서 새 Action(Jump)을 만들어 키를 직접 찍은 다음 그것도 Push Down 했더니, 이제 앞에 만든 손 흔들기가 재생이 안 돼요. Jump를 지우면 손 흔들기가 다시 나오고요. 손 흔들기가 끝나고 Jump가 이어서 나오게 하고 싶은데 뭐가 문제일까요?",
+ "core": [
+  "NLA는 위 트랙의 스트립이 아래 트랙을 덮는다(Blending Replace). Jump 스트립이 1프레임부터 시작하고, 끝난 뒤에도 Extrapolation(Hold Forward)으로 마지막 자세를 계속 유지해서 아래 트랙의 손 흔들기를 처음부터 끝까지 가린다",
+  "Jump 스트립을 손 흔들기가 끝난 뒤(41프레임 이후)로 옮긴다: NLA 에디터에서 스트립을 골라 G로 옮기거나 사이드바(N) Strip 탭의 Frame Start를 바꾼다. 같은 트랙에 차례로 놓아도 된다",
+  "필요하면 Blend In/Out으로 이음을 부드럽게 하고, 끝난 뒤 자세 유지가 필요 없으면 Extrapolation을 Nothing으로 둔다. 트랙을 음소거하거나 Influence만 낮추는 것은 둘이 이어 나오게 하지 못한다"
+ ],
+ "refs": [
+  "https://docs.blender.org/manual/en/5.2/editors/nla/introduction.html",
+  "https://docs.blender.org/manual/en/5.2/editors/nla/sidebar.html",
+  "https://docs.blender.org/manual/en/5.2/editors/nla/tracks.html",
+  "https://docs.blender.org/manual/en/5.2/editors/nla/strips.html"
+ ],
+ "scene": "dv4_F23_nla_override",
+ "language": "en_US",
+ "kind": "scene",
+ "setup": [],
+ "checks": [
+  {
+   "name": "1~40프레임에 손 흔들기가 그대로 재생됨(20프레임에 60도, 제자리)",
+   "expr": "(lambda p: [approx(p(f)[0], r, 2.0) and approx(p(f)[1], 0, 0.02) for f, r in ((1, 0), (20, 60), (30, 30))] == [True, True, True])((lambda f: (C.scene.frame_set(f), (math.degrees(obj('Rig').pose.bones['Arm'].rotation_euler.x), obj('Rig').pose.bones['Arm'].location.z))[1]))"
+  },
+  {
+   "name": "그 뒤(41프레임 이후)에 Jump가 재생됨(뛰는 자세 -45도, 높이 1)",
+   "expr": "(lambda p: any(approx(p(f)[0], -45, 2.0) and approx(p(f)[1], 1, 0.02) for f in range(41, 251)))((lambda f: (C.scene.frame_set(f), (math.degrees(obj('Rig').pose.bones['Arm'].rotation_euler.x), obj('Rig').pose.bones['Arm'].location.z))[1]))"
+  }
+ ],
+ "good": {
+  "Jump 스트립의 Frame Start를 41로": [
+   {
+    "do": "set",
+    "owner": "D.objects['Rig'].animation_data.nla_tracks[1].strips['Jump']",
+    "prop": "frame_start_ui",
+    "value": 41.0,
+    "label": "Frame Start"
+   }
+  ],
+  "Jump 스트립을 60프레임부터로 옮기고 Extrapolation을 Nothing으로": [
+   {
+    "do": "set",
+    "owner": "D.objects['Rig'].animation_data.nla_tracks[1].strips['Jump']",
+    "prop": "frame_start_ui",
+    "value": 60.0,
+    "label": "Frame Start"
+   },
+   {
+    "do": "set",
+    "owner": "D.objects['Rig'].animation_data.nla_tracks[1].strips['Jump']",
+    "prop": "extrapolation",
+    "value": "NOTHING",
+    "label": "Extrapolation"
+   }
+  ]
+ },
+ "bad": {
+  "Jump 트랙을 음소거": [
+   {
+    "do": "set",
+    "owner": "D.objects['Rig'].animation_data.nla_tracks[1]",
+    "prop": "mute",
+    "value": true,
+    "label": "Mute"
+   }
+  ],
+  "Jump 스트립의 Extrapolation만 Nothing으로": [
+   {
+    "do": "set",
+    "owner": "D.objects['Rig'].animation_data.nla_tracks[1].strips['Jump']",
+    "prop": "extrapolation",
+    "value": "NOTHING",
+    "label": "Extrapolation"
+   }
+  ],
+  "Jump 스트립의 Blending을 Add로": [
+   {
+    "do": "set",
+    "owner": "D.objects['Rig'].animation_data.nla_tracks[1].strips['Jump']",
+    "prop": "blend_type",
+    "value": "ADD",
+    "label": "Blending"
+   }
+  ],
+  "Jump 스트립에 Blend In 10만 줌": [
+   {
+    "do": "set",
+    "owner": "D.objects['Rig'].animation_data.nla_tracks[1].strips['Jump']",
+    "prop": "blend_in",
+    "value": 10.0,
+    "label": "Blend In"
+   }
+  ]
+ },
+ "notes": "원 글(디시): 믹사모 애니와 직접 만든 애니를 NLA Push Down으로 연결했는데 새 Action을 Push Down하면 이전 애니가 재생되지 않고, 지우면 다시 된다. 댓글은 트랙마다 한 애니, Blend In/Out 조절. 장면: 뼈 하나(Arm)인 Rig에 아래 트랙 Mixamo_Wave(1-40, X 회전 0/60/0, 제자리), 위 트랙 Jump(1-30, 회전 0/-45/0, 높이 0/1/0). 둘 다 Replace, Extrapolation은 NLA가 맞춰 두는 값(가장 이른 스트립 Hold, 나중 Replace 스트립 Hold Forward, 소스 코드 BKE_nla_validate_state)으로 두었다. Push Down 조작은 Action Editor가 있어야 해 같은 결과를 API로 만들었다. 검사는 프레임을 옮겨 가며 뼈 자세를 읽어, 1/20/30프레임에 손 흔들기 값(0/60/30도, 높이 0)이 나오고 41프레임 뒤 어딘가에서 Jump의 꼭대기 자세(-45도, 높이 1)가 나오는지 본다. Jump를 손 흔들기 뒤로 옮기면 어느 프레임이든 통과한다."
+}

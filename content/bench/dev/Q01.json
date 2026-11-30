@@ -1,0 +1,126 @@
+{
+ "id": "Q01",
+ "question": "칼끝 만들려고 위쪽 점들 골라서 M → At Center 했는데 다 안 모이고 점 하나만 옆에 혼자 삐죽 튀어나와 있어요. 이거 다 같이 모으려면 어떻게 해요?",
+ "core": [
+  "점 하나가 안 골라진 채 모은 것이다",
+  "Ctrl + Z로 모으기 전으로 되돌린 뒤 3(면 고르기)으로 맨 위 뚜껑 면 하나를 눌러 네 점을 모두 고르고 다시 M → At Center",
+  "(남은 점과 함께 다시 모으면 칼끝이 가운데에서 조금 비켜난다)"
+ ],
+ "refs": [
+  "https://docs.blender.org/manual/en/5.2/modeling/meshes/editing/mesh/merge.html#merge",
+  "https://docs.blender.org/manual/en/5.2/modeling/meshes/selecting/introduction.html#selection-modes"
+ ],
+ "course": "sword",
+ "stage": "blade-tip",
+ "scene": "tip_before_merge",
+ "language": "en_US",
+ "kind": "scene",
+ "setup": [
+  {
+   "do": "key",
+   "keys": "M"
+  },
+  {
+   "do": "pick",
+   "label": "At Center"
+  }
+ ],
+ "checks": [
+  {
+   "name": "칼끝이 점 하나로 모임",
+   "expr": "len([v.co for v in obj('Cube').data.vertices if v.co.z > 0.9]) == 1"
+  },
+  {
+   "name": "칼끝이 가운데",
+   "expr": "all(abs(c.x) < 0.1 and abs(c.y) < 0.1 for c in [v.co for v in obj('Cube').data.vertices if v.co.z > 0.9])"
+  },
+  {
+   "name": "아래쪽 모양은 그대로",
+   "expr": "len([v for v in obj('Cube').data.vertices if v.co.z < 0.9]) == 8"
+  }
+ ],
+ "good": {
+  "되돌린 뒤 면 고르기로 다시 모으기": [
+   {
+    "do": "key",
+    "keys": "Ctrl+Z"
+   },
+   {
+    "do": "key",
+    "keys": "3"
+   },
+   {
+    "do": "select_elements",
+    "elem": "face",
+    "where": "z > 1.15"
+   },
+   {
+    "do": "key",
+    "keys": "M"
+   },
+   {
+    "do": "pick",
+    "label": "At Center"
+   }
+  ],
+  "되돌린 뒤 위 점 넷 고르고 모으기": [
+   {
+    "do": "key",
+    "keys": "Ctrl+Z"
+   },
+   {
+    "do": "select_elements",
+    "where": "z > 1.15"
+   },
+   {
+    "do": "key",
+    "keys": "M"
+   },
+   {
+    "do": "pick",
+    "label": "At Center"
+   }
+  ]
+ },
+ "bad": {
+  "남은 두 점만 다시 모으기(가운데에서 비켜남)": [
+   {
+    "do": "select_elements",
+    "where": "z > 1.15"
+   },
+   {
+    "do": "key",
+    "keys": "M"
+   },
+   {
+    "do": "pick",
+    "label": "At Center"
+   }
+  ],
+  "되돌린 뒤 At Cursor로 모으기": [
+   {
+    "do": "key",
+    "keys": "Ctrl+Z"
+   },
+   {
+    "do": "select_elements",
+    "where": "z > 1.15"
+   },
+   {
+    "do": "key",
+    "keys": "M"
+   },
+   {
+    "do": "pick",
+    "label": "At Cursor"
+   }
+  ],
+  "되돌리기만": [
+   {
+    "do": "key",
+    "keys": "Ctrl+Z"
+   }
+  ]
+ },
+ "notes": "장면은 칼끝 점 넷 중 셋만 고른 상태에서 setup이 M > At Center를 해 사용자의 실수를 되풀이한다(그래서 Ctrl+Z가 먹는다). 칼끝 위치는 물체 좌표(scale 0.14, 0.05, 1.2 전)로 잰다. 남은 두 점만 다시 모으면 (-0.33, 0.33)에 모여 '가운데' 검사에서 떨어진다. At Cursor는 3D 커서(원점)로 가서 z가 0이 돼 '점 하나' 검사에서 떨어진다."
+}

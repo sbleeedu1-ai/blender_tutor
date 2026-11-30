@@ -1,0 +1,51 @@
+{
+  "mode": "OBJECT",
+  "active_object": {
+    "name": "Cylinder",
+    "type": "MESH",
+    "modifiers": [
+      "BEVEL"
+    ],
+    "scale": [
+      1.0,
+      1.0,
+      1.0
+    ],
+    "dimensions": [
+      2.0,
+      2.0,
+      0.39499998092651367
+    ],
+    "material_slot_count": 2,
+    "location": [
+      0.0,
+      0.0,
+      0.0
+    ]
+  },
+  "selected_objects": [
+    "Cylinder"
+  ],
+  "language": "ko_KR",
+  "translate_interface": true,
+  "file_path": "C:\\WORK\\rag_blender_tutor\\data\\eval\\dev50\\scenes\\shield_standing\\방패.blend",
+  "scene_object_count": 3,
+  "blender_version": "5.2.2 LTS",
+  "edit_selected": {},
+  "recent_operators": [],
+  "running_operators": [],
+  "view": {
+    "distance": 6.0,
+    "rotation": [
+      0.7544066309928894,
+      0.6330222487449646,
+      0.11161890625953674,
+      0.1330222338438034
+    ],
+    "center": [
+      0.0,
+      0.0,
+      0.0
+    ]
+  }
+}

@@ -1,0 +1,95 @@
+{
+ "id": "Q34",
+ "question": "카메라가 곡선 길을 따라가게 Follow Path 걸었는데, 카메라가 선 위가 아니라 옆으로 떨어진 채로 따라가요.",
+ "core": [
+  "카메라에 원래 위치 값이 남아 그만큼 떨어져 따라간다",
+  "카메라를 고르고 Alt + G로 위치를 0으로 되돌린다"
+ ],
+ "refs": [
+  "https://docs.blender.org/manual/en/5.2/animation/constraints/relationship/follow_path.html#follow-path-constraint",
+  "https://docs.blender.org/manual/en/5.2/animation/constraints/relationship/follow_path.html#position-offsetting"
+ ],
+ "scene": "follow_path_offset",
+ "language": "en_US",
+ "kind": "scene",
+ "setup": [],
+ "checks": [
+  {
+   "name": "카메라가 곡선 위에 있음",
+   "expr": "approx(math.hypot(obj('Camera').matrix_world.translation.x, obj('Camera').matrix_world.translation.y), max(p.co.length for p in obj('BézierCircle').data.splines[0].bezier_points) * obj('BézierCircle').scale.x, 0.02) and abs(obj('Camera').matrix_world.translation.z - obj('BézierCircle').location.z) < 0.02"
+  },
+  {
+   "name": "Follow Path는 그대로 걸려 있음",
+   "expr": "any(c.type == 'FOLLOW_PATH' and c.target == obj('BézierCircle') and not c.mute and c.influence > 0.99 for c in obj('Camera').constraints)"
+  },
+  {
+   "name": "곡선은 그대로",
+   "expr": "approx(obj('BézierCircle').location.length, 0.0) and approx(obj('BézierCircle').scale.x, 1.0)"
+  }
+ ],
+ "good": {
+  "카메라 고른 채 Alt+G": [
+   {
+    "do": "key",
+    "keys": "Alt+G"
+   }
+  ],
+  "N 패널 Location을 0으로": [
+   {
+    "do": "set",
+    "owner": "D.objects['Camera']",
+    "prop": "location",
+    "value": [
+     0,
+     0,
+     0
+    ],
+    "label": "Location"
+   }
+  ],
+  "F3 찾기 Clear Location": [
+   {
+    "do": "search",
+    "name": "Clear Location"
+   }
+  ]
+ },
+ "bad": {
+  "Alt+R(회전 지우기)": [
+   {
+    "do": "key",
+    "keys": "Alt+R"
+   }
+  ],
+  "곡선을 고르고 Alt+G": [
+   {
+    "do": "select_objects",
+    "names": [
+     "BézierCircle"
+    ]
+   },
+   {
+    "do": "key",
+    "keys": "Alt+G"
+   }
+  ],
+  "Follow Path의 Offset을 0으로": [
+   {
+    "do": "set",
+    "owner": "D.objects['Camera'].constraints['Follow Path']",
+    "prop": "offset",
+    "value": 0.0,
+    "label": "Offset"
+   }
+  ],
+  "Follow Path 지우기": [
+   {
+    "do": "set",
+    "owner": "D.objects['Camera'].constraints['Follow Path']",
+    "prop": "mute",
+    "value": true
+   }
+  ]
+ },
+ "notes": "장면 카메라는 원래 위치(7.36, -6.93, 4.96)가 남은 채 Follow Path(BézierCircle)를 걸어, 길 위치에 그만큼 더해져 떨어져 따라간다. 결과 검사: 카메라의 실제(월드) 위치가 원 곡선 위(원점에서 곡선 반지름 거리, 곡선 높이)인지와 제약이 살아 있는지. 실행으로 확인: Alt+G 뒤 카메라는 (0, -3, 0), 곡선 반지름 3. Offset은 길 위 시간 차이라 떨어진 거리와 상관없고, 제약을 끄면 카메라가 원래 자리에 남는다. 'Follow Path 지우기'는 제약 X 단추 대신 끄기(mute)로 대신했다. 실행으로 확인: 메뉴 길 'Object > Clear > Location'은 F3 메뉴 찾기에서 다른 항목이 먼저 잡혀 실패하고, F3에 'Clear Location'을 치면 같은 조작(object.location_clear)이 돈다."
+}

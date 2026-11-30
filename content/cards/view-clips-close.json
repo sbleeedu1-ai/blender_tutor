@@ -1,0 +1,31 @@
+{
+  "id": "view-clips-close",
+  "situation": ["가까이 확대하면 물체가 잘려서 속이 보여요", "작은 물체를 크게 보려고 줌하면 앞부분이 사라져요", "확대하면 모델이 뚫린 것처럼 보여요"],
+  "search": "viewport clipping clip start clip end view sidebar zoom in object cut off near",
+  "cause": "3D 화면은 눈에서 Clip Start(클립 시작)보다 가까운 것과 Clip End(클립 종료)보다 먼 것을 그리지 않는다. 작은 물체에 바짝 다가가면 앞부분이 Clip Start 안쪽에 들어가 잘려 보인다. 모델이 망가진 것은 아니다.",
+  "steps": [
+    "마우스를 3D 화면 위에 두고 `N`을 눌러 Sidebar (사이드바)를 연다",
+    "View (뷰) 탭을 누른다",
+    "View 패널의 Clip Start (클립 시작) 칸을 더 작은 값으로 바꾼다(예: 기본 0.01 m → 0.001 m)"
+  ],
+  "check": "같은 거리로 확대해도 물체가 잘리지 않고 다 보인다",
+  "not": "Clip Start를 너무 작게, Clip End를 너무 크게 하면 면이 겹쳐 깜박일 수 있다. 필요한 만큼만 줄인다. 물체 크기를 키울 필요는 없다",
+  "refs": ["https://docs.blender.org/manual/en/5.2/editors/3dview/sidebar.html"],
+  "bench": {
+    "scene": "base",
+    "setup": [
+      {"do": "set", "owner": "D.objects['Cube']", "prop": "scale", "value": [0.01, 0.01, 0.01]},
+      {"do": "set", "owner": "view3d().region_3d", "prop": "view_location", "value": [0, 0, 0]},
+      {"do": "set", "owner": "view3d().region_3d", "prop": "view_distance", "value": 0.025}
+    ],
+    "actions": [
+      {"do": "key", "keys": "N"},
+      {"do": "set", "owner": "view3d()", "prop": "clip_start", "value": 0.001, "label": "Clip Start"}
+    ],
+    "checks": [
+      {"name": "큐브의 가장 가까운 점도 Clip Start보다 멀다", "expr": "(lambda r: min((v - r.view_matrix.inverted().translation).dot(r.view_rotation @ __import__('mathutils').Vector((0, 0, -1))) for v in world_verts('Cube')) > view3d().clip_start)(view3d().region_3d)"},
+      {"name": "먼 물체도 그대로 그린다", "expr": "view3d().clip_end >= 10"},
+      {"name": "큐브 크기는 그대로다", "expr": "all(approx(s, 0.01, 1e-6) for s in obj('Cube').scale)"}
+    ]
+  }
+}

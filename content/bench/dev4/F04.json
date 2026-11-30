@@ -1,0 +1,28 @@
+{
+ "id": "F04",
+ "question": "블렌더 입문자인데요, Mesh Deform 모디파이어랑 Lattice 모디파이어 차이가 뭔가요? 둘 다 바깥에 케이지 같은 걸 씌워서 물체 모양을 바꾸는 것 같은데, 찾아봐도 잘 모르겠어요. 언제 어느 걸 쓰면 돼요?",
+ "core": [
+  "둘 다 다른 물체(케이지)를 움직여 그 안의 물체를 변형한다는 점은 같다",
+  "Lattice는 Lattice 물체(격자 모양 점들, U·V·W 칸 수로 정함)를 케이지로 쓴다. 상자 모양 격자라 만들기 쉽고 계산이 가볍다. 물체 전체를 휘거나 부풀리는 단순한 변형에 알맞다",
+  "Mesh Deform은 내가 만든 아무 메시(닫힌 메시)를 케이지로 쓴다. 물체 모양에 맞게 케이지를 만들 수 있어 캐릭터처럼 복잡한 모양을 부드럽게 변형할 때 알맞지만, 먼저 Bind를 눌러 묶어야 하고 계산이 무겁다(Precision 값)",
+  "정리: 간단한 전체 변형은 Lattice, 모양에 맞춘 케이지로 세밀하게 변형하려면 Mesh Deform"
+ ],
+ "refs": [
+  "https://docs.blender.org/manual/en/5.2/modeling/modifiers/deform/lattice.html",
+  "https://docs.blender.org/manual/en/5.2/modeling/modifiers/deform/mesh_deform.html",
+  "https://docs.blender.org/manual/en/5.2/animation/lattice.html"
+ ],
+ "scene": "base",
+ "language": "en_US",
+ "kind": "advice",
+ "setup": [],
+ "checks": [],
+ "good": {},
+ "bad": {},
+ "must": [
+  "둘 다 다른 물체(케이지)를 움직여 그 안의 물체를 변형하는 모디파이어라는 공통점을 말한다",
+  "Lattice는 격자 모양의 Lattice 물체(U·V·W 칸)를 케이지로 써서 만들기 쉽고 가벼우며 전체를 휘거나 부풀리는 단순한 변형에 알맞다고 말한다",
+  "Mesh Deform은 아무 닫힌 메시를 케이지로 쓸 수 있어 모양에 맞춘 세밀한 변형(캐릭터 등)에 알맞지만 Bind를 해야 하고 계산이 무겁다고 말한다"
+ ],
+ "notes": "원글(dc 갤러리)은 Mesh Deform과 Lattice의 차이를 묻는 개념 질문이고 댓글 답은 차이 설명이었다. Blender에서 바꿀 것이 없어 advice로 둔다. 근거는 설명서 Lattice Modifier(Lattice 물체를 케이지로), Mesh Deform Modifier(아무 닫힌 메시 케이지, Bind, Precision, 무거움)."
+}

@@ -1,0 +1,29 @@
+{
+  "id": "solidify-thickness",
+  "situation": ["평면에 두께를 주고 싶어요", "종이처럼 얇은 면을 판자처럼 두껍게 만들고 싶어요", "면이 한 장이라 옆에서 보면 안 보여요"],
+  "search": "solidify modifier thickness plane add thickness flat surface offset even thickness",
+  "cause": "평면(Plane)은 두께가 없는 면 한 장이다. Solidify (솔리디파이) 모디파이어가 면을 두껍게 만들어 준다.",
+  "steps": [
+    "평면을 고르고 Properties (속성) 창의 Modifier Properties (모디파이어 프로퍼티스) 탭에서 Add Modifier > Generate > Solidify (모디파이어를 추가 > 생성 > 솔리디파이)",
+    "Thickness (두께) 칸에 원하는 두께를 넣는다(예: 0.1 m). 기본값 0.01 m는 아주 얇다"
+  ],
+  "check": "옆에서 보면 평면이 Thickness만큼 두꺼운 판이 된다",
+  "not": "물체 Scale이 고르지 않으면 두께도 방향마다 달라진다. 그때는 먼저 `Ctrl + A` > Scale로 크기를 적용한다",
+  "refs": ["https://docs.blender.org/manual/en/5.2/modeling/modifiers/generate/solidify.html"],
+  "bench": {
+    "scene": "base",
+    "setup": [
+      {"do": "operator", "op": "mesh.primitive_plane_add", "props": {"location": [4, 0, 0]}}
+    ],
+    "actions": [
+      {"do": "select_objects", "names": ["Plane"]},
+      {"do": "operator", "op": "object.modifier_add", "props": {"type": "SOLIDIFY"}, "area": "PROPERTIES", "label": "Solidify"},
+      {"do": "set", "owner": "D.objects['Plane'].modifiers['Solidify']", "prop": "thickness", "value": 0.1, "label": "Thickness"}
+    ],
+    "checks": [
+      {"name": "평면이 0.1 m 두께가 됐다", "expr": "approx(max(v[2] for v in evaluated('Plane').bound_box) - min(v[2] for v in evaluated('Plane').bound_box), 0.1, 1e-3)"},
+      {"name": "닫힌 판(점 8개)이다", "expr": "len(evaluated('Plane').data.vertices) == 8"},
+      {"name": "평면 넓이는 그대로다", "expr": "all(approx(s, 1) for s in obj('Plane').scale)"}
+    ]
+  }
+}

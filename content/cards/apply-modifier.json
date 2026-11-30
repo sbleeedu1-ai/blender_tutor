@@ -1,0 +1,28 @@
+{
+  "id": "apply-modifier",
+  "situation": ["모디파이어 효과를 진짜 모양으로 굳히고 싶어요", "베벨 모디파이어를 넣었는데 Edit Mode에서는 점이 그대로예요", "모디파이어를 적용하는 법을 모르겠어요"],
+  "search": "apply modifier ctrl a modifier header dropdown extras modifier stack order applied modifier was not first",
+  "cause": "모디파이어는 원래 모양을 바꾸지 않고 보여 줄 때만 효과를 더한다. Apply(적용)해야 그 결과가 진짜 메시가 되고 모디파이어는 없어진다.",
+  "steps": [
+    "물체를 고르고 Properties (속성) 창의 Modifier Properties (모디파이어 프로퍼티스, 파란 렌치) 탭을 연다",
+    "적용할 모디파이어 패널 머리 오른쪽의 아래 화살표(v)를 누르고 Apply (적용)를 고른다. 마우스를 그 패널 위에 두고 `Ctrl + A`를 눌러도 같다",
+    "모디파이어가 여러 개면 맨 위 것부터 차례로 적용한다(위에서 아래로 계산된다)"
+  ],
+  "check": "모디파이어 패널이 없어지고, Edit Mode에서 모디파이어가 만든 점·면이 보인다",
+  "not": "맨 위가 아닌 모디파이어를 먼저 적용하면 'Applied modifier was not first, result may not be as expected' 경고가 나오고 결과가 달라질 수 있다. 적용은 `Ctrl + Z`로만 되돌린다",
+  "refs": ["https://docs.blender.org/manual/en/5.2/modeling/modifiers/introduction.html"],
+  "bench": {
+    "scene": "base",
+    "setup": [
+      {"do": "select_objects", "names": ["Cube"]},
+      {"do": "operator", "op": "object.modifier_add", "props": {"type": "BEVEL"}}
+    ],
+    "actions": [
+      {"do": "operator", "op": "object.modifier_apply", "props": {"modifier": "Bevel"}, "area": "PROPERTIES", "label": "Apply"}
+    ],
+    "checks": [
+      {"name": "모디파이어가 남아 있지 않다", "expr": "len(obj('Cube').modifiers) == 0"},
+      {"name": "베벨이 메시에 굳었다", "expr": "len(obj('Cube').data.vertices) > 8"}
+    ]
+  }
+}

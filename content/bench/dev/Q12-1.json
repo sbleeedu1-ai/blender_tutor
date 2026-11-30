@@ -1,0 +1,73 @@
+{
+ "id": "Q12-1",
+ "question": "반쪽만 만들고 미러 모디파이어로 대칭시켰는데, 서브디비전 넣으니까 가운데가 쩍 벌어져요. 어떻게 붙여요?",
+ "core": [
+  "가운데 점들이 대칭 면에 붙어 있지 않아서다",
+  "Mirror 모디파이어의 Clipping을 켜고, 편집 모드에서 가운데 점들을 골라 G X로 가운데 쪽으로 옮기면 대칭 면에 닿는 순간 붙는다"
+ ],
+ "refs": [
+  "https://docs.blender.org/manual/en/5.2/modeling/modifiers/generate/mirror.html#options"
+ ],
+ "scene": "mirror_gap",
+ "language": "en_US",
+ "kind": "scene",
+ "setup": [],
+ "checks": [
+  {
+   "name": "가운데 틈 없음(모디파이어 결과가 닫힌 면)",
+   "expr": "(lambda ks: len(ks) > 0 and all(ks.count(k) == 2 for k in set(ks)))([k for p in evaluated('Cube').data.polygons for k in p.edge_keys])"
+  },
+  {
+   "name": "Mirror·Subdivision은 적용하지 않고 그대로",
+   "expr": "[m.type for m in obj('Cube').modifiers] == ['MIRROR', 'SUBSURF'] and obj('Cube').modifiers['Mirror'].use_axis[0]"
+  },
+  {
+   "name": "반쪽 모양은 그대로(바깥 점 넷, 점 여덟)",
+   "expr": "len(obj('Cube').data.vertices) == 8 and sum(1 for v in obj('Cube').data.vertices if approx(v.co.x, 1.0)) == 4"
+  },
+  {
+   "name": "점은 X로만 움직임(위아래·앞뒤 그대로)",
+   "expr": "all(approx(abs(v.co.y), 1, 0.01) and approx(abs(v.co.z), 1, 0.01) for v in obj('Cube').data.vertices)"
+  }
+ ],
+ "good": {
+  "Clipping 켜고 가운데 점을 G X로 가운데로": [
+   {"do": "set", "owner": "D.objects['Cube'].modifiers['Mirror']", "prop": "use_clip", "value": true},
+   {"do": "key", "keys": "Tab"},
+   {"do": "select_elements", "elem": "vert", "where": "x < 0.5"},
+   {"do": "key", "keys": "G X"},
+   {"do": "type", "text": "-0.3"},
+   {"do": "key", "keys": "Enter"}
+  ],
+  "가운데 점을 G X -0.05로 대칭 면에 딱 맞춤": [
+   {"do": "key", "keys": "Tab"},
+   {"do": "key", "keys": "G X"},
+   {"do": "type", "text": "-0.05"},
+   {"do": "key", "keys": "Enter"}
+  ],
+  "Merge 거리를 틈보다 크게": [
+   {"do": "set", "owner": "D.objects['Cube'].modifiers['Mirror']", "prop": "merge_threshold", "value": 0.11, "label": "Merge Distance"}
+  ]
+ },
+ "bad": {
+  "Clipping만 켜기(점은 안 옮김)": [
+   {"do": "set", "owner": "D.objects['Cube'].modifiers['Mirror']", "prop": "use_clip", "value": true}
+  ],
+  "가운데 점을 바깥쪽으로 옮김": [
+   {"do": "key", "keys": "Tab"},
+   {"do": "key", "keys": "G X"},
+   {"do": "type", "text": "0.05"},
+   {"do": "key", "keys": "Enter"}
+  ],
+  "가운데 점을 S X 0으로 납작하게(제자리에 머묾)": [
+   {"do": "key", "keys": "Tab"},
+   {"do": "key", "keys": "S X"},
+   {"do": "type", "text": "0"},
+   {"do": "key", "keys": "Enter"}
+  ],
+  "Subdivision 단계만 올림": [
+   {"do": "set", "owner": "D.objects['Cube'].modifiers['Subdivision']", "prop": "levels", "value": 3, "label": "Levels"}
+  ]
+ },
+ "notes": "장면은 가운데 점 넷이 x=0.05에 있어 미러 짝과 0.1 떨어져 있다(Merge 거리 0.001). 틈이 닫혔는지는 모디파이어 결과의 모든 선이 면 둘에 걸리는지로 잰다(틈이 있으면 가장자리 선이 남는다). Clipping은 켜기만 해서는 점이 움직이지 않고, 옮길 때 대칭 면에서 멈추게 할 뿐이라 '켜기만'은 떨어진다. 화면의 체크 칸 글자는 'Clipping'인데 RNA 이름은 'Clip'이라 set의 label 검사로는 'Clipping'을 쓸 수 없어 label을 뺐다(실행으로 확인, 화면 캡처). Merge 거리를 0.1보다 크게 해도 붙어 보이므로 올바른 길로 둔다."
+}

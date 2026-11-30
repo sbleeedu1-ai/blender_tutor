@@ -1,0 +1,98 @@
+{
+ "id": "Q35-2",
+ "question": "그렇게 하고 다시 내보내려는데, 베벨이 파일에도 들어가게 하는 칸은 어디 있었죠?",
+ "core": [
+  "glTF 내보내기 창 오른쪽 Data > Mesh의 Apply Modifiers 칸을 켠다"
+ ],
+ "refs": [
+  "https://docs.blender.org/manual/en/5.2/addons/scene_gltf2.html#data-mesh"
+ ],
+ "course": "shield",
+ "stage": "export-gltf",
+ "scene": "shield_rot_applied",
+ "language": "en_US",
+ "kind": "scene",
+ "setup": [],
+ "history": [
+  {
+   "q": "방패를 glb로 내보내서 엔진 메시 라이브러리에 넣었더니 방패가 다시 누워 있어요. 블렌더에선 서 있는데요.",
+   "a": "세울 때 돌린 각도가 물체 회전 값으로만 남아 있어서 메시만 쓰는 엔진에서는 누운 모양이 됩니다. 물체 모드에서 Ctrl + A → Rotation으로 회전을 모양에 굳힌 뒤 다시 내보내세요."
+  }
+ ],
+ "checks": [
+  {
+   "name": "파일에 베벨이 들어감(점 수가 베벨 없는 내보내기보다 많음)",
+   "expr": "sum(a['count'] for a in [g['accessors'][p['attributes']['POSITION']] for g in [gltf(newest('*.gl*'))] for m in g['meshes'] for p in m['primitives']]) > 6000"
+  },
+  {
+   "name": "파일 속 방패가 서 있음",
+   "expr": "(lambda A: max(a['max'][1] for a in A) - min(a['min'][1] for a in A))([g['accessors'][p['attributes']['POSITION']] for g in [gltf(newest('*.gl*'))] for m in g['meshes'] for p in m['primitives']]) > 1.9"
+  }
+ ],
+ "good": {
+  "glTF 내보내기에서 Apply Modifiers 켜기": [
+   {
+    "do": "operator",
+    "op": "export_scene.gltf",
+    "props": {
+     "filepath": "shield2.glb",
+     "export_apply": true
+    },
+    "labels": {
+     "export_apply": "Apply Modifiers"
+    }
+   }
+  ],
+  "Object > Convert > Mesh로 모디파이어를 굳힌 뒤 내보내기": [
+   {
+    "do": "menu",
+    "path": "Object > Convert > Mesh"
+   },
+   {
+    "do": "operator",
+    "op": "export_scene.gltf",
+    "props": {
+     "filepath": "shield2.glb"
+    }
+   }
+  ],
+  "glTF 내보내기에서 Apply Modifiers 켜기 (다른 파일 이름)": [
+   {
+    "do": "operator",
+    "op": "export_scene.gltf",
+    "props": {
+     "filepath": "방패_베벨.glb",
+     "export_apply": true
+    },
+    "labels": {
+     "export_apply": "Apply Modifiers"
+    }
+   }
+  ]
+ },
+ "bad": {
+  "기본값 그대로 내보내기": [
+   {
+    "do": "operator",
+    "op": "export_scene.gltf",
+    "props": {
+     "filepath": "shield2.glb"
+    }
+   }
+  ],
+  "Include > Selected Objects만 켜고 내보내기": [
+   {
+    "do": "operator",
+    "op": "export_scene.gltf",
+    "props": {
+     "filepath": "shield2.glb",
+     "use_selection": true
+    },
+    "labels": {
+     "use_selection": "Selected Objects"
+    }
+   }
+  ]
+ },
+ "notes": "베벨 없이 내보내면 glb 점 수가 4672, Apply Modifiers를 켜면 9476(실행으로 확인)이라 6000을 문턱으로 잰다. 회전은 앞 차례에서 굳혔으므로 서 있는지만 다시 본다. Convert > Mesh로 모디파이어를 미리 굳혀도 같은 결과라 통과해야 한다. Selected Objects는 베벨과 상관없어 떨어져야 한다. Apply Modifiers는 내보내기 창 Data > Mesh 묶음에 있다(설명서와 같음). 질문이 파일 이름을 정하지 않으므로 검사는 실행 폴더에서 마지막에 쓴 파일(newest)을 읽는다."
+}

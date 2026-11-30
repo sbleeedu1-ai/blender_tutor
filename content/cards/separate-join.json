@@ -1,0 +1,75 @@
+{
+  "id": "separate-join",
+  "situation": [
+    "편집 모드에서 구를 추가했더니 상자랑 한 물체가 됐어요",
+    "붙어 있는 부분을 따로 떼어서 다른 물체로 만들고 싶어요",
+    "두 물체를 하나로 합치고 싶어요"
+  ],
+  "search": "separate selection by loose parts P join ctrl+j objects",
+  "cause": "Edit Mode에서 Shift+A로 더한 모양은 지금 고친 물체의 일부가 된다. 따로 움직이려면 Separate (분리)로 다른 물체로 떼어 낸다. 반대로 여러 물체를 하나로 만드는 것은 Join (합치기)이다.",
+  "steps": [
+    "`Tab`으로 Edit Mode (에디트 모드)에 들어간다",
+    "마우스를 3D 화면에 두고 `P`를 눌러 Separate (분리) 메뉴에서 `By Loose Parts` (루즈 부분으로)를 고른다: 붙어 있지 않은 덩어리마다 다른 물체가 된다. 고른 부분만 떼려면 그 부분을 고르고(`L`로 덩어리 고르기) `Selection` (선택)",
+    "`Tab`으로 Object Mode (오브젝트 모드)에 돌아와 각 물체를 따로 고르고 옮긴다",
+    "다시 하나로 합치려면 Object Mode에서 합칠 물체들을 고르고 남길 물체를 마지막에 `Shift`+클릭한 뒤 `Ctrl+J`(Join (합치기))"
+  ],
+  "check": "Outliner에 물체가 둘로 나뉘어 보이고, 상자와 구를 따로 고를 수 있다",
+  "not": "Separate 메뉴는 Edit Mode에서 `P`로 연다. 떼어 낸 물체의 원점은 원래 물체 자리에 남으니 필요하면 Set Origin으로 옮긴다",
+  "refs": [
+    "https://docs.blender.org/manual/en/5.2/modeling/meshes/editing/mesh/separate.html",
+    "https://docs.blender.org/manual/en/5.2/scene_layout/object/editing/join.html"
+  ],
+  "bench": {
+    "scene": "base",
+    "setup": [
+      {
+        "do": "key",
+        "keys": "Tab"
+      },
+      {
+        "do": "operator",
+        "op": "mesh.primitive_uv_sphere_add",
+        "props": {
+          "radius": 0.5,
+          "location": [
+            0.0,
+            0.0,
+            2.0
+          ]
+        }
+      },
+      {
+        "do": "key",
+        "keys": "Tab"
+      }
+    ],
+    "actions": [
+      {
+        "do": "key",
+        "keys": "Tab"
+      },
+      {
+        "do": "key",
+        "keys": "P"
+      },
+      {
+        "do": "pick",
+        "label": "By Loose Parts"
+      },
+      {
+        "do": "key",
+        "keys": "Tab"
+      }
+    ],
+    "checks": [
+      {
+        "name": "box and ball are two objects",
+        "expr": "sorted(len(o.data.vertices) for o in D.objects if o.type == 'MESH') == [8, 482]"
+      },
+      {
+        "name": "nothing moved",
+        "expr": "max(v.z for o in D.objects if o.type == 'MESH' for v in world_verts(o.name)) > 2.49 and min(v.z for o in D.objects if o.type == 'MESH' for v in world_verts(o.name)) < -0.99"
+      }
+    ]
+  }
+}

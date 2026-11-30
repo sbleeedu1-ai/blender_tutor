@@ -1,0 +1,37 @@
+{
+  "id": "exact-transform-values",
+  "situation": ["정확히 2미터만 옮기고 싶어요", "딱 90도 돌리고 싶은데 마우스로는 안 맞아요", "크기를 정확히 절반으로 줄이고 싶어요"],
+  "search": "numeric input transform exact value G X 2 R Z 90 S 0.5 sidebar item location rotation scale",
+  "cause": "마우스로 끌면 값이 어림이다. 이동·회전·크기 중에 숫자를 치면 그 값만큼 정확히 바뀐다.",
+  "steps": [
+    "Object Mode (오브젝트 모드)에서 물체를 고르고 마우스를 3D 화면 위에 둔다",
+    "이동: `G` `X`를 누르고 `2`를 친 뒤 `Enter` (X축으로 2 m)",
+    "회전: `R` `Z`를 누르고 `90`을 친 뒤 `Enter` (Z축으로 90도)",
+    "크기: `S`를 누르고 `0.5`를 친 뒤 `Enter` (절반)",
+    "값을 보고 고치려면 `N`으로 Sidebar (사이드바)를 열고 Item (항목) 탭의 Location (위치)·Rotation (회전)·Scale (스케일) 칸에 숫자를 넣는다"
+  ],
+  "check": "Sidebar Item 탭에 Location X 2 m, Rotation Z 90°, Scale 0.5가 보인다",
+  "not": "`G` 뒤 숫자는 지금 자리에서 더 옮기는 양이다. 정해진 자리(예: X=2)에 두려면 Item 탭 Location X 칸에 2를 넣는다. 음수는 숫자 앞에 `-`",
+  "refs": ["https://docs.blender.org/manual/en/5.2/scene_layout/object/editing/transform/control/numeric_input.html", "https://docs.blender.org/manual/en/5.2/editors/3dview/sidebar.html"],
+  "bench": {
+    "scene": "base",
+    "setup": [],
+    "actions": [
+      {"do": "select_objects", "names": ["Cube"]},
+      {"do": "key", "keys": "G X"},
+      {"do": "type", "text": "2"},
+      {"do": "key", "keys": "Enter"},
+      {"do": "key", "keys": "R Z"},
+      {"do": "type", "text": "90"},
+      {"do": "key", "keys": "Enter"},
+      {"do": "key", "keys": "S"},
+      {"do": "type", "text": "0.5"},
+      {"do": "key", "keys": "Enter"}
+    ],
+    "checks": [
+      {"name": "X로 2 m 옮겨졌다", "expr": "(obj('Cube').location - __import__('mathutils').Vector((2, 0, 0))).length < 1e-4"},
+      {"name": "Z로 90도 돌았다", "expr": "approx(math.degrees(obj('Cube').rotation_euler.z), 90, 0.01) and approx(obj('Cube').rotation_euler.x, 0) and approx(obj('Cube').rotation_euler.y, 0)"},
+      {"name": "크기가 절반이다", "expr": "all(approx(s, 0.5, 1e-5) for s in obj('Cube').scale)"}
+    ]
+  }
+}

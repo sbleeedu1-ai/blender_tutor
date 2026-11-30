@@ -1,0 +1,49 @@
+{
+  "mode": "OBJECT",
+  "active_object": {
+    "name": "Sphere",
+    "type": "MESH",
+    "modifiers": [],
+    "scale": [
+      1.0,
+      1.0,
+      1.0
+    ],
+    "dimensions": [
+      1.0,
+      0.24000000953674316,
+      3.320000171661377
+    ],
+    "material_slot_count": 2,
+    "location": [
+      0.0,
+      0.0,
+      -2.0
+    ]
+  },
+  "selected_objects": [
+    "Sphere"
+  ],
+  "language": "ko_KR",
+  "translate_interface": true,
+  "file_path": "C:\\WORK\\rag_blender_tutor\\data\\eval\\dev50\\scenes\\sword_ortho_below\\검.blend",
+  "scene_object_count": 3,
+  "blender_version": "5.2.2 LTS",
+  "edit_selected": {},
+  "recent_operators": [],
+  "running_operators": [],
+  "view": {
+    "distance": 8.0,
+    "rotation": [
+      0.20338672399520874,
+      0.9174181222915649,
+      0.3339128792285919,
+      0.0740266740322113
+    ],
+    "center": [
+      0.0,
+      0.0,
+      -0.4000000059604645
+    ]
+  }
+}

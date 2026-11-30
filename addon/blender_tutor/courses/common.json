@@ -1,0 +1,93 @@
+{
+ "id": "common",
+ "name": "공통 준비",
+ "summary": "만들기 전에 화면을 돌리고 당기고 옮기는 법을 익힌다.",
+ "level": "없음",
+ "sections": [
+  {
+   "name": "화면 익히기",
+   "steps": [
+    {
+     "label": "view-navigate",
+     "name": "화면 돌리고 당기고 옮겨 보기",
+     "goal": "가운데 정육면체를 위·옆·아래에서, 가까이와 멀리서 마음대로 볼 수 있다.",
+     "explain": "물체를 만들기 전에 보는 방향부터 익힌다. 마우스 가운데 버튼(휠을 누르는 것)으로 화면을 돌리고, 휠을 굴려 당기거나 밀고, Shift와 함께 끌어 옆으로 옮긴다. 길을 잃으면 물체를 고른 채 숫자패드 .(점)을 눌러 그 물체를 화면 가운데로 맞춘다([[View > Frame Selected]]). Home([[View > Frame All]])은 카메라·조명까지 장면 전체를 담아서 물체가 가운데 오지 않을 수 있다.",
+     "ops": [
+      {
+       "what": "화면 돌리기",
+       "menu": "View > Navigation > Orbit",
+       "keys": "가운데 버튼 누른 채 끌기",
+       "say": "먼저 화면 보는 법부터 익혀 볼게요. 화면 다루기를 이미 아시면 3D 화면 위 머리줄 오른쪽의 단계 버튼('1/…단계')을 눌러 2단계를 고르면 바로 넘어가도 돼요. 마우스 가운데 버튼(휠)을 누른 채 끌어서 정육면체를 이리저리 돌려 보세요.",
+       "short": "마우스 가운데 버튼(휠)을 누른 채 끌어서 정육면체를 돌려 보세요.",
+       "detect": [
+        [
+         "화면",
+         "돌림"
+        ]
+       ]
+      },
+      {
+       "what": "확대",
+       "menu": "View > Navigation > Zoom In",
+       "keys": "휠 앞으로 굴리기",
+       "say": "잘하셨어요. 이번엔 휠을 앞으로 굴려 정육면체를 가까이 당겨 보세요.",
+       "detect": [
+        [
+         "화면",
+         "확대"
+        ]
+       ]
+      },
+      {
+       "what": "축소",
+       "menu": "View > Navigation > Zoom Out",
+       "keys": "휠 뒤로 굴리기",
+       "say": "이제 휠을 뒤로 굴려 멀리 밀어 보세요.",
+       "detect": [
+        [
+         "화면",
+         "축소"
+        ]
+       ]
+      },
+      {
+       "what": "화면 옮기기",
+       "menu": "View > Navigation > Pan",
+       "keys": "Shift + 가운데 버튼 끌기",
+       "say": "Shift를 누른 채 가운데 버튼으로 끌면 화면이 옆으로 옮겨져요. 한번 해 보시겠어요?",
+       "detect": [
+        [
+         "화면",
+         "옮김"
+        ]
+       ]
+      },
+      {
+       "what": "고른 물체를 화면 가운데로 맞추기",
+       "menu": "View > Frame Selected",
+       "keys": "숫자패드 .",
+       "say": "길을 잃었을 때 돌아오는 법이에요. 정육면체를 고른 채 숫자패드의 .(점)을 눌러 보세요. 정육면체가 화면 가운데로 와요. 숫자패드가 없으면 3D 화면 위쪽 [[View]] 메뉴에서 [[Frame Selected]] 항목을 눌러도 돼요.\n\nHome을 누르면 카메라·조명까지 장면 전체가 화면에 들어와요. 만드는 물체만 크게 보려면 숫자패드 .(점)을 써요.",
+       "short": "정육면체를 고른 채 숫자패드 .(점)을 눌러 화면 가운데로 맞춰 보세요.",
+       "detect": [
+        [
+         "화면",
+         "전체"
+        ]
+       ]
+      }
+     ],
+     "links": [
+      "editors/3dview/navigate/navigation.html#orbit",
+      "editors/3dview/navigate/navigation.html#pan",
+      "editors/3dview/navigate/navigation.html#frame-selected"
+     ],
+     "hints": [
+      "노트북 터치패드처럼 가운데 버튼이 없으면 맨 위 [[Edit > Preferences]] 창의 [[Input]]에서 [[Emulate 3 Button Mouse]] 칸을 켜고 Alt + 왼쪽 버튼으로 돌린다.",
+      "Home을 눌렀는데 만드는 물체가 가운데 오지 않는다. Home은 카메라·조명까지 모두 담기 때문이다. 물체를 고르고 숫자패드 .(점)을 누른다."
+     ],
+     "done": []
+    }
+   ]
+  }
+ ]
+}

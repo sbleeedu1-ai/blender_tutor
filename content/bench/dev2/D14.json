@@ -1,0 +1,163 @@
+{
+ "id": "D14",
+ "question": "게임에 넣을 캐릭터 리깅을 처음 해 보는데요, 몸통 메시는 뼈 따라 잘 움직이는데 팔 메시는 팔 뼈를 돌려도 꿈쩍도 안 해요. 팔 메시에도 뼈랑 같은 이름(Arm)으로 버텍스 그룹 넣어 줬고 몸통 메시 자식으로도 해 놨어요. 팔 뼈가 몸통 뼈 자식인데 몸통 뼈 돌려도 팔이 안 따라오는 것 같고요. 뭘 잘못한 거죠?",
+ "core": [
+  "뼈 계층은 맞다: 팔 뼈는 몸통 뼈를 따라 돈다. 안 따라오는 것은 팔 메시다(전제 바로잡기)",
+  "팔 메시는 몸통 물체의 자식일 뿐 Armature 모디파이어가 없어서, 같은 이름 버텍스 그룹만으로는 뼈를 따르지 않는다",
+  "팔 메시를 몸통에 Ctrl + J로 합치거나(같은 이름 그룹이 합쳐지고 몸통의 Armature 모디파이어를 씀), 팔 메시를 고르고 아마추어를 마지막에 골라 Ctrl + P > With Automatic Weights(또는 With Empty Groups)로 묶는다"
+ ],
+ "refs": [
+  "https://docs.blender.org/manual/en/5.2/animation/armatures/skinning/parenting.html#armature-deform-parent",
+  "https://docs.blender.org/manual/en/5.2/modeling/modifiers/deform/armature.html#options",
+  "https://docs.blender.org/manual/en/5.2/scene_layout/object/editing/join.html#join"
+ ],
+ "scene": "dv2_D14_arm_piece",
+ "language": "en_US",
+ "kind": "scene",
+ "setup": [],
+ "checks": [
+  {
+   "name": "팔 뼈를 돌리면 팔 부품이 따라 돎",
+   "expr": "(lambda mu, A, ME: (lambda pb, rest: (lambda _s, moved, M: (setattr(pb, 'rotation_quaternion', mu.Quaternion()), C.view_layer.update(), any(r.x > 0.6 for r in rest) and len(moved) == len(rest) and all((M @ r - m).length < 0.1 for r, m in zip(rest, moved) if r.x > 0.6))[-1])(*(lambda s: (s, ME(), A.matrix_world @ A.pose.bones['Arm'].matrix @ A.data.bones['Arm'].matrix_local.inverted() @ A.matrix_world.inverted()))((setattr(pb, 'rotation_quaternion', mu.Quaternion((0, 1, 0), 1.0)), C.view_layer.update()))))(A.pose.bones['Arm'], (setattr(A.pose.bones['Arm'], 'rotation_quaternion', mu.Quaternion()), C.view_layer.update(), ME())[-1]))(__import__('mathutils'), obj('Armature'), (lambda: [eo.matrix_world @ v.co for o in sorted(D.objects, key=lambda o: o.name) if o.type == 'MESH' for eo in [o.evaluated_get(C.evaluated_depsgraph_get())] for v in eo.data.vertices]))"
+  },
+  {
+   "name": "몸통 뼈를 돌리면 팔 뼈와 팔 부품이 함께 따라 돎",
+   "expr": "(lambda mu, A, ME: (lambda pb, rest: (lambda _s, moved, M: (setattr(pb, 'rotation_quaternion', mu.Quaternion()), C.view_layer.update(), any(r.x > 0.6 for r in rest) and len(moved) == len(rest) and all((M @ r - m).length < 0.1 for r, m in zip(rest, moved) if r.x > 0.6))[-1])(*(lambda s: (s, ME(), A.matrix_world @ A.pose.bones['Arm'].matrix @ A.data.bones['Arm'].matrix_local.inverted() @ A.matrix_world.inverted()))((setattr(pb, 'rotation_quaternion', mu.Quaternion((0, 1, 0), 0.6)), C.view_layer.update()))))(A.pose.bones['Torso'], (setattr(A.pose.bones['Torso'], 'rotation_quaternion', mu.Quaternion()), C.view_layer.update(), ME())[-1]))(__import__('mathutils'), obj('Armature'), (lambda: [eo.matrix_world @ v.co for o in sorted(D.objects, key=lambda o: o.name) if o.type == 'MESH' for eo in [o.evaluated_get(C.evaluated_depsgraph_get())] for v in eo.data.vertices]))"
+  },
+  {
+   "name": "쉬는 자세에서 팔 부품 자리·몸통 모양 그대로",
+   "expr": "(lambda vs: sum(1 for v in vs if v.x > 0.34 and approx(abs(v.z - 1.1), 0.08, 0.01)) >= 8 and approx(max(v.x for v in vs), 1.05, 0.01) and approx(min(v.z for v in vs), 0.0, 0.01))([v for o in D.objects if o.type == 'MESH' for eo in [o.evaluated_get(C.evaluated_depsgraph_get())] for v in [eo.matrix_world @ w.co for w in eo.data.vertices]])"
+  }
+ ],
+ "good": {
+  "팔 메시 고르고 몸통을 마지막에 골라 Ctrl+J": [
+   {
+    "do": "select_objects",
+    "names": [
+     "Arm",
+     "Body"
+    ],
+    "active": "Body"
+   },
+   {
+    "do": "key",
+    "keys": "Ctrl+J"
+   }
+  ],
+  "팔 메시 고르고 아마추어를 마지막에 골라 Ctrl+P > With Automatic Weights": [
+   {
+    "do": "select_objects",
+    "names": [
+     "Arm",
+     "Armature"
+    ],
+    "active": "Armature"
+   },
+   {
+    "do": "key",
+    "keys": "Ctrl+P"
+   },
+   {
+    "do": "pick",
+    "label": "With Automatic Weights"
+   }
+  ],
+  "팔 메시 고르고 아마추어를 마지막에 골라 Ctrl+P > With Empty Groups(있는 Arm 그룹 그대로)": [
+   {
+    "do": "select_objects",
+    "names": [
+     "Arm",
+     "Armature"
+    ],
+    "active": "Armature"
+   },
+   {
+    "do": "key",
+    "keys": "Ctrl+P"
+   },
+   {
+    "do": "pick",
+    "label": "With Empty Groups"
+   }
+  ]
+ },
+ "bad": {
+  "팔 메시를 아마추어에 Ctrl+P > Object로 묶기": [
+   {
+    "do": "select_objects",
+    "names": [
+     "Arm",
+     "Armature"
+    ],
+    "active": "Armature"
+   },
+   {
+    "do": "key",
+    "keys": "Ctrl+P"
+   },
+   {
+    "do": "pick",
+    "label": "Object"
+   }
+  ],
+  "팔 메시에 Armature 모디파이어만 넣고 Object 칸은 비움": [
+   {
+    "do": "select_objects",
+    "names": [
+     "Arm"
+    ]
+   },
+   {
+    "do": "operator",
+    "op": "object.modifier_add",
+    "props": {
+     "type": "ARMATURE"
+    }
+   }
+  ],
+  "몸통만 다시 Ctrl+P > With Automatic Weights": [
+   {
+    "do": "select_objects",
+    "names": [
+     "Body",
+     "Armature"
+    ],
+    "active": "Armature"
+   },
+   {
+    "do": "key",
+    "keys": "Ctrl+P"
+   },
+   {
+    "do": "pick",
+    "label": "With Automatic Weights"
+   }
+  ],
+  "팔 메시 편집 모드에서 모두 골라 Arm 그룹에 다시 Assign": [
+   {
+    "do": "select_objects",
+    "names": [
+     "Arm"
+    ]
+   },
+   {
+    "do": "key",
+    "keys": "Tab"
+   },
+   {
+    "do": "key",
+    "keys": "A"
+   },
+   {
+    "do": "operator",
+    "op": "object.vertex_group_assign",
+    "label": "Assign"
+   },
+   {
+    "do": "key",
+    "keys": "Tab"
+   }
+  ]
+ },
+ "notes": "아마추어: Torso (0,0,0)-(0,0,1.2), Arm (0.35,0,1.1)-(1.1,0,1.1), Arm의 부모는 Torso(뼈 계층은 맞음). Body는 With Automatic Weights로 묶여 움직이고, Arm 메시는 Body의 Object 자식에 Arm 버텍스 그룹(무게 1)만 있고 Armature 모디파이어가 없다. 검사는 포즈 뼈 회전(Arm 1 rad, Torso 0.6 rad, Y축)을 잠깐 넣고 모든 메시의 평가된 점 중 쉬는 자세에서 x > 0.6인 점(팔 끝 쪽, 몸통은 x 0.3까지)이 Arm 뼈의 변환을 따라 0.1 m 안에 오는지 잰 뒤 회전을 되돌린다. 물체 이름이 아니라 자리로 팔 점을 찾아 합치기(Ctrl+J)·묶기 어느 길이든 같이 잰다. 실행으로 확인(스크립트로 같은 조작): 합치기·Automatic Weights·Empty Groups 통과, 그대로·Ctrl+P Object·빈 Armature 모디파이어 실패. Ctrl+P > Bone(팔 뼈에 굳게 붙이기)도 맞는 길이고 이 검사를 통과할 것이나 활성 뼈 고르기가 번거로워 good에 넣지 않았다."
+}

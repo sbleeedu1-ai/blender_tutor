@@ -1,0 +1,117 @@
+{
+ "id": "Q36",
+ "question": "트럼프 카드를 실제 크기로 만들어서 FBX로 언리얼에 넣었는데 화면에 아무것도 안 보이고 모서리 둥글게 한 것도 없어진 거 같아요.",
+ "core": [
+  "실제 크기(몇 cm)라 엔진 화면에서 아주 작게 들어온 것이다 → 엔진에서 확대해 보거나 Blender에서 크기를 키운다(N 옆 패널 Dimensions로 확인)",
+  "FBX 내보내기(File > Export > FBX (.fbx))의 Geometry에서 Apply Modifiers가 꺼지지 않았는지 본다",
+  "(덧붙이면 좋음, 없어도 안 깎음) Apply Modifiers는 기본으로 켜져 있다"
+ ],
+ "refs": [
+  "https://docs.blender.org/manual/en/5.2/scene_layout/object/properties/transforms.html#transform",
+  "https://docs.blender.org/manual/en/5.2/files/import_export/fbx_legacy.html#geometry"
+ ],
+ "scene": "card_small",
+ "language": "en_US",
+ "kind": "scene",
+ "setup": [],
+ "checks": [
+  {
+   "name": "FBX 파일을 다시 가져오면 둥근 모서리가 들어 있음(점 100개 이상, 베벨 없으면 8개)",
+   "expr": "(lambda new: len(new) == 1 and len(new[0].data.vertices) >= 100 and approx(new[0].dimensions.x / new[0].dimensions.y, 0.063 / 0.088, 0.02))((lambda before: (bpy.ops.wm.fbx_import(filepath=str(newest('*.fbx'))), [o for o in D.objects if o.name not in before and o.type == 'MESH'])[1])(set(D.objects.keys())))"
+  }
+ ],
+ "good": {
+  "Geometry > Apply Modifiers가 켜진 것을 확인하고 내보내기": [
+   {
+    "do": "operator",
+    "op": "export_scene.fbx",
+    "props": {
+     "filepath": "card.fbx",
+     "use_mesh_modifiers": true
+    },
+    "labels": {
+     "use_mesh_modifiers": "Apply Modifiers"
+    }
+   }
+  ],
+  "S 100으로 키운 뒤 기본값으로 내보내기": [
+   {
+    "do": "key",
+    "keys": "S"
+   },
+   {
+    "do": "type",
+    "text": "100"
+   },
+   {
+    "do": "key",
+    "keys": "Enter"
+   },
+   {
+    "do": "operator",
+    "op": "export_scene.fbx",
+    "props": {
+     "filepath": "card.fbx"
+    }
+   }
+  ],
+  "Ctrl+A > Scale 적용 뒤 내보내기": [
+   {
+    "do": "key",
+    "keys": "Ctrl+A"
+   },
+   {
+    "do": "pick",
+    "label": "Scale"
+   },
+   {
+    "do": "operator",
+    "op": "export_scene.fbx",
+    "props": {
+     "filepath": "card.fbx"
+    }
+   }
+  ]
+ },
+ "bad": {
+  "Apply Modifiers를 끄고 내보내기": [
+   {
+    "do": "operator",
+    "op": "export_scene.fbx",
+    "props": {
+     "filepath": "card.fbx",
+     "use_mesh_modifiers": false
+    },
+    "labels": {
+     "use_mesh_modifiers": "Apply Modifiers"
+    }
+   }
+  ],
+  "키운 뒤 Apply Modifiers 끄고 내보내기": [
+   {
+    "do": "key",
+    "keys": "S"
+   },
+   {
+    "do": "type",
+    "text": "100"
+   },
+   {
+    "do": "key",
+    "keys": "Enter"
+   },
+   {
+    "do": "operator",
+    "op": "export_scene.fbx",
+    "props": {
+     "filepath": "card.fbx",
+     "use_mesh_modifiers": false
+    },
+    "labels": {
+     "use_mesh_modifiers": "Apply Modifiers"
+    }
+   }
+  ]
+ },
+ "notes": "'아무것도 안 보임'은 실제 크기(6.3 x 8.8 cm)라 엔진에서 아주 작게 들어온 것이고, 핵심도 엔진에서 확대하는 길을 허용하므로 크기는 검사하지 않는다. Blender에서 보일 수 있는 결과는 둥근 모서리가 파일에 들어가는지 하나라, 내보낸 card.fbx를 검사 안에서 기본 FBX 가져오기로 다시 읽어 점 수(베벨 있으면 152, 없으면 8, 실행으로 확인)와 카드 비율을 잰다. Apply Modifiers(use_mesh_modifiers)는 기본으로 켜져 있어 기본값 내보내기도 통과한다. 키우는 길은 엔진에서 보이게 하는 덧붙인 조치라 good에 넣었다. 5.2에는 FBX 내보내기가 export_scene.fbx(옛 파이썬 추가 기능) 하나뿐이다. 이 검사는 다시 가져오는 장면 변화를 남기므로 마지막 검사로 둔다. 질문이 파일 이름을 정하지 않으므로 검사는 실행 폴더에서 마지막에 쓴 파일(newest)을 읽는다."
+}

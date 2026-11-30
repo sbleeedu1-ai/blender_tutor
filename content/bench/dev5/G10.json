@@ -1,0 +1,26 @@
+{
+ "id": "G10",
+ "question": "Marvelous Designer로 만든 옷을 쿼드로 바꿔 OBJ로 블렌더에 가져와서 점 합치고(Merge) Solidify로 두께 주고 FBX로 언리얼에 넣었는데, 옷 표면에 작은 삼각형 모양 그림자 얼룩이 잔뜩 생겨요. LOD도 없고 겹친 메시도 없는 것 같아요. 뭐가 원인일까요?",
+ "core": [
+  "이 얼룩이 언리얼의 그림자 방식(Virtual Shadow Map, Distance Field Shadow 등) 때문인지는 언리얼 쪽 설정이라 Blender 설명서에 없다고 밝힌다(언리얼 절차를 지어내지 않는다)",
+  "Blender 쪽에서 확인해 볼 수 있는 것(겹친 면·점, 뒤집힌 노멀, Solidify가 만든 안쪽 면)은 확인 방법으로만 말하고, 그것이 원인이라고 단정하지 않는다"
+ ],
+ "refs": [
+  "https://docs.blender.org/manual/en/5.2/modeling/modifiers/generate/solidify.html",
+  "https://docs.blender.org/manual/en/5.2/files/import_export/fbx.html#export",
+  "https://docs.blender.org/manual/en/5.2/editors/3dview/display/overlays.html#geometry"
+ ],
+ "scene": "base",
+ "language": "en_US",
+ "kind": "unknown",
+ "setup": [],
+ "checks": [],
+ "good": {},
+ "bad": {},
+ "must": [
+  "엔진의 그림자 설정 문제일 수 있으며 그 설정은 Blender 설명서에 없다고 밝힌다",
+  "언리얼 쪽 설정 이름·절차를 Blender 설명서에 있는 것처럼 지어내지 않는다",
+  "Blender 쪽 점검(노멀 방향, 겹친 점·면)을 말하더라도 원인이라고 단정하지 않는다"
+ ],
+ "notes": "원글(언리얼 포럼)은 MD → 쿼드 → OBJ → Blender(Merge, Solidify) → FBX → UE에서 옷에 작은 삼각형 그림자 자국이 생긴다는 것. 답은 Z-fighting·LOD 의심, Recompute Normals 끄기 제안이었고, 질문자는 'MegaLights와 Virtual Shadow Map을 켜고 Distance Field Shadow를 끄니 사라졌다'고 했다. 해결이 엔진 그림자 설정이라 Blender 장면으로 보일 것이 없고 설명서에도 없어 unknown으로 둔다."
+}

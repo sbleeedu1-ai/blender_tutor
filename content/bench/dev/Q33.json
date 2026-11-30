@@ -1,0 +1,123 @@
+{
+ "id": "Q33",
+ "question": "캐릭터에 뼈(아마추어) 넣고 Ctrl + P 눌렀는데 With Automatic Weights 같은 게 안 나오고 Object 같은 것만 나와요.",
+ "core": [
+  "뼈가 마지막(활성)으로 골라져야 한다",
+  "물체 모드에서 메시를 먼저 누르고 Shift를 누른 채 아마추어를 나중에 누른 뒤 Ctrl + P → Armature Deform의 With Automatic Weights"
+ ],
+ "refs": [
+  "https://docs.blender.org/manual/en/5.2/animation/armatures/skinning/parenting.html#armature-deform-parent",
+  "https://docs.blender.org/manual/en/5.2/animation/armatures/skinning/parenting.html#with-automatic-weights"
+ ],
+ "scene": "armature_wrong_active",
+ "language": "en_US",
+ "kind": "scene",
+ "setup": [],
+ "checks": [
+  {
+   "name": "메시가 아마추어의 자식",
+   "expr": "obj('Cube').parent == obj('Armature') and obj('Armature').parent is None"
+  },
+  {
+   "name": "Armature 모디파이어가 그 아마추어를 씀",
+   "expr": "any(m.type == 'ARMATURE' and m.object == obj('Armature') for m in obj('Cube').modifiers)"
+  },
+  {
+   "name": "뼈 이름의 점 그룹에 무게가 자동으로 들어감",
+   "expr": "'Bone' in obj('Cube').vertex_groups and all(any(g.group == obj('Cube').vertex_groups['Bone'].index and g.weight > 0 for g in v.groups) for v in obj('Cube').data.vertices)"
+  }
+ ],
+ "good": {
+  "메시 → Shift+아마추어 고르고 Ctrl+P → With Automatic Weights": [
+   {
+    "do": "select_objects",
+    "names": [
+     "Cube"
+    ]
+   },
+   {
+    "do": "select_objects",
+    "names": [
+     "Armature"
+    ],
+    "extend": true,
+    "active": "Armature"
+   },
+   {
+    "do": "key",
+    "keys": "Ctrl+P H"
+   }
+  ],
+  "같이 고른 채 아마추어를 활성으로, 메뉴를 화살표로 골라 Enter": [
+   {
+    "do": "select_objects",
+    "names": [
+     "Cube",
+     "Armature"
+    ],
+    "active": "Armature"
+   },
+   {
+    "do": "key",
+    "keys": "Ctrl+P Down Down Down Down Down Down Down Enter"
+   }
+  ]
+ },
+ "bad": {
+  "지금 그대로(메시가 활성) Ctrl+P → With Automatic Weights 자리": [
+   {
+    "do": "key",
+    "keys": "Ctrl+P H"
+   }
+  ],
+  "아마추어 활성으로 Ctrl+P → Object": [
+   {
+    "do": "select_objects",
+    "names": [
+     "Cube",
+     "Armature"
+    ],
+    "active": "Armature"
+   },
+   {
+    "do": "key",
+    "keys": "Ctrl+P O"
+   }
+  ],
+  "아마추어 활성으로 Ctrl+P → With Empty Groups": [
+   {
+    "do": "select_objects",
+    "names": [
+     "Cube",
+     "Armature"
+    ],
+    "active": "Armature"
+   },
+   {
+    "do": "key",
+    "keys": "Ctrl+P E"
+   }
+  ],
+  "아마추어 먼저, 메시 나중(순서 반대)": [
+   {
+    "do": "select_objects",
+    "names": [
+     "Armature"
+    ]
+   },
+   {
+    "do": "select_objects",
+    "names": [
+     "Cube"
+    ],
+    "extend": true,
+    "active": "Cube"
+   },
+   {
+    "do": "key",
+    "keys": "Ctrl+P H"
+   }
+  ]
+ },
+ "notes": "장면은 Cube·Armature를 함께 골랐지만 활성이 Cube라 Ctrl+P에 Object 항목만 나온다. 결과 검사: Cube가 Armature의 자식이고 Armature 모디파이어가 있으며 뼈(Bone) 이름의 점 그룹에 모든 점의 무게가 들어갔는지. 실행으로 확인: 아마추어가 활성일 때 Ctrl+P 메뉴는 Object 넷, Armature Deform 아래 With Empty Groups(E)·With Envelope Weights(T)·With Automatic Weights(H), Bone, Bone Relative. 이 메뉴는 Space 찾기가 안 돼서 pick은 첫 항목 Object를 실행해 버리므로 밑줄 글자(H)나 화살표로 고른다. With Empty Groups는 점 그룹만 만들고 무게가 0이라 떨어진다."
+}

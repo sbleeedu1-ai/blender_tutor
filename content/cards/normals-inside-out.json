@@ -1,0 +1,36 @@
+{
+  "id": "normals-inside-out",
+  "situation": ["어떤 면만 까맣게(어둡게) 보여요", "페이스 오리엔테이션을 켜니 빨간 면이 있어요", "내보낸 모델이 게임에서 면이 뚫려 보이거나 안쪽이 보여요"],
+  "search": "recalculate outside normals flipped face orientation red blue dark faces",
+  "cause": "면의 앞쪽(노멀)이 물체 안쪽을 향해 있다. 면을 돌리거나 뒤집는 작업, 다른 프로그램에서 가져온 모델에서 생긴다. Blender 화면에서는 멀쩡해 보여도 내보내면 뚫려 보이기도 한다.",
+  "steps": [
+    "3D 화면 오른쪽 위 Overlays (오버레이) 드롭다운(겹친 원 단추 옆 화살표)에서 `Face Orientation` (페이스 오리엔테이션)을 켠다: 바깥을 향한 면은 파랑, 뒤집힌 면은 빨강",
+    "`Tab`으로 Edit Mode (에디트 모드)에 들어가 `A`로 모두 고른다",
+    "`Shift+N`을 누른다: Recalculate Outside (외부를 재계산). 머리줄 `Mesh > Normals > Recalculate Outside` (메시 > 노멀 > 외부를 재계산)도 같다",
+    "`Tab`으로 Object Mode로 돌아온다"
+  ],
+  "check": "Face Orientation에서 모든 면이 파랗게 보인다",
+  "not": "일부만 빨갛다고 그 면만 Flip으로 하나씩 뒤집지 않아도 된다. 닫히지 않은 판 모양에서는 Recalculate가 틀릴 수 있으니 빨간 면만 골라 `Mesh > Normals > Flip` (뒤집기)",
+  "refs": ["https://docs.blender.org/manual/en/5.2/modeling/meshes/editing/mesh/normals.html", "https://docs.blender.org/manual/en/5.2/editors/3dview/display/overlays.html"],
+  "bench": {
+    "scene": "base",
+    "setup": [
+      {"do": "key", "keys": "Tab"},
+      {"do": "key", "keys": "A"},
+      {"do": "select_elements", "elem": "face", "where": "z > 0.9 or x > 0.9"},
+      {"do": "operator", "op": "mesh.flip_normals"},
+      {"do": "key", "keys": "Tab"}
+    ],
+    "actions": [
+      {"do": "set", "owner": "view3d().overlay", "prop": "show_face_orientation", "value": true, "label": "Face Orientation"},
+      {"do": "key", "keys": "Tab"},
+      {"do": "key", "keys": "A"},
+      {"do": "key", "keys": "Shift+N"},
+      {"do": "key", "keys": "Tab"}
+    ],
+    "checks": [
+      {"name": "every face points outward", "expr": "all(p.normal.dot(p.center) > 0 for p in obj('Cube').data.polygons)"},
+      {"name": "shape kept", "expr": "len(obj('Cube').data.polygons) == 6 and len(obj('Cube').data.vertices) == 8"}
+    ]
+  }
+}

@@ -1,0 +1,173 @@
+{
+  "id": "E23",
+  "question": "웨이트 페인트로 왼쪽 팔(Arm.L 그룹)만 칠해 놨어요. 이 몸통은 좌우가 정확히 대칭이고 미러 모디파이어는 안 썼어요. 오른쪽(Arm.R 그룹)도 똑같이 만들려고 웨이트 페인트에서 X Mirror를 켜 봤는데, 이미 칠해 둔 왼쪽 값은 오른쪽에 안 따라오고 Arm.R은 텅 비어 있어요. 반대쪽을 다시 처음부터 칠해야 하나요? 칠해 놓은 걸 한 번에 반대쪽으로 복사하는 방법이 있어요?",
+  "core": [
+    "X Mirror(대칭) 칠하기는 켠 뒤에 붓질하는 것만 양쪽에 같이 칠한다. 이미 칠해 놓은 웨이트를 반대쪽으로 옮겨 주지는 않으므로 켜도 Arm.R이 그대로 비어 있는 것이다(그래서 처음부터 다시 칠할 필요는 없다)",
+    "이미 칠한 웨이트를 반대쪽에 복사하려면 Weights(웨이트 페인트 모드 머리줄 메뉴) > Mirror 또는 Object Data 속성의 Vertex Groups 특수 메뉴(v 모양) > Mirror Vertex Group을 쓴다. 이 조작은 선택한 점만 바꾸고 선택하지 않은 쪽에서 복사해 오므로, 반대쪽(오른쪽) 점들만 골라 놓고 Arm.L을 활성으로 두고 실행하면 Arm.L 값이 Arm.R 쪽에 대칭으로 들어가고 Arm.L은 그대로 남는다",
+    "Mirror 조작은 메시가 좌우 대칭이어야 하고 그룹 이름이 .L/.R 짝으로 되어 있어야 한다(Flip Group Names). 아무것도 안 골라서 양쪽이 다 선택된 상태로 실행하면 L과 R 값이 서로 뒤바뀌어 Arm.L이 비어 버린다"
+  ],
+  "refs": [
+    "https://docs.blender.org/manual/en/5.2/sculpt_paint/weight_paint/editing.html",
+    "https://docs.blender.org/manual/en/5.2/sculpt_paint/weight_paint/tool_settings/symmetry.html",
+    "https://docs.blender.org/manual/en/5.2/modeling/meshes/properties/vertex_groups/vertex_groups.html"
+  ],
+  "scene": "dv3_E23_weight_lr",
+  "language": "en_US",
+  "kind": "scene",
+  "setup": [],
+  "checks": [
+    {
+      "name": "Arm.R이 Arm.L을 X로 뒤집은 값과 같고 Arm.L도 그대로 남음",
+      "expr": "(lambda o: (lambda L, R: len(L) > 0 and len(R) == len(L) and min(L.values()) > 0.01 and all(abs(R.get((-p[0], p[1], p[2]), -1) - w) < 0.02 for p, w in L.items()))({tuple(round(c, 3) for c in v.co): x.weight for v in o.data.vertices for x in v.groups if x.group == o.vertex_groups['Arm.L'].index}, {tuple(round(c, 3) for c in v.co): x.weight for v in o.data.vertices for x in v.groups if x.group == o.vertex_groups['Arm.R'].index}))(obj('Body'))"
+    },
+    {
+      "name": "메시 모양은 그대로(점 개수 같고 Mirror 모디파이어 없음)",
+      "expr": "not obj('Body').modifiers and approx(max(v.co.x for v in obj('Body').data.vertices), 1.0, 0.001) and approx(min(v.co.x for v in obj('Body').data.vertices), -1.0, 0.001)"
+    }
+  ],
+  "good": {
+    "Edit Mode에서 오른쪽(-X) 점만 골라 Mirror Vertex Group": [
+      {
+        "do": "key",
+        "keys": "Tab"
+      },
+      {
+        "do": "select_elements",
+        "elem": "vert",
+        "where": "x < -0.01"
+      },
+      {
+        "do": "operator",
+        "op": "object.vertex_group_mirror",
+        "label": "Mirror Vertex Group"
+      },
+      {
+        "do": "key",
+        "keys": "Tab"
+      }
+    ],
+    "설명서의 방법: Arm.R을 지우고 Arm.L을 복제해 이름을 Arm.R로 바꾼 뒤 Flip Group Names 끄고 Mirror": [
+      {
+        "do": "set",
+        "owner": "D.objects['Body'].vertex_groups",
+        "prop": "active_index",
+        "value": 1
+      },
+      {
+        "do": "operator",
+        "op": "object.vertex_group_remove",
+        "label": "Remove from Vertex Group"
+      },
+      {
+        "do": "operator",
+        "op": "object.vertex_group_copy",
+        "label": "Copy Vertex Group"
+      },
+      {
+        "do": "set",
+        "owner": "D.objects['Body'].vertex_groups['Arm.L_copy']",
+        "prop": "name",
+        "value": "Arm.R",
+        "label": "Name"
+      },
+      {
+        "do": "operator",
+        "op": "object.vertex_group_mirror",
+        "props": {
+          "flip_group_names": false
+        },
+        "labels": {
+          "flip_group_names": "Flip Group Names"
+        },
+        "label": "Mirror Vertex Group"
+      }
+    ],
+    "-X 점을 고른 채 Weight Paint 모드, Vertex Selection 마스크 켜고 Weights > Mirror": [
+      {
+        "do": "key",
+        "keys": "Tab"
+      },
+      {
+        "do": "select_elements",
+        "elem": "vert",
+        "where": "x < -0.01"
+      },
+      {
+        "do": "key",
+        "keys": "Tab"
+      },
+      {
+        "do": "operator",
+        "op": "object.mode_set",
+        "props": {
+          "mode": "WEIGHT_PAINT"
+        }
+      },
+      {
+        "do": "set",
+        "owner": "D.objects['Body'].data",
+        "prop": "use_paint_mask_vertex",
+        "value": true,
+        "label": "Vertex Selection"
+      },
+      {
+        "do": "menu",
+        "path": "Weights > Mirror"
+      }
+    ]
+  },
+  "bad": {
+    "Weight Paint에서 X Mirror만 켬": [
+      {
+        "do": "operator",
+        "op": "object.mode_set",
+        "props": {
+          "mode": "WEIGHT_PAINT"
+        }
+      },
+      {
+        "do": "set",
+        "owner": "D.objects['Body'].data",
+        "prop": "use_mirror_x",
+        "value": true,
+        "label": "X"
+      }
+    ],
+    "아무것도 안 고르고(전체 선택 상태) Mirror Vertex Group": [
+      {
+        "do": "key",
+        "keys": "Tab"
+      },
+      {
+        "do": "key",
+        "keys": "A"
+      },
+      {
+        "do": "operator",
+        "op": "object.vertex_group_mirror",
+        "label": "Mirror Vertex Group"
+      },
+      {
+        "do": "key",
+        "keys": "Tab"
+      }
+    ],
+    "Arm.L 그룹을 Duplicate Vertex Group으로 복제": [
+      {
+        "do": "operator",
+        "op": "object.vertex_group_copy",
+        "label": "Copy Vertex Group"
+      }
+    ],
+    "Mirror 모디파이어를 추가": [
+      {
+        "do": "operator",
+        "op": "object.modifier_add",
+        "props": {
+          "type": "MIRROR"
+        }
+      }
+    ]
+  },
+  "notes": "장면: 큐브를 7번 잘라 x=0에 점 줄이 있는 좌우 대칭 메시(모디파이어 없음). Arm.L에는 +X 쪽(x>0.3)에 값이 1까지 오르는 기울기로 칠해져 있고 Arm.R은 비어 있으며 Arm.L이 활성 그룹이다. 검사는 사용자의 목표(Arm.R이 Arm.L의 좌우 대칭 복사)를 점 좌표를 X로 뒤집어 값을 견주어 재고, Arm.L이 지워지지 않았는지도 본다. 실행으로 확인한 것: 전체가 선택된 채 Mirror Vertex Group을 돌리면 L과 R이 서로 뒤바뀌어 Arm.L이 비고(R만 20점), 반대쪽 점만 골라 돌리면 Arm.L은 그대로 두고 Arm.R이 채워진다. 원문(4.0)은 원인이 적히지 않았고 댓글은 '수동 복사나 Data Transfer'라고 했다; 장면의 원인(이미 칠한 값은 X Mirror로 안 옮겨짐)은 5.2에서 확인한 동작에 맞춘 근사이다."
+}

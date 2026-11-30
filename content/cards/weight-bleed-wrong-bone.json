@@ -1,0 +1,42 @@
+{
+  "id": "weight-bleed-wrong-bone",
+  "situation": ["뼈 하나를 돌렸더니 엉뚱한 부위까지 같이 끌려가요", "윗뼈를 돌리면 다리 아래쪽 메시도 늘어나요", "자동 웨이트를 줬는데 멀리 있는 점이 다른 뼈를 따라가요"],
+  "search": "weight bleed vertex group remove from edit mode wrong bone vertices follow wrong bone object data properties vertex groups",
+  "cause": "메시의 점은 어느 뼈의 꼭짓점 그룹에 얼마나 들어 있는지(웨이트)만큼 그 뼈를 따라 움직인다. 멀리 있는 점이 다른 뼈의 그룹에도 들어 있으면 그 뼈를 돌릴 때 같이 끌려간다.",
+  "steps": [
+    "메시를 고르고 `Tab`으로 Edit Mode (에디트 모드)에 들어가, 끌려가면 안 되는 점들만 고른다(Weight Paint (웨이트 페인트) 모드에서 그 뼈를 고르면 빨갛게 칠해진 곳이 그 뼈가 끌고 가는 곳이다)",
+    "Properties (프로퍼티스)의 Object Data Properties (오브젝트 데이터 프로퍼티스) 탭 > Vertex Groups (버텍스 그룹) 목록에서 잘못 끌려간 뼈의 그룹(예 `Bone.001`)을 눌러 활성으로 둔다",
+    "그 아래의 `Remove` (제거) 버튼을 누른다. 고른 점이 그 그룹에서 빠진다",
+    "`Tab`으로 Object Mode로 돌아와 뼈를 돌려 본다. 경계가 딱딱하면 Weight Paint 모드에서 Blur (블러) 브러시로 다듬는다"
+  ],
+  "check": "그 뼈를 돌려도 고른 부위는 움직이지 않고, 원래 그 뼈를 따라야 할 부위는 그대로 따라온다",
+  "not": "뼈의 그룹을 통째로 지우거나 `Clear Active Group`을 누르면 그 뼈가 따라야 할 점까지 모두 빠진다. 점을 고르지 않은 채 Remove를 누르지 않는다",
+  "refs": ["https://docs.blender.org/manual/en/5.2/modeling/meshes/properties/vertex_groups/vertex_groups.html", "https://docs.blender.org/manual/en/5.2/sculpt_paint/weight_paint/usage.html"],
+  "bench": {
+    "scene": "card_arm_unbound",
+    "setup": [
+      {"do": "select_objects", "names": ["Body", "Armature"], "active": "Armature"},
+      {"do": "key", "keys": "Ctrl+P"},
+      {"do": "pick", "label": "With Automatic Weights"},
+      {"do": "select_objects", "names": ["Body"]},
+      {"do": "key", "keys": "Tab"},
+      {"do": "select_elements", "elem": "vert", "where": "z < 1"},
+      {"do": "set", "owner": "D.objects['Body'].vertex_groups", "prop": "active_index", "value": 1},
+      {"do": "operator", "op": "object.vertex_group_assign"},
+      {"do": "key", "keys": "Tab"}
+    ],
+    "actions": [
+      {"do": "key", "keys": "Tab"},
+      {"do": "select_elements", "elem": "vert", "where": "z < 1"},
+      {"do": "set", "owner": "D.objects['Body'].vertex_groups", "prop": "active_index", "value": 1},
+      {"do": "operator", "op": "object.vertex_group_remove_from", "label": "Remove"},
+      {"do": "key", "keys": "Tab"}
+    ],
+    "checks": [
+      {"name": "아래쪽 점(월드 z<1)은 Bone.001 그룹에서 빠졌다", "expr": "(lambda ob: not any(ob.vertex_groups[g.group].name == 'Bone.001' for v in ob.data.vertices if (ob.matrix_world @ v.co).z < 1 for g in v.groups))(obj('Body'))"},
+      {"name": "아래쪽 점은 Bone 웨이트를 그대로 가진다", "expr": "(lambda ob: all(any(ob.vertex_groups[g.group].name == 'Bone' and g.weight > 0.9 for g in v.groups) for v in ob.data.vertices if (ob.matrix_world @ v.co).z < 1))(obj('Body'))"},
+      {"name": "위쪽 점(월드 z>=1)의 Bone.001 웨이트는 그대로 남아 있다", "expr": "(lambda ob: all(any(ob.vertex_groups[g.group].name == 'Bone.001' for g in v.groups) for v in ob.data.vertices if (ob.matrix_world @ v.co).z > 2.5))(obj('Body'))"},
+      {"name": "Bone.001을 돌리면 아래쪽(월드 z<0.6)은 안 움직이고 위쪽은 따라 움직인다", "expr": "(lambda ob, pb: [setattr(pb, 'rotation_mode', 'XYZ'), setattr(pb, 'rotation_euler', (0.8, 0, 0)), C.view_layer.update()] and (lambda ev: all((ev.data.vertices[v.index].co - v.co).length < 1e-3 for v in ob.data.vertices if (ob.matrix_world @ v.co).z < 0.6) and max((ev.data.vertices[v.index].co - v.co).length for v in ob.data.vertices) > 0.3)(evaluated('Body')))(obj('Body'), obj('Armature').pose.bones['Bone.001'])"}
+    ]
+  }
+}

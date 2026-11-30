@@ -1,0 +1,90 @@
+{
+  "id": "E16",
+  "question": "헤어 파티클로 머리카락을 만들었어요. Particle 속성의 Hair Shape에서 굵기(Scaling)를 올려서 꽤 굵게 해 놨는데, F12로 렌더하면 가는 바늘 같은 선으로만 나와요. 굵기가 렌더에 안 먹히는 건가요? 렌더 엔진은 EEVEE 쓰고 있어요.",
+  "core": [
+    "EEVEE의 Render 속성 > Curves(헤어) > Shape이 Strand일 때는 굵기와 상관없이 가는 선으로 그려진다. Shape을 Strip으로 바꾸면 Hair Shape에서 정한 굵기가 렌더에 나온다",
+    "렌더 엔진을 Cycles로 바꿔도 굵기가 렌더에 나온다 (덧붙이면 좋음, 없어도 안 깎음)",
+    "굵기 값을 더 올리거나 가닥 수를 늘리는 것은 해결이 아니다 (덧붙이면 좋음, 없어도 안 깎음)"
+  ],
+  "refs": [
+    "https://docs.blender.org/manual/en/5.2/render/eevee/render_settings/curves.html#curves",
+    "https://docs.blender.org/manual/en/5.2/physics/particles/hair/render.html"
+  ],
+  "scene": "dv3_E16_hair_needles",
+  "language": "en_US",
+  "kind": "scene",
+  "setup": [],
+  "checks": [
+    {
+      "name": "렌더에서 머리카락이 굵게 보임(흰 배경이 많이 가려짐)",
+      "expr": "render_stats(100)['luma'] < 0.88"
+    },
+    {
+      "name": "가닥 수는 그대로(많이 늘려 흉내 내지 않음)",
+      "expr": "D.particles['ParticleSettings'].count == 60"
+    }
+  ],
+  "good": {
+    "Render 속성 > Curves > Shape을 Strip으로": [
+      {
+        "do": "set",
+        "owner": "D.scenes['Scene'].render",
+        "prop": "hair_type",
+        "value": "STRIP",
+        "label": "Shape"
+      }
+    ],
+    "렌더 엔진을 Cycles로": [
+      {
+        "do": "set",
+        "owner": "D.scenes['Scene'].render",
+        "prop": "engine",
+        "value": "CYCLES",
+        "label": "Render Engine"
+      }
+    ]
+  },
+  "bad": {
+    "Hair Shape Scaling을 더 올림(Strand 그대로)": [
+      {
+        "do": "set",
+        "owner": "D.particles['ParticleSettings']",
+        "prop": "radius_scale",
+        "value": 0.2,
+        "label": "Scaling"
+      }
+    ],
+    "가닥 수를 600으로 늘림": [
+      {
+        "do": "set",
+        "owner": "D.particles['ParticleSettings']",
+        "prop": "count",
+        "value": 600,
+        "label": "Number"
+      }
+    ],
+    "Subdivision 값을 올림": [
+      {
+        "do": "set",
+        "owner": "D.scenes['Scene'].render",
+        "prop": "hair_subdiv",
+        "value": 5,
+        "label": "Additional Subdivision"
+      }
+    ],
+    "머리카락 재질 색만 바꿈": [
+      {
+        "do": "set",
+        "owner": "D.materials['Hair'].node_tree.nodes['Principled BSDF'].inputs['Base Color']",
+        "prop": "default_value",
+        "value": [
+          0.8,
+          0.1,
+          0.1,
+          1.0
+        ]
+      }
+    ]
+  },
+  "notes": "장면: 평면 위 머리카락 60가닥(길이 0.8), 굵기 Scaling을 이미 0.05로 올린 상태, 검은 헤어에 흰 월드. 렌더 평균 밝기(실행으로 잼, 640x360): EEVEE Shape=Strand는 Scaling 0.01·0.05 모두 0.921(가는 선), EEVEE Strip·Scaling 0.05는 0.813, Cycles·0.05는 0.798. 그래서 Cycles로 바꾸는 길(원 글의 고침)과 Strip으로 바꾸는 길이 둘 다 통과한다. 가닥 수 검사는 개수를 늘려 어둡게 만드는 길을 막는다. 설명서(EEVEE Curves): Strand는 폭이 1픽셀쯤인 가는 선이고 굵기 값은 무시된다, Strip은 납작한 리본. 실행으로도 확인."
+}

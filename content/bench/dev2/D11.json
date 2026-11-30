@@ -1,0 +1,25 @@
+{
+ "id": "D11",
+ "question": "유니티에 넣을 물건을 부품 여러 개로 만들어 놓고, 그 컬렉션을 통째로 복제한 다음 복제본을 Ctrl + J로 하나로 합치고 나서 재질을 넣고 있어요. 나중에 모양을 고치면 원본 부품이 있으니 다시 복제해서 합치면 되는데, 재질은 그때마다 처음부터 다시 넣어야 할 것 같아요. 이 순서로 하는 게 맞나요?",
+ "core": [
+  "재질을 합친 뒤가 아니라 원본 부품에 먼저 넣어 두면 된다: Ctrl + J로 합칠 때 재질(재질 칸)은 합쳐져 그대로 따라오므로 다시 넣을 필요가 없다(전제 바로잡기)",
+  "재질은 여러 물체가 함께 쓰는 데이터 블록이라, 이미 만든 재질은 Material 칸의 목록에서 골라 다시 쓸 수 있고 고치면 그 재질을 쓰는 곳이 모두 바뀐다"
+ ],
+ "refs": [
+  "https://docs.blender.org/manual/en/5.2/scene_layout/object/editing/join.html#join",
+  "https://docs.blender.org/manual/en/5.2/render/materials/assignment.html#reusing-existing-materials",
+  "https://docs.blender.org/manual/en/5.2/render/materials/assignment.html#material-slots"
+ ],
+ "scene": "base",
+ "language": "en_US",
+ "kind": "advice",
+ "setup": [],
+ "checks": [],
+ "good": {},
+ "bad": {},
+ "must": [
+  "재질을 원본 부품에 먼저 넣어 두면 Ctrl + J로 합칠 때 재질이 합쳐져 따라오므로 합칠 때마다 다시 넣을 필요가 없다고 말한다",
+  "이미 만든 재질은 Material 칸의 목록에서 골라 다시 쓸 수 있다(재질은 여러 물체가 함께 쓰는 데이터 블록)고 말한다"
+ ],
+ "notes": "작업 순서를 묻는 질문이라 지금 장면에 고칠 것이 없어 글로 잰다. 근거: Join 쪽 Note 'Materials, vertex groups, UV and Vertex layers will be merged'(공식 설명서), Assignment 쪽 Reusing Existing Materials. 원글 댓글의 '재질별로 합친다'는 한 가지 정리 방식이라 must에 넣지 않았다."
+}

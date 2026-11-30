@@ -1,0 +1,126 @@
+{
+  "id": "E21",
+  "question": "상자에 벽돌 이미지 텍스처를 입히려고 셰이더 노드에서 Image Texture 노드를 이미지랑 연결했어요. 이미지를 고르는 목록에서는 벽돌 그림이 작게 잘 보이는데, 고르고 나면 상자가 그냥 새까맣게만 나와요. 조금 전까진 됐던 것 같은데 갑자기 이래요. 렌더해도 까맣고요. 뭘 잘못 건드린 걸까요? 어떻게 해야 벽돌 무늬가 보여요?",
+  "core": [
+    "이미지와 노드 연결은 정상이고, 이미지를 물체 표면 어디에 붙일지 정하는 좌표(UV 맵)가 없어서 생기는 일이다. UV가 없으면 모든 점이 이미지의 한쪽 모서리 한 픽셀만 읽어 까맣게 나온다",
+    "Edit Mode에서 A로 전체를 고르고 U > Unwrap(또는 Smart UV Project)으로 UV를 만들면 벽돌 무늬가 나타난다. UV Maps 목록(Object Data 속성)이 비어 있는지도 확인할 수 있다",
+    "UV 없이도 보이게 하려면 Texture Coordinate 노드의 Generated 출력을 Image Texture의 Vector에 이어도 된다(UV로 정확히 배치하는 것이 일반적)"
+  ],
+  "refs": [
+    "https://docs.blender.org/manual/en/5.2/modeling/meshes/uv/unwrapping/introduction.html",
+    "https://docs.blender.org/manual/en/5.2/render/shader_nodes/textures/image.html",
+    "https://docs.blender.org/manual/en/5.2/render/shader_nodes/input/texture_coordinate.html"
+  ],
+  "scene": "dv3_E21_no_uv_black",
+  "language": "en_US",
+  "kind": "scene",
+  "setup": [],
+  "checks": [
+    {
+      "name": "F12 렌더에서 상자에 벽돌의 주황색이 보임(회색 배경과 달리 빨강이 파랑보다 큼)",
+      "expr": "(lambda s: s['rgb'][0] - s['rgb'][2] > 0.03)(render_stats())"
+    },
+    {
+      "name": "이미지가 표면에 제대로 펼쳐짐(UV 넓이 합이 0.5 넘거나 Image Texture가 Generated·Object 좌표에서 이어짐)",
+      "expr": "(lambda me: len(me.uv_layers) > 0 and sum(abs(sum(a[0] * b[1] - b[0] * a[1] for a, b in zip(pts, pts[1:] + pts[:1]))) / 2 for pts in [[tuple(me.uv_layers.active.data[i].uv) for i in p.loop_indices] for p in me.polygons]) > 0.5)(obj('Crate').data) or any(l.from_node.type == 'TEX_COORD' and l.from_socket.name in ('Generated', 'Object') for n in D.materials['Brick'].node_tree.nodes if n.type == 'TEX_IMAGE' for l in n.inputs['Vector'].links)"
+    },
+    {
+      "name": "벽돌 이미지가 여전히 Base Color에 이어져 있음",
+      "expr": "any(n.type == 'TEX_IMAGE' and n.image is not None and n.image.name == 'brick_tile.png' and any(l.to_socket.name == 'Base Color' for l in n.outputs['Color'].links) for n in D.materials['Brick'].node_tree.nodes)"
+    }
+  ],
+  "good": {
+    "A 뒤 U > Smart UV Project": [
+      {
+        "do": "key",
+        "keys": "Tab"
+      },
+      {
+        "do": "key",
+        "keys": "A"
+      },
+      {
+        "do": "key",
+        "keys": "U"
+      },
+      {
+        "do": "pick",
+        "label": "Smart UV Project"
+      },
+      {
+        "do": "key",
+        "keys": "Tab"
+      }
+    ],
+    "A 뒤 U > Unwrap": [
+      {
+        "do": "key",
+        "keys": "Tab"
+      },
+      {
+        "do": "key",
+        "keys": "A"
+      },
+      {
+        "do": "key",
+        "keys": "U"
+      },
+      {
+        "do": "pick",
+        "label": "Unwrap"
+      },
+      {
+        "do": "key",
+        "keys": "Tab"
+      }
+    ],
+    "Texture Coordinate의 Generated를 Vector에 연결": [
+      {
+        "do": "add_node",
+        "tree": "D.materials['Brick'].node_tree",
+        "type": "ShaderNodeTexCoord",
+        "label": "Texture Coordinate"
+      },
+      {
+        "do": "link",
+        "tree": "D.materials['Brick'].node_tree",
+        "from": "Texture Coordinate.Generated",
+        "to": "Image Texture.Vector"
+      }
+    ]
+  },
+  "bad": {
+    "Image Texture의 Interpolation을 Linear로": [
+      {
+        "do": "set",
+        "owner": "D.materials['Brick'].node_tree.nodes['Image Texture']",
+        "prop": "interpolation",
+        "value": "Linear",
+        "label": "Interpolation"
+      }
+    ],
+    "Color 출력을 Base Color에 다시 이음": [
+      {
+        "do": "unlink",
+        "tree": "D.materials['Brick'].node_tree",
+        "to": "Principled BSDF.Base Color"
+      },
+      {
+        "do": "link",
+        "tree": "D.materials['Brick'].node_tree",
+        "from": "Image Texture.Color",
+        "to": "Principled BSDF.Base Color"
+      }
+    ],
+    "이미지의 Color Space를 Non-Color로": [
+      {
+        "do": "set",
+        "owner": "D.images['brick_tile.png'].colorspace_settings",
+        "prop": "name",
+        "value": "Non-Color",
+        "label": "Color Space"
+      }
+    ]
+  },
+  "notes": "장면: 큐브(Crate)에 벽돌 타일(주황색 칸, 검은 줄눈이라 모서리 한 픽셀이 검정) Image Texture가 Base Color에 이어져 있고 메시의 UV Maps 목록은 비어 있다(실행으로 확인: UV 없이 렌더하면 상자가 검정, Smart UV Project 뒤에는 렌더 평균 빨강-파랑 약 0.058). 원문(DC)은 원인을 적지 않았다. 'UV 없음'은 같은 증상(고르면 검정)을 내는 흔한 원인 중 하나로 고른 근사이다. 검사는 사용자의 목표(상자에 무늬가 보임)를 카메라 렌더 평균색으로 재므로 UV를 만드는 어느 길이나, UV 없이 되는 Generated 좌표도 통과한다. 회색 배경은 r=g=b라 빨강-파랑이 0.03을 넘으면 주황이 보이는 것이다."
+}

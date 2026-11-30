@@ -1,0 +1,75 @@
+{
+ "id": "D10",
+ "question": "강의 2강 따라 하는 중인데 텍스처 페인트 모드에서 면 마스크 모드를 켜라고 하거든요. 강의랑 버전이 달라서 그런지 그 버튼이 어디 있는지 모르겠어요. 지금 버전에선 그 기능이 없어진 건가요?",
+ "core": [
+  "없어지지 않았다(전제 바로잡기): Texture Paint 모드에서 3D 뷰 머리줄(헤더) 왼쪽, 모드 고르기 옆의 Paint Mask 아이콘(Face Selection Masking)이다",
+  "단축키는 1(Texture Paint 모드에서 켜고 끔)",
+  "켜면 고른 면에만 칠해진다: 면을 클릭으로 고르고(A 모두, L 연결 등) 칠한다"
+ ],
+ "refs": [
+  "https://docs.blender.org/manual/en/5.2/sculpt_paint/selection_visibility.html#face-selection-masking",
+  "https://docs.blender.org/manual/en/5.2/sculpt_paint/selection_visibility.html#selection-masking"
+ ],
+ "scene": "dv2_D10_texpaint",
+ "language": "en_US",
+ "kind": "scene",
+ "setup": [],
+ "checks": [
+  {
+   "name": "Texture Paint 모드에서 면 마스크(Paint Mask)가 켜짐",
+   "expr": "mode == 'PAINT_TEXTURE' and C.active_object == obj('Cube') and obj('Cube').data.use_paint_mask"
+  }
+ ],
+ "good": {
+  "머리줄 Paint Mask 아이콘": [
+   {
+    "do": "set",
+    "owner": "D.objects['Cube'].data",
+    "prop": "use_paint_mask",
+    "value": true,
+    "label": "Paint Mask"
+   }
+  ],
+  "단축키 1": [
+   {
+    "do": "key",
+    "keys": "1"
+   }
+  ]
+ },
+ "bad": {
+  "Tab으로 편집 모드에 가서 면 고르기": [
+   {
+    "do": "key",
+    "keys": "Tab"
+   },
+   {
+    "do": "key",
+    "keys": "3"
+   },
+   {
+    "do": "key",
+    "keys": "A"
+   }
+  ],
+  "Mask 패널의 Stencil Mask 켜기": [
+   {
+    "do": "set",
+    "owner": "C.scene.tool_settings.image_paint",
+    "prop": "use_stencil_layer",
+    "value": true,
+    "label": "Stencil Mask"
+   }
+  ],
+  "Vertex Selection 마스크 켜기": [
+   {
+    "do": "set",
+    "owner": "D.objects['Cube'].data",
+    "prop": "use_paint_mask_vertex",
+    "value": true,
+    "label": "Vertex Selection"
+   }
+  ]
+ },
+ "notes": "원글(arca)은 열리지 않아 요약(버전이 달라 Face Mask 모드를 못 찾음, 헤더 아이콘 위치 안내로 해결)에 기댔다. 질문자 버전은 5.1이라 적혀 있으나 이 세트는 5.2 기준. 결과는 Texture Paint 모드에 머문 채 메시의 use_paint_mask가 켜졌는지로 잰다(헤더 아이콘과 단축키 1이 같은 값을 바꾼다: 5.2 키맵 wm.context_toggle image_paint_object.data.use_paint_mask, 공식 문서 selection_visibility). 편집 모드에서 면 고르기는 흔한 혼동, Stencil Mask는 이름이 비슷한 다른 기능, Vertex Selection은 Vertex·Weight Paint 모드의 다른 마스크(설명서: Face Selection만 Texture Paint에 있음)."
+}

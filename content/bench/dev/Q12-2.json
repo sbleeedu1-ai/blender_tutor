@@ -1,0 +1,148 @@
+{
+ "id": "Q12-2",
+ "question": "Clipping 켰더니 붙긴 했는데, 이제 가운데 점이 축에서 안 떨어져요. 가운데에서 살짝 떼고 싶을 땐요?",
+ "core": [
+  "Clipping이 켜져 있는 동안은 축을 못 넘는다",
+  "잠깐 Clipping을 끄고 옮긴 뒤 다시 켠다"
+ ],
+ "refs": [
+  "https://docs.blender.org/manual/en/5.2/modeling/modifiers/generate/mirror.html#options"
+ ],
+ "scene": "mirror_clipped",
+ "language": "en_US",
+ "kind": "scene",
+ "history": [
+  {
+   "q": "반쪽만 만들고 미러 모디파이어로 대칭시켰는데, 서브디비전 넣으니까 가운데가 쩍 벌어져요. 어떻게 붙여요?",
+   "a": "가운데 점들이 대칭 면(X=0)에 닿아 있지 않아서 벌어진 거예요. Mirror 모디파이어에서 Clipping을 켜고, 편집 모드(Tab)에서 가운데 점들을 골라 G X로 가운데 쪽으로 끌면 대칭 면에 닿는 순간 붙어요."
+  }
+ ],
+ "setup": [],
+ "checks": [
+  {
+   "name": "가운데 점 넷이 축에서 살짝(+X 쪽으로) 떨어짐",
+   "expr": "(lambda xs: len(xs) == 4 and all(0.005 < x <= 0.5 for x in xs))(sorted(v.co.x for v in obj('Cube').data.vertices)[:4])"
+  },
+  {
+   "name": "바깥 점 넷과 위아래·앞뒤는 그대로",
+   "expr": "len(obj('Cube').data.vertices) == 8 and sum(1 for v in obj('Cube').data.vertices if approx(v.co.x, 1.0)) == 4 and all(approx(abs(v.co.y), 1, 0.01) and approx(abs(v.co.z), 1, 0.01) for v in obj('Cube').data.vertices)"
+  },
+  {
+   "name": "Mirror·Subdivision은 그대로",
+   "expr": "[m.type for m in obj('Cube').modifiers] == ['MIRROR', 'SUBSURF']"
+  }
+ ],
+ "good": {
+  "Clipping 끄고 G X로 떼고 다시 켜기": [
+   {
+    "do": "set",
+    "owner": "D.objects['Cube'].modifiers['Mirror']",
+    "prop": "use_clip",
+    "value": false
+   },
+   {
+    "do": "key",
+    "keys": "G X"
+   },
+   {
+    "do": "type",
+    "text": "0.05"
+   },
+   {
+    "do": "key",
+    "keys": "Enter"
+   },
+   {
+    "do": "set",
+    "owner": "D.objects['Cube'].modifiers['Mirror']",
+    "prop": "use_clip",
+    "value": true
+   }
+  ],
+  "Clipping 끄고 G X로 떼기(끈 채로 둠)": [
+   {
+    "do": "set",
+    "owner": "D.objects['Cube'].modifiers['Mirror']",
+    "prop": "use_clip",
+    "value": false
+   },
+   {
+    "do": "key",
+    "keys": "G X"
+   },
+   {
+    "do": "type",
+    "text": "0.1"
+   },
+   {
+    "do": "key",
+    "keys": "Enter"
+   }
+  ]
+ },
+ "bad": {
+  "Clipping 켠 채 G X": [
+   {
+    "do": "key",
+    "keys": "G X"
+   },
+   {
+    "do": "type",
+    "text": "0.05"
+   },
+   {
+    "do": "key",
+    "keys": "Enter"
+   }
+  ],
+  "Merge만 끄고 G X(Clipping은 켜짐)": [
+   {
+    "do": "set",
+    "owner": "D.objects['Cube'].modifiers['Mirror']",
+    "prop": "use_mirror_merge",
+    "value": false
+   },
+   {
+    "do": "key",
+    "keys": "G X"
+   },
+   {
+    "do": "type",
+    "text": "0.05"
+   },
+   {
+    "do": "key",
+    "keys": "Enter"
+   }
+  ],
+  "Clipping 끄고 반대쪽(-X)으로 옮겨 축을 넘김": [
+   {
+    "do": "set",
+    "owner": "D.objects['Cube'].modifiers['Mirror']",
+    "prop": "use_clip",
+    "value": false
+   },
+   {
+    "do": "key",
+    "keys": "G X"
+   },
+   {
+    "do": "type",
+    "text": "-0.05"
+   },
+   {
+    "do": "key",
+    "keys": "Enter"
+   }
+  ],
+  "Clipping만 끄기": [
+   {
+    "do": "set",
+    "owner": "D.objects['Cube'].modifiers['Mirror']",
+    "prop": "use_clip",
+    "value": false
+   }
+  ]
+ },
+ "notes": "장면은 편집 모드, Clipping 켜짐, 가운데 점 넷(x=0)이 골라진 상태. 반쪽이 +X 쪽에 있으므로 '살짝 뗌'은 가운데 점이 0.005보다 크고 0.5 이하인 +X로 잰다(-X로 넘기면 거울 짝과 겹쳐 떨어짐). Clipping을 다시 켜는지는 사용자가 원한 결과(뗀 모양)에 상관없어 재지 않는다(다시 켜도 이미 뗀 점은 그대로임을 실행으로 확인). Clipping 칸은 화면에 'Clipping'으로 보이지만 RNA 이름이 'Clip'이라 set의 label을 뺐다. Merge 칸도 화면 글자는 'Merge'인데 RNA 이름이 'Merge Vertices'라 label을 뺐다."
+}

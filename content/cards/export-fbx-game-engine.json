@@ -1,0 +1,71 @@
+{
+  "id": "export-fbx-game-engine",
+  "situation": [
+    "FBX로 유니티에 넣었더니 크기가 100배거나 스케일이 100으로 들어가요",
+    "FBX로 내보냈더니 카메라랑 라이트까지 같이 들어가요",
+    "게임 엔진에 넣을 FBX는 어떻게 내보내요"
+  ],
+  "search": "export fbx unity unreal game engine scale 100 apply scalings fbx units scale selected objects apply transform",
+  "cause": "Blender는 미터 단위인데 FBX 내보내기 기본값(`Apply Scalings`: `All Local`)은 파일 단위를 센티미터로 적고 물체 크기를 100배로 맞춘다. 그래서 엔진에서 스케일 100이나 0.01이 붙어 보인다. 또 기본으로는 장면의 모든 물체(카메라·라이트 포함)를 내보낸다.",
+  "steps": [
+    "물체 모드에서 내보낼 물체만 고르고 `Ctrl+A` > `All Transforms`(모든 변환)로 크기·회전을 적용해 둔다",
+    "머리줄 `File`(파일) > `Export`(내보내기) > `FBX (.fbx)`를 고른다",
+    "오른쪽 옵션의 `Include`(포함)에서 `Selected Objects`(선택된 오브젝트)를 켠다",
+    "`Transform`(변환)의 `Apply Scalings`(스케일 조정을 적용)를 `FBX Units Scale`(FBX 단위 스케일)로 바꾼다",
+    "파일 이름을 정하고 `Export FBX`(FBX를 내보내기) 단추를 누른다"
+  ],
+  "check": "엔진에서 물체 스케일이 1이고 Blender에서 잰 크기(예 2 m 큐브는 2 m)로 들어오며, 고른 물체만 들어온다",
+  "not": "`Apply Transform`(트랜스폼 적용)은 Blender 5.2 화면 설명에 실험 기능이고 아마추어·애니메이션에서 망가질 수 있다고 적혀 있다. 엔진에서 X 회전 -90이 붙는 것을 없애려 할 때만 따로 시험해 본다",
+  "refs": [
+    "https://docs.blender.org/manual/en/5.2/files/import_export/fbx_legacy.html"
+  ],
+  "bench": {
+    "scene": "base",
+    "setup": [],
+    "actions": [
+      {
+        "do": "select_objects",
+        "names": [
+          "Cube"
+        ]
+      },
+      {
+        "do": "operator",
+        "op": "object.transform_apply",
+        "props": {
+          "location": true,
+          "rotation": true,
+          "scale": true
+        },
+        "label": "All Transforms"
+      },
+      {
+        "do": "operator",
+        "op": "export_scene.fbx",
+        "props": {
+          "filepath": "model.fbx",
+          "use_selection": true,
+          "apply_scale_options": "FBX_SCALE_UNITS"
+        },
+        "labels": {
+          "use_selection": "Selected Objects",
+          "apply_scale_options": "Apply Scalings"
+        }
+      }
+    ],
+    "checks": [
+      {
+        "name": "FBX 파일의 단위가 미터다(UnitScaleFactor 100 = 1단위 100 cm)",
+        "expr": "approx((lambda d, s: (lambda j: __import__('struct').unpack_from('<d', d, j + 1)[0] if d[j:j + 1] == b'D' else None)((lambda j: [j := j + 5 + s.unpack_from('<I', d, j + 1)[0] for _ in range(3)][-1])(d.find(b'UnitScaleFactor') + 15)))(newest('*.fbx').read_bytes(), __import__('struct')), 100.0)"
+      },
+      {
+        "name": "파일에 물체가 하나(큐브)만 들어 있다",
+        "expr": "newest('*.fbx').read_bytes().count(b'\\x00\\x01Model') == 1 and b'Camera\\x00\\x01Model' not in newest('*.fbx').read_bytes()"
+      },
+      {
+        "name": "Blender의 큐브는 그대로다",
+        "expr": "approx(obj('Cube').dimensions.x, 2.0)"
+      }
+    ]
+  }
+}

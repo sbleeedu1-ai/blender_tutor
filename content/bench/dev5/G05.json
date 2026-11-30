@@ -1,0 +1,564 @@
+{
+ "id": "G05",
+ "question": "원(Circle) 오브젝트가 여러 개 있는데 크기가 다 제각각이에요. 이 원들을 각각 같은 자리에서, 원이랑 반지름이 똑같은 구로 바꾸고 싶은데 어떻게 하면 돼요?",
+ "core": [
+  "Geometry Nodes 모디파이어로 원 자체를 구로 바꿀 수 있다: Bounding Box로 원의 크기(Max의 X = 반지름, 원점이 가운데일 때)를 읽어 UV Sphere의 Radius에 잇고, UV Sphere의 Mesh를 Group Output에 잇는다",
+  "같은 노드 그룹을 다른 원들에도 넣으면(Ctrl + L > Copy Modifiers) 각 원의 반지름대로 구가 된다",
+  "원이 몇 개 안 되면 원마다 Shift + S > Cursor to Selected 뒤 Shift + A > UV Sphere를 넣고 왼쪽 아래 창(F9)에서 Radius를 원 반지름으로 맞추고 원을 지워도 된다"
+ ],
+ "refs": [
+  "https://docs.blender.org/manual/en/5.2/modeling/modifiers/geometry_nodes.html",
+  "https://docs.blender.org/manual/en/5.2/modeling/geometry_nodes/geometry/operations/bounding_box.html",
+  "https://docs.blender.org/manual/en/5.2/modeling/geometry_nodes/mesh/primitives/uv_sphere.html",
+  "https://docs.blender.org/manual/en/5.2/scene_layout/object/editing/link_transfer/link_data.html",
+  "https://docs.blender.org/manual/en/5.2/editors/3dview/3d_cursor.html"
+ ],
+ "scene": "dv5_G05_circles",
+ "language": "en_US",
+ "kind": "scene",
+ "setup": [],
+ "checks": [
+  {
+   "name": "Circle 자리(중심 (-3, 0, 0))에 반지름 0.5의 구가 있음",
+   "expr": "(lambda c: any(len(P) >= 20 and all(approx((p - c).length, 0.5, 0.01) for p in P) and max(p.z for p in P) - min(p.z for p in P) > 0.90 for o, P in [(o, [o.matrix_world @ v.co for v in o.evaluated_get(C.evaluated_depsgraph_get()).to_mesh().vertices]) for o in C.view_layer.objects if o.type == 'MESH' and o.visible_get()]))(__import__('mathutils').Vector((-3, 0, 0)))"
+  },
+  {
+   "name": "Circle.001 자리(중심 (0, 2, 0))에 반지름 1.0의 구가 있음",
+   "expr": "(lambda c: any(len(P) >= 20 and all(approx((p - c).length, 1.0, 0.01) for p in P) and max(p.z for p in P) - min(p.z for p in P) > 1.80 for o, P in [(o, [o.matrix_world @ v.co for v in o.evaluated_get(C.evaluated_depsgraph_get()).to_mesh().vertices]) for o in C.view_layer.objects if o.type == 'MESH' and o.visible_get()]))(__import__('mathutils').Vector((0, 2, 0)))"
+  },
+  {
+   "name": "Circle.002 자리(중심 (3, -1, 0))에 반지름 0.3의 구가 있음",
+   "expr": "(lambda c: any(len(P) >= 20 and all(approx((p - c).length, 0.3, 0.01) for p in P) and max(p.z for p in P) - min(p.z for p in P) > 0.54 for o, P in [(o, [o.matrix_world @ v.co for v in o.evaluated_get(C.evaluated_depsgraph_get()).to_mesh().vertices]) for o in C.view_layer.objects if o.type == 'MESH' and o.visible_get()]))(__import__('mathutils').Vector((3, -1, 0)))"
+  },
+  {
+   "name": "납작한 원은 더 보이지 않음(구로 바뀜)",
+   "expr": "(lambda c: not any(len(P) > 0 and all(abs(p.z - c.z) < 1e-3 and approx((p - c).length, 0.5, 0.01) for p in P) for o, P in [(o, [o.matrix_world @ v.co for v in o.evaluated_get(C.evaluated_depsgraph_get()).to_mesh().vertices]) for o in C.view_layer.objects if o.type == 'MESH' and o.visible_get()]))(__import__('mathutils').Vector((-3, 0, 0))) and (lambda c: not any(len(P) > 0 and all(abs(p.z - c.z) < 1e-3 and approx((p - c).length, 1.0, 0.01) for p in P) for o, P in [(o, [o.matrix_world @ v.co for v in o.evaluated_get(C.evaluated_depsgraph_get()).to_mesh().vertices]) for o in C.view_layer.objects if o.type == 'MESH' and o.visible_get()]))(__import__('mathutils').Vector((0, 2, 0))) and (lambda c: not any(len(P) > 0 and all(abs(p.z - c.z) < 1e-3 and approx((p - c).length, 0.3, 0.01) for p in P) for o, P in [(o, [o.matrix_world @ v.co for v in o.evaluated_get(C.evaluated_depsgraph_get()).to_mesh().vertices]) for o in C.view_layer.objects if o.type == 'MESH' and o.visible_get()]))(__import__('mathutils').Vector((3, -1, 0)))"
+  },
+  {
+   "name": "다른 곳에 엉뚱한 물체가 늘지 않음(보이는 메시 3개)",
+   "expr": "len([o for o in C.view_layer.objects if o.type == 'MESH' and o.visible_get()]) == 3"
+  }
+ ],
+ "good": {
+  "원마다 Cursor to Selected, UV Sphere(F9 Radius), 원 지우기": [
+   {
+    "do": "select_objects",
+    "names": [
+     "Circle"
+    ]
+   },
+   {
+    "do": "key",
+    "keys": "Shift+S"
+   },
+   {
+    "do": "pick",
+    "label": "Cursor to Selected"
+   },
+   {
+    "do": "key",
+    "keys": "Shift+A"
+   },
+   {
+    "do": "pick",
+    "label": "UV Sphere"
+   },
+   {
+    "do": "redo",
+    "props": {
+     "radius": 0.5
+    },
+    "labels": {
+     "radius": "Radius"
+    }
+   },
+   {
+    "do": "select_objects",
+    "names": [
+     "Circle"
+    ]
+   },
+   {
+    "do": "key",
+    "keys": "X"
+   },
+   {
+    "do": "pick",
+    "label": "Delete"
+   },
+   {
+    "do": "select_objects",
+    "names": [
+     "Circle.001"
+    ]
+   },
+   {
+    "do": "key",
+    "keys": "Shift+S"
+   },
+   {
+    "do": "pick",
+    "label": "Cursor to Selected"
+   },
+   {
+    "do": "key",
+    "keys": "Shift+A"
+   },
+   {
+    "do": "pick",
+    "label": "UV Sphere"
+   },
+   {
+    "do": "redo",
+    "props": {
+     "radius": 1.0
+    },
+    "labels": {
+     "radius": "Radius"
+    }
+   },
+   {
+    "do": "select_objects",
+    "names": [
+     "Circle.001"
+    ]
+   },
+   {
+    "do": "key",
+    "keys": "X"
+   },
+   {
+    "do": "pick",
+    "label": "Delete"
+   },
+   {
+    "do": "select_objects",
+    "names": [
+     "Circle.002"
+    ]
+   },
+   {
+    "do": "key",
+    "keys": "Shift+S"
+   },
+   {
+    "do": "pick",
+    "label": "Cursor to Selected"
+   },
+   {
+    "do": "key",
+    "keys": "Shift+A"
+   },
+   {
+    "do": "pick",
+    "label": "UV Sphere"
+   },
+   {
+    "do": "redo",
+    "props": {
+     "radius": 0.3
+    },
+    "labels": {
+     "radius": "Radius"
+    }
+   },
+   {
+    "do": "select_objects",
+    "names": [
+     "Circle.002"
+    ]
+   },
+   {
+    "do": "key",
+    "keys": "X"
+   },
+   {
+    "do": "pick",
+    "label": "Delete"
+   }
+  ]
+ },
+ "bad": {
+  "UV Sphere를 넣지만 Radius를 안 맞춤(기본 1 m)": [
+   {
+    "do": "select_objects",
+    "names": [
+     "Circle"
+    ]
+   },
+   {
+    "do": "key",
+    "keys": "Shift+S"
+   },
+   {
+    "do": "pick",
+    "label": "Cursor to Selected"
+   },
+   {
+    "do": "key",
+    "keys": "Shift+A"
+   },
+   {
+    "do": "pick",
+    "label": "UV Sphere"
+   },
+   {
+    "do": "redo",
+    "props": {
+     "radius": 1.0
+    },
+    "labels": {
+     "radius": "Radius"
+    }
+   },
+   {
+    "do": "select_objects",
+    "names": [
+     "Circle"
+    ]
+   },
+   {
+    "do": "key",
+    "keys": "X"
+   },
+   {
+    "do": "pick",
+    "label": "Delete"
+   },
+   {
+    "do": "select_objects",
+    "names": [
+     "Circle.001"
+    ]
+   },
+   {
+    "do": "key",
+    "keys": "Shift+S"
+   },
+   {
+    "do": "pick",
+    "label": "Cursor to Selected"
+   },
+   {
+    "do": "key",
+    "keys": "Shift+A"
+   },
+   {
+    "do": "pick",
+    "label": "UV Sphere"
+   },
+   {
+    "do": "redo",
+    "props": {
+     "radius": 1.0
+    },
+    "labels": {
+     "radius": "Radius"
+    }
+   },
+   {
+    "do": "select_objects",
+    "names": [
+     "Circle.001"
+    ]
+   },
+   {
+    "do": "key",
+    "keys": "X"
+   },
+   {
+    "do": "pick",
+    "label": "Delete"
+   },
+   {
+    "do": "select_objects",
+    "names": [
+     "Circle.002"
+    ]
+   },
+   {
+    "do": "key",
+    "keys": "Shift+S"
+   },
+   {
+    "do": "pick",
+    "label": "Cursor to Selected"
+   },
+   {
+    "do": "key",
+    "keys": "Shift+A"
+   },
+   {
+    "do": "pick",
+    "label": "UV Sphere"
+   },
+   {
+    "do": "redo",
+    "props": {
+     "radius": 1.0
+    },
+    "labels": {
+     "radius": "Radius"
+    }
+   },
+   {
+    "do": "select_objects",
+    "names": [
+     "Circle.002"
+    ]
+   },
+   {
+    "do": "key",
+    "keys": "X"
+   },
+   {
+    "do": "pick",
+    "label": "Delete"
+   }
+  ],
+  "원마다 구는 넣었지만 원을 남김": [
+   {
+    "do": "select_objects",
+    "names": [
+     "Circle"
+    ]
+   },
+   {
+    "do": "key",
+    "keys": "Shift+S"
+   },
+   {
+    "do": "pick",
+    "label": "Cursor to Selected"
+   },
+   {
+    "do": "key",
+    "keys": "Shift+A"
+   },
+   {
+    "do": "pick",
+    "label": "UV Sphere"
+   },
+   {
+    "do": "redo",
+    "props": {
+     "radius": 0.5
+    },
+    "labels": {
+     "radius": "Radius"
+    }
+   },
+   {
+    "do": "select_objects",
+    "names": [
+     "Circle.001"
+    ]
+   },
+   {
+    "do": "key",
+    "keys": "Shift+S"
+   },
+   {
+    "do": "pick",
+    "label": "Cursor to Selected"
+   },
+   {
+    "do": "key",
+    "keys": "Shift+A"
+   },
+   {
+    "do": "pick",
+    "label": "UV Sphere"
+   },
+   {
+    "do": "redo",
+    "props": {
+     "radius": 1.0
+    },
+    "labels": {
+     "radius": "Radius"
+    }
+   },
+   {
+    "do": "select_objects",
+    "names": [
+     "Circle.002"
+    ]
+   },
+   {
+    "do": "key",
+    "keys": "Shift+S"
+   },
+   {
+    "do": "pick",
+    "label": "Cursor to Selected"
+   },
+   {
+    "do": "key",
+    "keys": "Shift+A"
+   },
+   {
+    "do": "pick",
+    "label": "UV Sphere"
+   },
+   {
+    "do": "redo",
+    "props": {
+     "radius": 0.3
+    },
+    "labels": {
+     "radius": "Radius"
+    }
+   }
+  ],
+  "커서를 옮기지 않고 UV Sphere 셋(반지름은 맞춤), 원 지우기": [
+   {
+    "do": "select_objects",
+    "names": [
+     "Circle"
+    ]
+   },
+   {
+    "do": "key",
+    "keys": "Shift+A"
+   },
+   {
+    "do": "pick",
+    "label": "UV Sphere"
+   },
+   {
+    "do": "redo",
+    "props": {
+     "radius": 0.5
+    },
+    "labels": {
+     "radius": "Radius"
+    }
+   },
+   {
+    "do": "select_objects",
+    "names": [
+     "Circle"
+    ]
+   },
+   {
+    "do": "key",
+    "keys": "X"
+   },
+   {
+    "do": "pick",
+    "label": "Delete"
+   },
+   {
+    "do": "select_objects",
+    "names": [
+     "Circle.001"
+    ]
+   },
+   {
+    "do": "key",
+    "keys": "Shift+A"
+   },
+   {
+    "do": "pick",
+    "label": "UV Sphere"
+   },
+   {
+    "do": "redo",
+    "props": {
+     "radius": 1.0
+    },
+    "labels": {
+     "radius": "Radius"
+    }
+   },
+   {
+    "do": "select_objects",
+    "names": [
+     "Circle.001"
+    ]
+   },
+   {
+    "do": "key",
+    "keys": "X"
+   },
+   {
+    "do": "pick",
+    "label": "Delete"
+   },
+   {
+    "do": "select_objects",
+    "names": [
+     "Circle.002"
+    ]
+   },
+   {
+    "do": "key",
+    "keys": "Shift+A"
+   },
+   {
+    "do": "pick",
+    "label": "UV Sphere"
+   },
+   {
+    "do": "redo",
+    "props": {
+     "radius": 0.3
+    },
+    "labels": {
+     "radius": "Radius"
+    }
+   },
+   {
+    "do": "select_objects",
+    "names": [
+     "Circle.002"
+    ]
+   },
+   {
+    "do": "key",
+    "keys": "X"
+   },
+   {
+    "do": "pick",
+    "label": "Delete"
+   }
+  ],
+  "원 셋을 고르고 편집 모드에서 To Sphere(Shift+Alt+S 1)": [
+   {
+    "do": "select_objects",
+    "names": [
+     "Circle",
+     "Circle.001",
+     "Circle.002"
+    ],
+    "active": "Circle"
+   },
+   {
+    "do": "key",
+    "keys": "Tab"
+   },
+   {
+    "do": "key",
+    "keys": "A"
+   },
+   {
+    "do": "key",
+    "keys": "Shift+Alt+S"
+   },
+   {
+    "do": "type",
+    "text": "1"
+   },
+   {
+    "do": "key",
+    "keys": "Enter"
+   },
+   {
+    "do": "key",
+    "keys": "Tab"
+   }
+  ]
+ },
+ "notes": "원글(해외 질문 사이트)은 '원 오브젝트를 반지름을 따져 구로 바꾸는 법'이고 답은 원이 XY 면에 누웠다고 보고 Geometry Nodes 모디파이어를 넣는 것이었다(노드 그림은 못 봄). 장면은 Add > Mesh > Circle로 만든 반지름 0.5·1.0·0.3의 원 셋(원점이 가운데, 배율 1). 결과는 보이는 메시 물체들의 모디파이어 적용 뒤 월드 점으로 잰다: 각 원 자리에 모든 점이 그 반지름 위에 있고 위아래로 지름만큼 퍼진 구가 있는지, 그 자리에 납작한 원이 남아 보이지 않는지, 보이는 메시가 셋인지. 검사는 노드로 원 자체를 구로 바꾸는 길(원 자리에 구, 납작한 원 없음, 메시 셋)과 손으로 구를 넣고 원을 지우는 길을 모두 받게 짰다. 다만 검수대의 add_node가 노드 클래스의 poll을 써서 Separate XYZ·Math·Vector Math(ShaderNode로 시작하는 공용 노드)를 Geometry Nodes 트리에 못 넣어(실행으로 확인: ShaderNodeSeparateXYZ.poll(GN 트리)가 False, 화면 Add 메뉴에는 있음) 노드 길을 good으로 돌리지 못했다. 그래서 good은 손으로 하는 길 하나다. 반지름을 안 맞추거나, 원을 남기거나, 커서를 원으로 옮기지 않으면 떨어진다. 편집 모드 To Sphere는 원을 납작한 채 두어 떨어진다."
+}

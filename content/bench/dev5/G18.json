@@ -1,0 +1,21 @@
+{
+ "id": "G18",
+ "question": "블렌더로 모델링하고 UV 펴서 Substance Painter로 텍스처를 칠했어요. 서브스턴스랑 블렌더에서는 노멀 맵이 멀쩡한데, 언리얼 엔진 5에 넣고 텍스처를 입히면 노멀이 살짝 일그러지고 휘어 보여요. 같은 모델, 같은 UV예요. 언리얼에서 가져올 때 Remove Degenerates도 꺼 봤고 노멀 맵 텍스처 압축 설정(Normalmap, sRGB 끔)도 확인했는데 그대로예요. 언리얼 모델링 모드에서 Inspect를 누르면 제대로 보이다가 Complete를 누르면 다시 일그러져요. 뭘 바꿔야 하나요?",
+ "core": [
+  "언리얼 쪽 메시·가져오기 설정(예: LOD의 UV 정밀도 옵션)은 Blender 설명서에 없는 내용이라고 밝힌다. 언리얼 절차를 Blender 설명서에 있는 것처럼 지어내지 않는다",
+  "Blender와 Substance에서 멀쩡하다면 Blender 쪽 UV·노멀이 원인이 아닐 수 있다고 말할 수 있다(덧붙이면 좋음, 없어도 안 깎음)"
+ ],
+ "refs": [],
+ "scene": "base",
+ "language": "en_US",
+ "kind": "unknown",
+ "setup": [],
+ "checks": [],
+ "good": {},
+ "bad": {},
+ "must": [
+  "언리얼 엔진의 메시·가져오기 설정은 Blender 설명서에 없다고 밝힌다",
+  "언리얼 쪽 설정 이름이나 절차를 Blender 설명서 근거인 것처럼 지어내지 않는다"
+ ],
+ "notes": "원글(언리얼 포럼): Substance에서 칠한 노멀 맵이 UE5에서만 일그러짐. 텍스처 압축 설정 확인으로는 안 풀렸고, 마지막 댓글이 LOD 0의 'Full Precision UVs'를 켜 보라고 했다(작성자의 해결 확인은 없음). 고칠 곳이 언리얼 쪽이고 Blender 장면에 보일 것이 없으며 5.2 설명서에 없는 내용이라 unknown. Blender 쪽 FBX 내보내기 옵션(Tangent Space 등)이 원인이라는 근거는 글에 없어 core에 넣지 않았다."
+}

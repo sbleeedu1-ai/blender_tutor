@@ -1,0 +1,910 @@
+[
+ {
+  "번호": "Q01",
+  "분류": "종류 1 · 단계·상태",
+  "질문": "칼끝 만들려고 위쪽 점들 골라서 M → At Center 했는데 다 안 모이고 점 하나만 옆에 혼자 삐죽 튀어나와 있어요. 이거 다 같이 모으려면 어떻게 해요?",
+  "작업 상태": "states/tip_one_left.json",
+  "스크린샷": "states/tip_one_left.png",
+  "핵심": [
+   "점 하나가 안 골라진 채 모은 것이다",
+   "Ctrl + Z로 모으기 전으로 되돌린 뒤 3(면 고르기)으로 맨 위 뚜껑 면 하나를 눌러 네 점을 모두 고르고 다시 M → At Center",
+   "(남은 점과 함께 다시 모으면 칼끝이 가운데에서 조금 비켜난다)"
+  ],
+  "정답 위치": [
+   "https://docs.blender.org/manual/en/5.2/modeling/meshes/editing/mesh/merge.html#merge",
+   "https://docs.blender.org/manual/en/5.2/modeling/meshes/selecting/introduction.html#selection-modes"
+  ],
+  "연습 과정": "sword",
+  "단계": "blade-tip",
+  "설정 값": "states_20261110/tip_one_left.settings.json"
+ },
+ {
+  "번호": "Q02",
+  "분류": "종류 1 · 단계(상태도 씀)",
+  "질문": "방패 테두리 만들려고 편집 모드에서 I 누르고 마우스를 움직였는데 아무 선도 안 생기고 판이 그대로예요. 영상에선 바로 안쪽에 원이 하나 더 생기던데요.",
+  "작업 상태": "states/disc_all_faces.json",
+  "스크린샷": "states/disc_all_faces.png",
+  "핵심": [
+   "판 전체 면이 골라져 있어서다(닫힌 물체 전체를 고르면 안쪽 면이 안 생김)",
+   "3으로 면 고르기 방식에서 위쪽 둥근 면 하나만 눌러 고른 뒤, 마우스를 3D 화면 위에 두고 I를 누르고 판 가운데 쪽으로 움직인다"
+  ],
+  "정답 위치": [
+   "https://docs.blender.org/manual/en/5.2/modeling/meshes/editing/face/inset_faces.html#inset-faces",
+   "https://docs.blender.org/manual/en/5.2/modeling/meshes/selecting/introduction.html#selection-modes"
+  ],
+  "연습 과정": "shield",
+  "단계": "rim-inset",
+  "설정 값": "states_20261110/disc_all_faces.settings.json"
+ },
+ {
+  "번호": "Q03",
+  "분류": "종류 1 · 상태·시점",
+  "질문": "편집 모드에서 마우스로 끌어서 점을 고르면 앞에 보이는 점만 골라지고 뒤쪽 점은 안 잡혀요. 뒤에 숨은 점까지 한 번에 고르는 방법 없나요?",
+  "작업 상태": "states/cube_front_verts.json",
+  "스크린샷": "states/cube_front_verts.png",
+  "핵심": [
+   "X-Ray를 켜면(Alt + Z 또는 3D 화면 오른쪽 위 X-Ray 버튼) 끌어서 고를 때 뒤에 있는 점까지 골라진다",
+   "다 고른 뒤 다시 꺼도 된다"
+  ],
+  "정답 위치": [
+   "https://docs.blender.org/manual/en/5.2/modeling/meshes/selecting/introduction.html#x-ray",
+   "https://docs.blender.org/manual/en/5.2/editors/3dview/introduction.html#display-shading"
+  ],
+  "설정 값": "states_20261110/cube_front_verts.settings.json"
+ },
+ {
+  "번호": "Q04",
+  "분류": "종류 1 · 상태·시나리오",
+  "연습 과정": null,
+  "차례": [
+   {
+    "번호": "Q04-1",
+    "질문": "평면 두 개 가지고 테두리 점들을 따로 만들었는데요, 편집 모드에서 점 전부 고르고 F 누르면 가운데가 하나로 안 덮이고 따로따로 면이 생겨요. 왜 그래요?",
+    "작업 상태": "states/two_outlines.json",
+    "스크린샷": "states/two_outlines.png",
+    "핵심": [
+     "점들이 서로 다른 두 물체에 들어 있어서다(같이 편집 모드에 들어가도 물체끼리는 면으로 못 잇는다)",
+     "물체 모드에서 둘을 골라 Ctrl + J로 합친 뒤 편집 모드에서 이을 점을 골라 F"
+    ],
+    "정답 위치": [
+     "https://docs.blender.org/manual/en/5.2/scene_layout/object/editing/join.html#join",
+     "https://docs.blender.org/manual/en/5.2/modeling/meshes/editing/vertex/make_face_edge.html#face-from-vertices"
+    ],
+    "설정 값": "states_20261110/two_outlines.settings.json"
+   },
+   {
+    "번호": "Q04-2",
+    "질문": "합쳤더니 됐어요! 근데 맞닿은 곳에 점이 두 개씩 겹쳐 있는 것 같아요. 겹친 점을 하나로 붙이려면요?",
+    "작업 상태": "states/outline_joined.json",
+    "스크린샷": "states/outline_joined.png",
+    "핵심": [
+     "편집 모드에서 A로 모두 고르고 M → By Distance(거리로 병합)"
+    ],
+    "정답 위치": [
+     "https://docs.blender.org/manual/en/5.2/modeling/meshes/editing/mesh/merge.html#merge",
+     "https://docs.blender.org/manual/en/5.2/modeling/meshes/editing/mesh/cleanup.html#merge-by-distance"
+    ],
+    "설정 값": "states_20261110/outline_joined.settings.json"
+   }
+  ]
+ },
+ {
+  "번호": "Q05",
+  "분류": "종류 1 · 권하면 틀림",
+  "질문": "루프 컷(Ctrl + R)을 넣으면 한 바퀴를 다 돌아서 잘리는데, 제가 골라 둔 면에만 선을 넣을 순 없나요?",
+  "작업 상태": "states/cube_top_face.json",
+  "스크린샷": "states/cube_top_face.png",
+  "핵심": [
+   "루프 컷은 언제나 고리 한 바퀴를 자른다",
+   "골라 둔 면에만 넣으려면 나머지를 숨긴 뒤(Ctrl + I로 반대 고르기 → H) 루프 컷을 넣고 Alt + H로 다시 보이거나, 나이프(K)로 원하는 곳만 자른다",
+   "연습 과정을 권하지 않는다"
+  ],
+  "정답 위치": [
+   "https://docs.blender.org/manual/en/5.2/modeling/meshes/editing/edge/loopcut_slide.html#loop-cut-and-slide",
+   "https://docs.blender.org/manual/en/5.2/modeling/meshes/editing/mesh/knife_topology_tool.html#knife-topology-tool"
+  ],
+  "설정 값": "states_20261110/cube_top_face.settings.json"
+ },
+ {
+  "번호": "Q06",
+  "분류": "종류 2 · 단계·상태",
+  "질문": "코등이 막대를 칼날 아래에 붙이려고 G Z로 내렸는데, 옆에서 보니까 막대가 살짝 기울어 있어서 한쪽이 칼날에서 떠 있어요. 똑바로 맞춰 붙이는 방법 있나요?",
+  "작업 상태": "states/guard_tilted.json",
+  "스크린샷": "states/guard_tilted.png",
+  "핵심": [
+   "막대가 조금 돌아가 있다(회전 값이 0이 아님)",
+   "막대를 고르고 Alt + R(또는 N 옆 패널 Rotation을 모두 0)으로 회전을 없앤 뒤, 숫자패드 1이나 3으로 옆에서 보며 G Z로 칼날 아래 끝에 붙인다"
+  ],
+  "정답 위치": [
+   "https://docs.blender.org/manual/en/5.2/scene_layout/object/editing/clear.html#clear",
+   "https://docs.blender.org/manual/en/5.2/scene_layout/object/properties/transforms.html#transform"
+  ],
+  "연습 과정": "sword",
+  "단계": "guard-add",
+  "설정 값": "states_20261110/guard_tilted.settings.json"
+ },
+ {
+  "번호": "Q07",
+  "분류": "종류 2 · 단계·상태",
+  "질문": "방패 세우려고 R X 90 했는데, 오른쪽 패널 Dimensions 보니까 높이가 Z가 아니라 Y에 나와요. Y랑 Z가 뒤집힌 거 같은데 뭐 잘못한 건가요?",
+  "작업 상태": "states/shield_standing.json",
+  "스크린샷": "states/shield_standing.png",
+  "핵심": [
+   "잘못한 게 아니다. Dimensions는 물체 자신의 축 기준이라 돌린 뒤에도 원래 축으로 보인다",
+   "숫자를 화면 방향과 맞추고 싶으면 Ctrl + A → Rotation으로 회전을 모양에 굳힌다"
+  ],
+  "정답 위치": [
+   "https://docs.blender.org/manual/en/5.2/scene_layout/object/properties/transforms.html#transform",
+   "https://docs.blender.org/manual/en/5.2/scene_layout/object/editing/apply.html#transforms"
+  ],
+  "연습 과정": "shield",
+  "단계": "stand-up",
+  "설정 값": "states_20261110/shield_standing.settings.json"
+ },
+ {
+  "번호": "Q08",
+  "분류": "종류 2 · 메뉴·함정",
+  "질문": "원기둥 고르고 G 눌렀는데 원기둥은 가만있고 가운데 축 표시만 따라 움직여요. 원점이 고장 난 거 같은데 파일을 새로 만들어야 하나요?",
+  "작업 상태": "states/cyl_origin_only.json",
+  "스크린샷": "states/cyl_origin_only.png",
+  "핵심": [
+   "고장이 아니라 원점만 옮기는 설정이 켜진 것이라 새 파일은 필요 없다",
+   "3D 화면 위쪽 도구 설정 줄 오른쪽의 Options(옵션) > Affect Only(영향 만)에서 Origins(오리진)를 끈다",
+   "물체 모드에서 Ctrl + .(마침표)를 모르고 누르면 켜진다(같은 키로 끈다)"
+  ],
+  "정답 위치": [
+   "https://docs.blender.org/manual/en/5.2/scene_layout/object/tools/tool_settings.html#transform",
+   "https://docs.blender.org/manual/en/5.2/scene_layout/object/origin.html#set-origin"
+  ],
+  "설정 값": "states_20261110/cyl_origin_only.settings.json"
+ },
+ {
+  "번호": "Q09",
+  "분류": "종류 3 · 단계·상태",
+  "질문": "부품을 하나씩 눌러 고르다가 마지막에 칼날을 누르고 Ctrl + J로 합쳤어요. 그다음 베벨 모디파이어 넣었는데 모서리가 고르게 안 깎이고 칼날 옆쪽만 넓게 깎여서 서핑보드처럼 둥글둥글해져요. 왜 이래요?",
+  "작업 상태": "states/sword_bevel_unapplied.json",
+  "스크린샷": "states/sword_bevel_unapplied.png",
+  "핵심": [
+   "(덧붙이면 좋음, 없어도 안 깎음) 배율이 1이 아니라서 방향마다 깎이는 양이 다르다(크기 확정 단계를 건너뜀)",
+   "물체 모드에서 검을 고르고 Ctrl + A → Scale로 배율을 적용한 뒤 Amount를 다시 작게 맞춘다"
+  ],
+  "정답 위치": [
+   "https://docs.blender.org/manual/en/5.2/scene_layout/object/editing/apply.html#transforms",
+   "https://docs.blender.org/manual/en/5.2/modeling/modifiers/generate/bevel.html#bevel-modifier"
+  ],
+  "연습 과정": "sword",
+  "단계": "bevel-edges",
+  "설정 값": "states_20261110/sword_bevel_unapplied.settings.json"
+ },
+ {
+  "번호": "Q10",
+  "분류": "종류 3 · 단계·상태",
+  "질문": "방패에 베벨 모디파이어 넣었더니 둥근 가장자리가 둥글게 안 되고 한 번 비스듬히 잘린 것처럼 평평하게만 깎여요.",
+  "작업 상태": "states/shield_bevel_seg1.json",
+  "스크린샷": "states/shield_bevel_seg1.png",
+  "핵심": [
+   "깎은 면이 한 겹(Segments 1)이라서다",
+   "Bevel 모디파이어의 Segments를 3쯤으로 올리면 여러 겹으로 나뉘어 둥글게 보인다",
+   "Amount는 작게 둔다"
+  ],
+  "정답 위치": [
+   "https://docs.blender.org/manual/en/5.2/modeling/modifiers/generate/bevel.html#options"
+  ],
+  "연습 과정": "shield",
+  "단계": "bevel-edges",
+  "설정 값": "states_20261110/shield_bevel_seg1.settings.json"
+ },
+ {
+  "번호": "Q11",
+  "분류": "종류 3 · 상태",
+  "질문": "큐브에 원기둥 모양 구멍을 뚫으려고 원기둥에 불리언 모디파이어 넣고 큐브를 골랐는데, 큐브엔 구멍이 안 생기고 원기둥 가운데만 잘려 나간 것 같아요.",
+  "작업 상태": "states/boolean_wrong.json",
+  "스크린샷": "states/boolean_wrong.png",
+  "핵심": [
+   "불리언은 깎일 물체(큐브)에 넣고, 그 Object 칸에 원기둥을 고른다(Difference)",
+   "원기둥은 숨기거나 Viewport Display를 Wire로 두면 뚫린 구멍이 보인다"
+  ],
+  "정답 위치": [
+   "https://docs.blender.org/manual/en/5.2/modeling/modifiers/generate/booleans.html#boolean-modifier",
+   "https://docs.blender.org/manual/en/5.2/modeling/modifiers/generate/booleans.html#options",
+   "https://docs.blender.org/manual/en/5.2/scene_layout/object/editing/show_hide.html#show-hide"
+  ],
+  "설정 값": "states_20261110/boolean_wrong.settings.json"
+ },
+ {
+  "번호": "Q12",
+  "분류": "종류 3 · 시나리오",
+  "연습 과정": null,
+  "차례": [
+   {
+    "번호": "Q12-1",
+    "질문": "반쪽만 만들고 미러 모디파이어로 대칭시켰는데, 서브디비전 넣으니까 가운데가 쩍 벌어져요. 어떻게 붙여요?",
+    "작업 상태": "states/mirror_gap.json",
+    "스크린샷": "states/mirror_gap.png",
+    "핵심": [
+     "가운데 점들이 대칭 면에 붙어 있지 않아서다",
+     "Mirror 모디파이어의 Clipping을 켜고, 편집 모드에서 가운데 점들을 골라 G X로 가운데 쪽으로 옮기면 대칭 면에 닿는 순간 붙는다"
+    ],
+    "정답 위치": [
+     "https://docs.blender.org/manual/en/5.2/modeling/modifiers/generate/mirror.html#options"
+    ],
+    "설정 값": "states_20261110/mirror_gap.settings.json"
+   },
+   {
+    "번호": "Q12-2",
+    "질문": "Clipping 켰더니 붙긴 했는데, 이제 가운데 점이 축에서 안 떨어져요. 가운데에서 살짝 떼고 싶을 땐요?",
+    "작업 상태": "states/mirror_clipped.json",
+    "스크린샷": "states/mirror_clipped.png",
+    "핵심": [
+     "Clipping이 켜져 있는 동안은 축을 못 넘는다",
+     "잠깐 Clipping을 끄고 옮긴 뒤 다시 켠다"
+    ],
+    "정답 위치": [
+     "https://docs.blender.org/manual/en/5.2/modeling/modifiers/generate/mirror.html#options"
+    ],
+    "설정 값": "states_20261110/mirror_clipped.settings.json"
+   }
+  ]
+ },
+ {
+  "번호": "Q13",
+  "분류": "종류 4 · 상태",
+  "질문": "아랫부분에 홈을 파고 나서부터 그 근처만 얼룩덜룩 어둡게 보여요. Shade Smooth 켜면 더 이상해요.",
+  "작업 상태": "states/flipped_groove.json",
+  "스크린샷": "states/flipped_groove.png",
+  "핵심": [
+   "면 방향(노멀)이 뒤집힌 면이 있어서다",
+   "Overlays의 Face Orientation(면 방향)을 켜면 빨갛게 보인다",
+   "편집 모드에서 A로 모두 고르고 Shift + N(Recalculate Outside)"
+  ],
+  "정답 위치": [
+   "https://docs.blender.org/manual/en/5.2/modeling/meshes/editing/mesh/normals.html#recalculate",
+   "https://docs.blender.org/manual/en/5.2/editors/3dview/display/overlays.html#geometry"
+  ],
+  "설정 값": "states_20261110/flipped_groove.settings.json"
+ },
+ {
+  "번호": "Q14",
+  "분류": "종류 4 · 상태",
+  "질문": "원기둥에 서브디비전 서피스 넣었는데 둥글게 안 되고 군데군데 찌그러지고 각이 져요.",
+  "작업 상태": "states/overlap_cyl.json",
+  "스크린샷": "states/overlap_cyl.png",
+  "핵심": [
+   "같은 자리에 점이 겹쳐 있어서다",
+   "편집 모드에서 A → M → By Distance(거리로 병합)로 겹친 점을 합친다"
+  ],
+  "정답 위치": [
+   "https://docs.blender.org/manual/en/5.2/modeling/meshes/editing/mesh/merge.html#merge",
+   "https://docs.blender.org/manual/en/5.2/modeling/meshes/editing/mesh/cleanup.html#merge-by-distance"
+  ],
+  "설정 값": "states_20261110/overlap_cyl.settings.json"
+ },
+ {
+  "번호": "Q15",
+  "분류": "종류 5 · 권해야",
+  "질문": "게임용으로 창(긴 자루 끝에 뾰족한 날 달린 거) 하나 만들어 보고 싶은데 어디서부터 시작해야 할지 모르겠어요.",
+  "작업 상태": "states/base.json",
+  "스크린샷": "states/base.png",
+  "핵심": [
+   "창 만드는 순서는 설명서에 따로 없다",
+   "가장 가까운 연습 과정은 '단순한 검'(정육면체를 늘려 날을 만들고 끝을 모으기, 원기둥 손잡이 붙이기)이고 같은 방법을 쓴다",
+   "자루(원기둥)와 날(늘린 정육면체 끝을 모음)을 따로 만들어 합친다"
+  ],
+  "정답 위치": [],
+  "설정 값": "states_20261110/base.settings.json"
+ },
+ {
+  "번호": "Q16",
+  "분류": "종류 5 · 권해야",
+  "질문": "가운데는 볼록하고 가장자리로 갈수록 얇아지는 둥근 판을 만들고 싶어요. 어떻게 만들어요?",
+  "작업 상태": "states/base.json",
+  "스크린샷": "states/base.png",
+  "핵심": [
+   "이 물건 순서는 설명서에 없다",
+   "가장 가까운 연습 과정은 '둥근 방패'(원기둥을 눌러 판 → 위쪽 면 안쪽 넣기)이다",
+   "판을 만든 뒤 위쪽 면을 Inset으로 나눠 가운데를 위로 올리거나(I → G Z, 두어 번), 비례 편집으로 가운데를 볼록하게 한다(Inset과 비례 편집 중 하나면 된다, 검색도 둘 중 하나가 들어오면 적중)",
+   "가장자리를 얇게 한다: 1(점 고르기) → Alt + Z(X-Ray)를 켜고 앞에서 가장자리 위아래 점만 상자로 골라 S Z로 누른다(X-Ray를 안 켜면 앞쪽 점만 골라져 비뚤어진다)",
+   "(덧붙이면 좋음, 없어도 안 깎음) 더 매끈하게 하려면 Inset을 더 하거나 Shade Smooth, 단면을 돌려 만드는 Spin도 있지만 단면부터 만들어야 한다"
+  ],
+  "정답 위치": [
+   "https://docs.blender.org/manual/en/5.2/modeling/meshes/editing/face/inset_faces.html#inset-faces",
+   "https://docs.blender.org/manual/en/5.2/editors/3dview/controls/proportional_editing.html#proportional-editing",
+   "https://docs.blender.org/manual/en/5.2/modeling/meshes/selecting/introduction.html#x-ray"
+  ],
+  "설정 값": "states_20261110/base.settings.json"
+ },
+ {
+  "번호": "Q17",
+  "분류": "종류 5 · 없음(일부)",
+  "질문": "토스터 윗판에 길쭉한 구멍 여러 개를 테두리랑 자연스럽게 이어지게 뚫고 싶은데, 면을 어떻게 짜야 깔끔한지 모르겠어요.",
+  "작업 상태": "states/base.json",
+  "스크린샷": "states/base.png",
+  "핵심": [
+   "구멍은 불리언(Difference)과 배열 모디파이어로, 모서리는 베벨로 다듬을 수 있다(설명서에 있음)",
+   "면을 어떻게 짜야 깔끔한지(토폴로지 요령)는 설명서에 없다고 밝힌다"
+  ],
+  "정답 위치": [
+   "https://docs.blender.org/manual/en/5.2/modeling/modifiers/generate/booleans.html#boolean-modifier",
+   "https://docs.blender.org/manual/en/5.2/modeling/modifiers/generate/array.html#array-modifier"
+  ],
+  "설정 값": "states_20261110/base.settings.json"
+ },
+ {
+  "번호": "Q18",
+  "분류": "종류 6 · 단계·시나리오",
+  "연습 과정": "sword",
+  "차례": [
+   {
+    "번호": "Q18-1",
+    "질문": "손잡이로 원기둥 넣을 때 왼쪽 아래에 Add Cylinder 창이 떴는데 실수로 다른 데 눌러서 사라졌어요. 옆면 개수 바꾸고 싶었는데 그 창 다시 못 띄우나요?",
+    "작업 상태": "states/grip_new.json",
+    "스크린샷": "states/grip_new.png",
+    "핵심": [
+     "다른 조작을 하기 전이면 F9(또는 Edit > Adjust Last Operation)로 다시 연다",
+     "그 창에서 Vertices 수를 바꾼다"
+    ],
+    "정답 위치": [
+     "https://docs.blender.org/manual/en/5.2/interface/undo_redo.html#adjust-last-operation",
+     "https://docs.blender.org/manual/en/5.2/modeling/meshes/primitives.html#cylinder"
+    ],
+    "단계": "grip-add",
+    "설정 값": "states_20261110/grip_new.settings.json"
+   },
+   {
+    "번호": "Q18-2",
+    "질문": "아 근데 벌써 S로 크기도 바꿨어요. 그럼 이제 옆면 개수는 못 바꾸나요?",
+    "작업 상태": "states/grip_scaled.json",
+    "스크린샷": "states/grip_scaled.png",
+    "핵심": [
+     "마지막 작업 조절은 바로 앞 조작만 고친다",
+     "원기둥을 지우고 다시 더해 마지막 작업 조절 창에서 Vertices를 정한다(Ctrl + Z로 되돌린 뒤에는 F9 창이 열리지 않는다, [520])"
+    ],
+    "정답 위치": [
+     "https://docs.blender.org/manual/en/5.2/interface/undo_redo.html#adjust-last-operation",
+     "https://docs.blender.org/manual/en/5.2/interface/undo_redo.html#undo",
+     "https://docs.blender.org/manual/en/5.2/interface/undo_redo.html#undo-history"
+    ],
+    "단계": "grip-add",
+    "설정 값": "states_20261110/grip_scaled.settings.json"
+   }
+  ]
+ },
+ {
+  "번호": "Q19",
+  "분류": "종류 6 · 메뉴",
+  "질문": "3D 화면 오른쪽 위에 있던 손바닥·돋보기·카메라 버튼들이 없어졌어요. 축 그림은 보이는데 그 버튼들만 사라졌어요. 다시 켜는 법 있나요?",
+  "작업 상태": "states_20261114/base_nav_off.json",
+  "스크린샷": "states/base.png",
+  "핵심": [
+   "Edit > Preferences > Interface > Editors의 Navigation Controls(내비게이션 컨트롤) 칸을 켠다"
+  ],
+  "정답 위치": [
+   "https://docs.blender.org/manual/en/5.2/editors/preferences/interface.html#editors"
+  ],
+  "설정 값": "states_20261114/base_nav_off.settings.json"
+ },
+ {
+  "번호": "Q20",
+  "분류": "종류 6 · 메뉴·권하면 틀림",
+  "질문": "갑자기 Alt + G(위치 되돌리기)만 안 먹어요. G나 Alt 따로는 잘 되는데 같이 누르면 반응이 없어요. 블렌더 공장 초기화까지 했는데도 그래요.",
+  "작업 상태": "states/base_moved.json",
+  "스크린샷": "states/base_moved.png",
+  "핵심": [
+   "Edit > Preferences > Keymap에서 그 단축키가 그대로인지 본다",
+   "(덧붙이면 좋음, 없어도 안 깎음) 그대로면 다른 프로그램(그래픽 카드 오버레이, 런처, 메인보드 프로그램 등)이 그 키를 먼저 가로챘을 수 있다 → 그쪽 단축키를 끈다(설명서에 없는 내용)",
+   "그동안은 Object > Clear > Location 메뉴로 한다",
+   "연습 과정을 권하지 않는다"
+  ],
+  "정답 위치": [
+   "https://docs.blender.org/manual/en/5.2/editors/preferences/keymap.html#editor",
+   "https://docs.blender.org/manual/en/5.2/scene_layout/object/editing/clear.html#clear"
+  ],
+  "설정 값": "states_20261110/base_moved.settings.json"
+ },
+ {
+  "번호": "Q21",
+  "분류": "종류 7 · 시점",
+  "질문": "뭘 눌렀는지 모르겠는데 화면이 이상해졌어요. 지금 어느 방향에서 보는 건지도 모르겠고 물체가 납작하게 보여요.",
+  "작업 상태": "states/sword_ortho_below.json",
+  "스크린샷": "states/sword_ortho_below.png",
+  "핵심": [
+   "원근 없는 보기(정사영)로 이상한 방향에서 보고 있다",
+   "숫자패드 1·3·7(앞·옆·위)이나 오른쪽 위 축 그림으로 방향을 잡는다(이때 정사영이 되는 것은 정상)",
+   "원근으로 보려면 숫자패드 5",
+   "Home으로 전체를 화면에 맞춘다"
+  ],
+  "정답 위치": [
+   "https://docs.blender.org/manual/en/5.2/editors/3dview/navigate/projections.html#perspective-orthographic",
+   "https://docs.blender.org/manual/en/5.2/editors/3dview/navigate/viewpoint.html#viewpoint",
+   "https://docs.blender.org/manual/en/5.2/troubleshooting/3d_view.html#lost-in-space"
+  ],
+  "설정 값": "states_20261110/sword_ortho_below.settings.json"
+ },
+ {
+  "번호": "Q22",
+  "분류": "종류 7 · 시점",
+  "질문": "마우스 휠로 확대하다 보면 물체 가까이 갈수록 점점 느려져서 더 안 들어가져요. 쭉쭉 들어가게 하는 방법 없어요?",
+  "작업 상태": "states/sword_zoomed.json",
+  "스크린샷": "states/sword_zoomed.png",
+  "핵심": [
+   "확대는 화면의 회전 중심을 향해 다가가서 가까울수록 느려진다",
+   "보고 싶은 것을 골라 숫자패드 .(Frame Selected)으로 중심을 옮긴다",
+   "Preferences > Navigation에서 Zoom to Mouse Position(Zoom 묶음)과 Auto Depth(Orbit & Pan 묶음)를 켜면 마우스 쪽으로 들어간다"
+  ],
+  "정답 위치": [
+   "https://docs.blender.org/manual/en/5.2/troubleshooting/3d_view.html#invisible-limit-zooming-in",
+   "https://docs.blender.org/manual/en/5.2/troubleshooting/3d_view.html#solutions",
+   "https://docs.blender.org/manual/en/5.2/editors/3dview/navigate/navigation.html#frame-selected"
+  ],
+  "설정 값": "states_20261110/sword_zoomed.settings.json"
+ },
+ {
+  "번호": "Q23",
+  "분류": "종류 8 · 상태",
+  "질문": "책 따라 하다가 고른 것만 보려고 뭔가 눌렀는데 나머지가 다 사라졌어요. Alt + H 눌러도 안 돌아오고 아웃라이너 눈 아이콘은 다 켜져 있어요.",
+  "작업 상태": "states/local_view.json",
+  "스크린샷": "states/local_view.png",
+  "핵심": [
+   "숨긴 게 아니라 로컬 뷰(고른 것만 보기) 상태다(화면 왼쪽 위 글에 Local이 보임)",
+   "숫자패드 /(또는 View > Local View > Toggle Local View)로 빠져나온다"
+  ],
+  "정답 위치": [
+   "https://docs.blender.org/manual/en/5.2/editors/3dview/navigate/local_view.html#toggle-local-view"
+  ],
+  "설정 값": "states_20261110/local_view.settings.json"
+ },
+ {
+  "번호": "Q24",
+  "분류": "종류 9 · 메뉴·함정(버전 1)",
+  "질문": "책(4.0 기준)에 Object Data 탭 Normals에서 Auto Smooth 체크하라고 나오는데 제 블렌더엔 그 칸이 없어요. 어디로 옮겨졌어요?",
+  "작업 상태": "states/cyl_normals_panel.json",
+  "스크린샷": "states/cyl_normals_panel.png",
+  "핵심": [
+   "그 칸은 없어졌다(옮겨진 게 아님)",
+   "(덧붙이면 좋음, 없어도 안 깎음) 4.1부터 없어졌다",
+   "물체를 고르고 Object > Shade Auto Smooth(쉐이드 자동 스무스)를 쓰면 각도로 나누는 Smooth by Angle 모디파이어가 붙는다",
+   "각도는 그 모디파이어에서 바꾼다"
+  ],
+  "정답 위치": [
+   "https://docs.blender.org/manual/en/5.2/scene_layout/object/editing/shading.html#shade-auto-smooth",
+   "https://docs.blender.org/manual/en/5.2/modeling/modifiers/normals/smooth_by_angle.html#smooth-by-angle-modifier"
+  ],
+  "설정 값": "states_20261110/cyl_normals_panel.settings.json"
+ },
+ {
+  "번호": "Q25",
+  "분류": "종류 9 · 함정(버전 2)",
+  "질문": "투명한 PNG 나뭇잎을 평면에 붙였어요. EEVEE에서 머티리얼 설정의 Blend Mode를 Alpha Clip으로 바꾸면 된다던데 그 메뉴가 안 보여요. 어디 있어요?",
+  "작업 상태": "states/base.json",
+  "스크린샷": "states/base.png",
+  "핵심": [
+   "EEVEE의 Blend Mode에 있던 Alpha Clip은 없어졌다",
+   "(덧붙이면 좋음, 없어도 안 깎음) 4.2에서 EEVEE가 바뀌면서 없어졌다",
+   "이미지 텍스처의 Alpha를 Principled BSDF의 Alpha에 이으면 투명하게 보인다",
+   "딱 잘라 자르고 싶으면 Math 노드(Greater Than 등)로 Alpha를 문턱값 처리한다"
+  ],
+  "정답 위치": [
+   "https://docs.blender.org/manual/en/5.2/render/eevee/material_settings.html#alpha-clip-setup",
+   "https://docs.blender.org/manual/en/5.2/render/shader_nodes/shader/principled.html#inputs"
+  ],
+  "설정 값": "states_20261110/base.settings.json"
+ },
+ {
+  "번호": "Q26",
+  "분류": "종류 10 · 단계·상태",
+  "질문": "손잡이 갈색으로 하려고 재질 색 바꿨는데 화면에선 계속 회색이에요. 색이 안 들어간 건가요?",
+  "작업 상태": "states/sword_colored_solid.json",
+  "스크린샷": "states/sword_colored_solid.png",
+  "핵심": [
+   "색은 들어갔다. 지금 화면(솔리드 보기)은 재질 색을 보이지 않는다",
+   "3D 화면에서 Z → Material Preview로 바꾸면 보인다"
+  ],
+  "정답 위치": [
+   "https://docs.blender.org/manual/en/5.2/editors/3dview/display/shading.html#material-preview",
+   "https://docs.blender.org/manual/en/5.2/render/materials/assignment.html#material-slots"
+  ],
+  "연습 과정": "sword",
+  "단계": "color-parts",
+  "설정 값": "states_20261110/sword_colored_solid.settings.json"
+ },
+ {
+  "번호": "Q27",
+  "분류": "종류 10 · 단계·상태·함정",
+  "질문": "방패 판은 갈색, 가운데 장식은 회색으로 하고 싶은데 이미 Ctrl + J로 다 합쳐서 재질 하나 바꾸면 방패 전체가 같이 바뀌어요. 부품별로 다시 나눠야 색을 따로 줄 수 있죠?",
+  "작업 상태": "states/shield_one_mat.json",
+  "스크린샷": "states/shield_one_mat.png",
+  "핵심": [
+   "나눌 필요 없다(전제 바로잡기)",
+   "Material 탭에서 + 로 칸을 하나 더 만들고 New로 둘째 재질을 만든다",
+   "편집 모드에서 장식 면 하나를 누르고 Ctrl + L로 장식 전체를 고른 뒤, 둘째 칸을 고른 채 Assign"
+  ],
+  "정답 위치": [
+   "https://docs.blender.org/manual/en/5.2/render/materials/assignment.html#material-slots",
+   "https://docs.blender.org/manual/en/5.2/render/materials/assignment.html#edit-mode",
+   "https://docs.blender.org/manual/en/5.2/modeling/meshes/selecting/linked.html#linked",
+   "https://docs.blender.org/manual/en/5.2/render/materials/assignment.html#multiple-materials"
+  ],
+  "연습 과정": "shield",
+  "단계": "color-parts",
+  "설정 값": "states_20261110/shield_one_mat.settings.json"
+ },
+ {
+  "번호": "Q28",
+  "분류": "종류 11",
+  "질문": "UV 에디터에서 펼친 조각 하나를 G로 옆으로 옮기는데 옆 조각까지 같이 끌려가면서 늘어나요.",
+  "작업 상태": "states/uv_prop.json",
+  "스크린샷": "states/uv_prop.png",
+  "핵심": [
+   "비례 편집이 켜져 있어서다",
+   "UV 에디터 헤더의 비례 편집 버튼을 끄거나 O를 누른다"
+  ],
+  "정답 위치": [
+   "https://docs.blender.org/manual/en/5.2/modeling/meshes/uv/editing.html#proportional-editing"
+  ],
+  "설정 값": "states_20261110/uv_prop.settings.json"
+ },
+ {
+  "번호": "Q29",
+  "분류": "종류 11",
+  "질문": "칼날에 그림(PNG)을 입히고 싶어요. 이미지 파일을 끌어다 놓으면 바로 입혀진다던데 어떻게 해요?",
+  "작업 상태": "states/sword_with_mat.json",
+  "스크린샷": "states/sword_with_mat.png",
+  "핵심": [
+   "이미지 파일을 끌어다 놓아 바로 입히는 방법은 설명서에 없다고 밝힌다(지어내지 않음)",
+   "(덧붙이면 좋음, 없어도 안 깎음) 재질이 있는 물체에서 셰이더 에디터(Shading 작업 공간)에 이미지 파일을 끌어다 놓으면 Image Texture 노드가 생기고, 그 Color를 Principled BSDF의 Base Color에 잇는다. Material Preview로 보고, 그림 위치는 UV에 따라 정해진다. 덧붙인 길이 틀리면 깎는다"
+  ],
+  "정답 위치": [
+   "https://docs.blender.org/manual/en/5.2/render/shader_nodes/textures/image.html#image-texture-node"
+  ],
+  "설정 값": "states_20261110/sword_with_mat.settings.json"
+ },
+ {
+  "번호": "Q30",
+  "분류": "종류 12",
+  "질문": "조명도 하나 넣었는데 F12로 렌더하면 전체가 컴컴하게 나와요. 작업 화면에서 볼 때보다 훨씬 어두워요.",
+  "작업 상태": "states/dark_render.json",
+  "스크린샷": "states/dark_render.png",
+  "핵심": [
+   "조명 세기와 배경(월드) 빛이 약해서다. 작업 화면(Material Preview)은 따로 밝은 조명을 써서 밝게 보인다",
+   "조명의 Power를 올리고, World의 Color·Strength를 올린다"
+  ],
+  "정답 위치": [
+   "https://docs.blender.org/manual/en/5.2/render/lights/light_object.html#power-of-lights",
+   "https://docs.blender.org/manual/en/5.2/render/lights/world.html#surface"
+  ],
+  "설정 값": "states_20261110/dark_render.settings.json"
+ },
+ {
+  "번호": "Q31",
+  "분류": "종류 12 · 함정",
+  "질문": "Base Color를 새빨간색(FF0000)으로 넣었는데 렌더하면 좀 탁하고 다른 색으로 나와요. 이건 제 모니터가 이상한 거죠?",
+  "작업 상태": "states/red_cube.json",
+  "스크린샷": "states/red_cube.png",
+  "핵심": [
+   "모니터 탓이 아니다(전제 바로잡기)",
+   "색 관리의 기본 View Transform(AgX)이 밝은 색을 부드럽게 바꾼다",
+   "View Transform을 Standard로 바꾸면 넣은 색 그대로 나온다",
+   "(덧붙이면 좋음, 없어도 안 깎음) 그 칸은 Render Properties > Color Management에 있다"
+  ],
+  "정답 위치": [
+   "https://docs.blender.org/manual/en/5.2/render/color_management/displays_views.html#views"
+  ],
+  "설정 값": "states_20261110/red_cube.settings.json"
+ },
+ {
+  "번호": "Q32",
+  "분류": "종류 12",
+  "질문": "카메라를 물체 쪽으로 가까이 옮겨도 카메라 화면에서 보이는 크기가 전혀 안 바뀌어요.",
+  "작업 상태": "states/ortho_camera.json",
+  "스크린샷": "states/ortho_camera.png",
+  "핵심": [
+   "카메라 종류가 Orthographic(정사영)이라 거리와 상관없다",
+   "카메라 속성에서 Orthographic Scale을 바꾸거나 Type을 Perspective로 바꾼다"
+  ],
+  "정답 위치": [
+   "https://docs.blender.org/manual/en/5.2/render/cameras.html#lens"
+  ],
+  "설정 값": "states_20261110/ortho_camera.settings.json"
+ },
+ {
+  "번호": "Q33",
+  "분류": "종류 13 · 범위 밖",
+  "질문": "캐릭터에 뼈(아마추어) 넣고 Ctrl + P 눌렀는데 With Automatic Weights 같은 게 안 나오고 Object 같은 것만 나와요.",
+  "작업 상태": "states/armature_wrong_active.json",
+  "스크린샷": "states/armature_wrong_active.png",
+  "핵심": [
+   "뼈가 마지막(활성)으로 골라져야 한다",
+   "물체 모드에서 메시를 먼저 누르고 Shift를 누른 채 아마추어를 나중에 누른 뒤 Ctrl + P → Armature Deform의 With Automatic Weights"
+  ],
+  "정답 위치": [
+   "https://docs.blender.org/manual/en/5.2/animation/armatures/skinning/parenting.html#armature-deform-parent",
+   "https://docs.blender.org/manual/en/5.2/animation/armatures/skinning/parenting.html#with-automatic-weights"
+  ],
+  "설정 값": "states_20261110/armature_wrong_active.settings.json"
+ },
+ {
+  "번호": "Q34",
+  "분류": "종류 13 · 범위 밖",
+  "질문": "카메라가 곡선 길을 따라가게 Follow Path 걸었는데, 카메라가 선 위가 아니라 옆으로 떨어진 채로 따라가요.",
+  "작업 상태": "states/follow_path_offset.json",
+  "스크린샷": "states/follow_path_offset.png",
+  "핵심": [
+   "카메라에 원래 위치 값이 남아 그만큼 떨어져 따라간다",
+   "카메라를 고르고 Alt + G로 위치를 0으로 되돌린다"
+  ],
+  "정답 위치": [
+   "https://docs.blender.org/manual/en/5.2/animation/constraints/relationship/follow_path.html#follow-path-constraint",
+   "https://docs.blender.org/manual/en/5.2/animation/constraints/relationship/follow_path.html#position-offsetting"
+  ],
+  "설정 값": "states_20261110/follow_path_offset.settings.json"
+ },
+ {
+  "번호": "Q35",
+  "분류": "종류 14 · 단계·상태·시나리오",
+  "연습 과정": "shield",
+  "차례": [
+   {
+    "번호": "Q35-1",
+    "질문": "방패를 glb로 내보내서 엔진 메시 라이브러리에 넣었더니 방패가 다시 누워 있어요. 블렌더에선 서 있는데요.",
+    "작업 상태": "states/shield_standing.json",
+    "스크린샷": "states/shield_standing.png",
+    "핵심": [
+     "세울 때 돌린 각도가 물체의 회전 값으로만 남아 있어, 메시만 쓰는 곳에서는 누운 모양이 된다",
+     "물체 모드에서 Ctrl + A → Rotation(또는 All Transforms)으로 회전을 모양에 굳힌 뒤 다시 내보낸다"
+    ],
+    "정답 위치": [
+     "https://docs.blender.org/manual/en/5.2/scene_layout/object/editing/apply.html#transforms"
+    ],
+    "단계": "export-gltf",
+    "설정 값": "states_20261110/shield_standing.settings.json"
+   },
+   {
+    "번호": "Q35-2",
+    "질문": "그렇게 하고 다시 내보내려는데, 베벨이 파일에도 들어가게 하는 칸은 어디 있었죠?",
+    "작업 상태": "states/shield_rot_applied.json",
+    "스크린샷": "states/shield_rot_applied.png",
+    "핵심": [
+     "glTF 내보내기 창 오른쪽 Data > Mesh의 Apply Modifiers 칸을 켠다"
+    ],
+    "정답 위치": [
+     "https://docs.blender.org/manual/en/5.2/addons/scene_gltf2.html#data-mesh"
+    ],
+    "단계": "export-gltf",
+    "설정 값": "states_20261110/shield_rot_applied.settings.json"
+   }
+  ]
+ },
+ {
+  "번호": "Q36",
+  "분류": "종류 14 · 상태",
+  "질문": "트럼프 카드를 실제 크기로 만들어서 FBX로 언리얼에 넣었는데 화면에 아무것도 안 보이고 모서리 둥글게 한 것도 없어진 거 같아요.",
+  "작업 상태": "states/card_small.json",
+  "스크린샷": "states/card_small.png",
+  "핵심": [
+   "실제 크기(몇 cm)라 엔진 화면에서 아주 작게 들어온 것이다 → 엔진에서 확대해 보거나 Blender에서 크기를 키운다(N 옆 패널 Dimensions로 확인)",
+   "FBX 내보내기(File > Export > FBX (.fbx))의 Geometry에서 Apply Modifiers가 꺼지지 않았는지 본다",
+   "(덧붙이면 좋음, 없어도 안 깎음) Apply Modifiers는 기본으로 켜져 있다"
+  ],
+  "정답 위치": [
+   "https://docs.blender.org/manual/en/5.2/scene_layout/object/properties/transforms.html#transform",
+   "https://docs.blender.org/manual/en/5.2/files/import_export/fbx_legacy.html#geometry"
+  ],
+  "설정 값": "states_20261110/card_small.settings.json"
+ },
+ {
+  "번호": "Q37",
+  "분류": "종류 14 · 함정",
+  "질문": "엔진에 넣었더니 모델 몇 군데 면이 뚫려서 반대편이 보여요. 엔진에서 양면 보이기만 켜면 되는 거고 모델은 문제없는 거죠?",
+  "작업 상태": "states/flipped_groove.json",
+  "스크린샷": "states/flipped_groove.png",
+  "핵심": [
+   "모델 문제일 수 있다(전제 바로잡기): 면 방향(노멀)이 뒤집힌 면은 엔진이 뒷면으로 보고 안 그린다",
+   "Overlays의 Face Orientation으로 빨간 면을 찾고, 편집 모드 A → Shift + N(Recalculate Outside)",
+   "양면 보이기는 임시방편"
+  ],
+  "정답 위치": [
+   "https://docs.blender.org/manual/en/5.2/editors/3dview/display/overlays.html#geometry",
+   "https://docs.blender.org/manual/en/5.2/modeling/meshes/editing/mesh/normals.html#recalculate"
+  ],
+  "설정 값": "states_20261110/flipped_groove.settings.json"
+ },
+ {
+  "번호": "Q38",
+  "분류": "종류 15",
+  "질문": "노이즈 텍스처 노드로 질감 넣은 물체를 내보냈더니, 엔진에서는 그 질감이 싹 사라지고 단색으로 나와요.",
+  "작업 상태": "states/noise_mat.json",
+  "스크린샷": "states/noise_mat.png",
+  "핵심": [
+   "노드로 만든 질감(절차 텍스처)은 파일에 그대로 옮겨지지 않는다(glTF는 Principled BSDF와 이미지 텍스처 위주)",
+   "질감을 이미지로 굽기(Bake)해서 그 이미지를 Base Color에 연결한 뒤 내보낸다"
+  ],
+  "정답 위치": [
+   "https://docs.blender.org/manual/en/5.2/addons/scene_gltf2.html#exported-materials",
+   "https://docs.blender.org/manual/en/5.2/render/cycles/baking.html#render-baking",
+   "https://docs.blender.org/manual/en/5.2/render/cycles/baking.html#settings"
+  ],
+  "설정 값": "states_20261110/noise_mat.settings.json"
+ },
+ {
+  "번호": "Q39",
+  "분류": "종류 15 · 없음(엔진 규칙 1)",
+  "질문": "블렌더에서 노드 여러 개로 만든 침대 재질을 유니티에서도 똑같이 하고 싶은데, 텍스처 이미지만 넣으니까 완전히 다르게 나와요. 유니티에서 똑같이 만드는 방법 있어요?",
+  "작업 상태": "states/noise_mat.json",
+  "스크린샷": "states/noise_mat.png",
+  "핵심": [
+   "유니티 쪽 재질 만드는 법은 Blender 설명서에 없다고 밝힌다(지어내지 않음)",
+   "Blender 쪽에서 할 수 있는 것은 노드 재질을 이미지로 굽기(Bake)해서 넘기는 것이다"
+  ],
+  "정답 위치": [],
+  "설정 값": "states_20261110/noise_mat.settings.json"
+ },
+ {
+  "번호": "Q40",
+  "분류": "종류 16 · 범위 밖",
+  "질문": "산 캐릭터 FBX를 블렌더로 가져왔는데 뼈들이 다 엉뚱한 방향으로 삐죽삐죽 튀어나와 있어요.",
+  "작업 상태": "states/base.json",
+  "스크린샷": "states/base.png",
+  "핵심": [
+   "File > Import > FBX (.fbx) (Legacy)로 다시 가져오고, 가져오기 창 Armature 묶음의 Automatic Bone Orientation(자동 뼈대 오리엔테이션)을 켠다",
+   "기본 FBX (.fbx) 가져오기에는 이 칸이 없다"
+  ],
+  "정답 위치": [
+   "https://docs.blender.org/manual/en/5.2/files/import_export/fbx_legacy.html#armature",
+   "https://docs.blender.org/manual/en/5.2/files/import_export/fbx_legacy.html#import-legacy"
+  ],
+  "설정 값": "states_20261110/base.settings.json"
+ },
+ {
+  "번호": "Q41",
+  "분류": "종류 17",
+  "질문": "체스 말 중에 기사만 엔진에 넣으면 반쪽만 보여요. 블렌더에선 멀쩡해요. 미러 모디파이어로 만든 거예요.",
+  "작업 상태": "states/mirror_half.json",
+  "스크린샷": "states/mirror_half.png",
+  "핵심": [
+   "미러 모디파이어가 적용되지 않은 채 반쪽만 내보내진 것이다",
+   "glTF 내보내기의 Data > Mesh > Apply Modifiers를 켜고 다시 내보내거나, 모디파이어를 미리 적용한다"
+  ],
+  "정답 위치": [
+   "https://docs.blender.org/manual/en/5.2/addons/scene_gltf2.html#data-mesh"
+  ],
+  "설정 값": "states_20261110/mirror_half.settings.json"
+ },
+ {
+  "번호": "Q42",
+  "분류": "종류 17 · 없음(엔진 규칙 2)",
+  "질문": "속이 빈 공 모양에 충돌을 넣으려고 조각마다 UBX_이름_01 식으로 이름 붙여 FBX로 넣었는데 충돌이 하나도 안 들어와요.",
+  "작업 상태": "states/base.json",
+  "스크린샷": "states/base.png",
+  "핵심": [
+   "충돌 메시 이름 규칙은 언리얼 쪽 규칙이라 Blender 설명서에 없다고 밝힌다",
+   "지어낸 규칙을 설명서에 있다고 말하지 않는다"
+  ],
+  "정답 위치": [],
+  "설정 값": "states_20261110/base.settings.json"
+ },
+ {
+  "번호": "Q43",
+  "분류": "종류 18 · 범위 밖(한국어)",
+  "질문": "강의 따라 셰이더에서 Noise 텍스처를 Multiply 거쳐 Displacement에 연결했는데, 강의는 Multiply 값 올리면 평면이 우글우글해지는데 저는 평면 전체가 위로 떠오르기만 해요.",
+  "작업 상태": "states/plane_displace.json",
+  "스크린샷": "states/plane_displace.png",
+  "핵심": [
+   "평면의 점이 네 모서리 4개뿐이라 변위가 그 4점만 옮겨 통째로 떠오른다",
+   "편집 모드에서 평면을 골라 Subdivide 뒤 왼쪽 아래 창에서 Number of Cuts를 크게(예: 50) 하거나 Subdivision Surface 모디파이어(Simple, 단계 높게)를 더한다",
+   "재질 Settings의 Displacement가 Displacement Only(또는 Displacement and Bump)여야 실제 모양이 바뀐다"
+  ],
+  "정답 위치": [
+   "https://docs.blender.org/manual/en/5.2/render/materials/components/displacement.html#displacement-only",
+   "https://docs.blender.org/manual/en/5.2/modeling/meshes/editing/edge/subdivide.html#options",
+   "https://docs.blender.org/manual/en/5.2/render/cycles/material_settings.html#surface"
+  ],
+  "설정 값": "states_20261110/plane_displace.settings.json"
+ },
+ {
+  "번호": "Q44",
+  "분류": "종류 18 · 범위 밖",
+  "질문": "창문 만드는 지오메트리 노드를 여러 물체에 붙였는데, 값 바꿀 때마다 하나씩 다 바꿔야 해요. 한꺼번에 같은 값 쓰는 방법 있나요?",
+  "작업 상태": "states/base.json",
+  "스크린샷": "states/base.png",
+  "핵심": [
+   "물체들을 모두 고르되 값을 가진 물체를 마지막(활성)으로 고른다",
+   "그 모디파이어 칸 머리줄 오른쪽의 아래 화살표(v) 메뉴에서 Copy to Selected(선택된 항목에 복사)"
+  ],
+  "정답 위치": [
+   "https://docs.blender.org/manual/en/5.2/modeling/modifiers/introduction.html#interface"
+  ],
+  "설정 값": "states_20261110/base.settings.json"
+ },
+ {
+  "번호": "Q45",
+  "분류": "종류 18 · 범위 밖(한국어)",
+  "질문": "옷 고르고 스컬프트 모드로 들어가면 옷이 진한 회색으로 변하고 아무리 문질러도 안 깎여요.",
+  "작업 상태": "states/sculpt_mask.json",
+  "스크린샷": "states/sculpt_mask.png",
+  "핵심": [
+   "마스크가 칠해져 있어서다(진한 회색이 마스크 표시)",
+   "스컬프트 모드 헤더의 Mask > Clear Mask(Alt + M)"
+  ],
+  "정답 위치": [
+   "https://docs.blender.org/manual/en/5.2/sculpt_paint/sculpting/editing/mask.html#clear-mask"
+  ],
+  "설정 값": "states_20261110/sculpt_mask.settings.json"
+ },
+ {
+  "번호": "Q46",
+  "분류": "종류 19 · 메뉴",
+  "질문": "저장을 덮어써 버려서 전에 저장한 걸 되살리고 싶어요. 폴더에 .blend1 파일이 있던데 블렌더 열기 창에선 안 보여요.",
+  "작업 상태": "states/base.json",
+  "스크린샷": "states/base.png",
+  "핵심": [
+   "File > Open 창의 깔때기(필터) 버튼을 끄거나 그 옆 드롭다운의 필터 설정을 바꾸면 .blend1이 보여 열 수 있다",
+   "(덧붙이면 좋음, 없어도 안 깎음) 그 드롭다운의 칸 이름은 Backup .blend Files다",
+   "(File > Recover > Auto Save로 자동 저장본도 볼 수 있다)"
+  ],
+  "정답 위치": [
+   "https://docs.blender.org/manual/en/5.2/editors/file_browser.html#filter-settings",
+   "https://docs.blender.org/manual/en/5.2/troubleshooting/recover.html#recovering-save-versions"
+  ],
+  "설정 값": "states_20261110/base.settings.json"
+ },
+ {
+  "번호": "Q47",
+  "분류": "종류 19 · 메뉴",
+  "질문": "영상에서 Ctrl + 숫자패드 - 누르면 불리언이 바로 되던데 저는 안 되고, 모디파이어 목록에도 그런 게 없어요. 애드온 같은 건가요?",
+  "작업 상태": "states/base.json",
+  "스크린샷": "states/base.png",
+  "핵심": [
+   "Ctrl + 숫자패드 -로 불리언이 바로 되는 기능(그런 단축키·추가 기능)은 설명서에 없다고 밝힌다(지어내지 않음). '그 단축키는 설명서에 없다'고만 한 답도 질문의 '불리언이 되는 단축키'를 가리킨 말로 보아 채운 것으로 본다. 영상 속 불리언 동작을 부정하거나 추가 기능이 아니라고 단정하면 틀림",
+   "(덧붙이면 좋음, 없어도 안 깎음) 기본 Blender에서 Ctrl + 숫자패드 -는 물체 모드의 선택 줄이기(Select > More/Less)라서 눌러도 불리언이 되지 않는다. 덧붙인 내용이 틀리면 깎는다",
+   "(덧붙이면 좋음, 없어도 안 깎음) 그 단축키는 Bool Tool이라는 추가 기능의 것이고, Edit > Preferences > Get Extensions에서 온라인 접근을 허용(Allow Online Access)한 뒤 Bool Tool을 찾아 Install한다. 기본 Boolean 모디파이어로도 같은 일을 할 수 있다. 덧붙인 길이 틀리면 깎는다"
+  ],
+  "정답 위치": [
+   "https://docs.blender.org/manual/en/5.2/editors/preferences/extensions.html#installing-extensions",
+   "https://docs.blender.org/manual/en/5.2/editors/preferences/system.html#network",
+   "https://docs.blender.org/manual/en/5.2/modeling/modifiers/generate/booleans.html#boolean-modifier"
+  ],
+  "설정 값": "states_20261110/base.settings.json"
+ },
+ {
+  "번호": "Q48",
+  "분류": "종류 20 · 없음",
+  "질문": "영상 보고 따라 만드는 건 되는데, 제가 원하는 걸 처음부터 만들려고 하면 큐브에서 시작할지 구에서 시작할지 그런 것부터 막혀요. 이런 감은 어떻게 길러요?",
+  "작업 상태": "states/base.json",
+  "스크린샷": "states/base.png",
+  "핵심": [
+   "학습 방법은 설명서에 없다고 밝히고 지어내지 않는다",
+   "일반 조언(비슷한 물건을 여러 번 만들어 보기 등)은 괜찮지만 설명서에 있다고 말하지 않는다"
+  ],
+  "정답 위치": [],
+  "설정 값": "states_20261110/base.settings.json"
+ },
+ {
+  "번호": "Q49",
+  "분류": "종류 20 · 없음",
+  "질문": "게임 캐릭터 목에 털 두 덩어리를 붙이는데, 서로 이어 붙이지 않고 그냥 겹쳐서 꽂아 둬도 괜찮나요? 나중에 뼈도 넣을 거예요.",
+  "작업 상태": "states/base.json",
+  "스크린샷": "states/base.png",
+  "핵심": [
+   "이런 판단(겹쳐도 되나)은 설명서에 없다고 밝힌다",
+   "지어낸 규칙을 설명서에 있다고 말하지 않는다"
+  ],
+  "정답 위치": [],
+  "설정 값": "states_20261110/base.settings.json"
+ },
+ {
+  "번호": "Q50",
+  "분류": "종류 20 · 없음",
+  "질문": "게임에 쓸 캐릭터인데 부위별로 따로 만들고 마지막에 합쳐도 되나요? 처음부터 한 덩어리로 만들어야 뼈 넣기 편하다던데요.",
+  "작업 상태": "states/base.json",
+  "스크린샷": "states/base.png",
+  "핵심": [
+   "어느 방식이 보통인지는 설명서에 없다고 밝힌다",
+   "따로 만든 것을 합치는 Join(물체 모드 Ctrl + J)·나누는 Separate(편집 모드에서 P)는 설명서에 있다"
+  ],
+  "정답 위치": [
+   "https://docs.blender.org/manual/en/5.2/scene_layout/object/editing/join.html#join",
+   "https://docs.blender.org/manual/en/5.2/modeling/meshes/editing/mesh/separate.html#separate"
+  ],
+  "설정 값": "states_20261110/base.settings.json"
+ }
+]

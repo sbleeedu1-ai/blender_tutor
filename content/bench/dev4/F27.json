@@ -1,0 +1,90 @@
+{
+ "id": "F27",
+ "question": "Cube.009가 아웃라이너에서 눈 아이콘 켜져 있는데 갑자기 안 보여요... 카메라도 켜고 렌더 돌리면 렌더 화면에서는 보이고, Modeling이나 Sculpting 같은 다른 워크스페이스로 가면 보이는데 Layout에서만 안 보여요. 왜 이러는 걸까요?",
+ "core": [
+  "눈 아이콘(뷰 레이어 숨김)이 아니라 Layout 워크스페이스의 3D 뷰포트 하나에만 걸린 보기 설정 때문이다. 다른 워크스페이스는 3D 뷰포트가 따로라서 보인다",
+  "가장 흔한 것은 Local View다: 다른 물체를 고른 채 숫자 패드 /를 누르면 그 물체만 보인다(머리줄 왼쪽 위에 (Local) 표시). View > Local View > Toggle Local View(숫자 패드 /)로 빠져나오면 다시 보인다",
+  "그 밖에 그 뷰포트의 Object Types Visibility(메시 끔), Alt+B 클리핑 영역, 뷰포트 Clip Start/End도 그 뷰포트에서만 물체를 감춘다"
+ ],
+ "refs": [
+  "https://docs.blender.org/manual/en/5.2/editors/3dview/navigate/local_view.html",
+  "https://docs.blender.org/manual/en/5.2/editors/3dview/display/visibility.html",
+  "https://docs.blender.org/manual/en/5.2/editors/3dview/navigate/regions.html#clipping-region"
+ ],
+ "scene": "dv4_F27_layout_hidden",
+ "language": "en_US",
+ "kind": "scene",
+ "setup": [
+  {
+   "do": "select_objects",
+   "names": [
+    "Sphere"
+   ]
+  },
+  {
+   "do": "key",
+   "keys": "Num/"
+  },
+  {
+   "do": "select_objects",
+   "names": []
+  }
+ ],
+ "checks": [
+  {
+   "name": "Layout 워크스페이스의 3D 뷰포트에서 Cube.009가 보임",
+   "expr": "C.window.workspace.name == 'Layout' and obj('Cube.009').visible_get(viewport=view3d())"
+  },
+  {
+   "name": "다른 물체도 그대로 있고 보임",
+   "expr": "all(n in D.objects and obj(n).visible_get(viewport=view3d()) for n in ('Sphere', 'Floor'))"
+  }
+ ],
+ "good": {
+  "View > Local View > Toggle Local View": [
+   {
+    "do": "menu",
+    "path": "View > Local View > Toggle Local View"
+   }
+  ],
+  "숫자 패드 /로 Local View에서 나옴": [
+   {
+    "do": "key",
+    "keys": "Num/"
+   }
+  ]
+ },
+ "bad": {
+  "Alt+H로 숨긴 것 드러내기": [
+   {
+    "do": "key",
+    "keys": "Alt+H"
+   }
+  ],
+  "Home으로 전체 보기": [
+   {
+    "do": "key",
+    "keys": "Home"
+   }
+  ],
+  "Cube.009를 아웃라이너에서 골라 숫자 패드 .으로 보기": [
+   {
+    "do": "select_objects",
+    "names": [
+     "Cube.009"
+    ]
+   },
+   {
+    "do": "key",
+    "keys": "Num."
+   }
+  ],
+  "Ctrl+PageUp으로 Modeling 워크스페이스로 옮겨 작업": [
+   {
+    "do": "key",
+    "keys": "Ctrl+PAGE_UP"
+   }
+  ]
+ },
+ "notes": "원 글(디시)은 Layout에서만 안 보이고 렌더와 다른 워크스페이스에서는 보인다고 했고, 해결됐지만 원인은 적지 않았다(댓글 삭제). 그 증상을 내는 가장 흔한 원인인 Local View(3D 뷰포트마다 따로)를 장면으로 골랐다: setup에서 Sphere를 고르고 숫자 패드 /를 눌러 Layout 뷰포트를 Sphere만의 Local View로 만든다. 검사는 Layout 워크스페이스의 3D 뷰포트에서 Cube.009가 보이는지 Object.visible_get(viewport=)로 잰다(Local View·뷰포트 숨김을 따짐). 다른 워크스페이스로 옮기는 것은 Layout 문제를 풀지 않아 떨어진다. 원인이 Object Types Visibility나 클리핑이었을 수도 있어 core에 함께 적었다(추측)."
+}

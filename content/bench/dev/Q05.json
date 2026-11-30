@@ -1,0 +1,254 @@
+{
+ "id": "Q05",
+ "question": "루프 컷(Ctrl + R)을 넣으면 한 바퀴를 다 돌아서 잘리는데, 제가 골라 둔 면에만 선을 넣을 순 없나요?",
+ "core": [
+  "루프 컷은 언제나 고리 한 바퀴를 자른다",
+  "골라 둔 면에만 넣으려면 나머지를 숨긴 뒤(Ctrl + I로 반대 고르기 → H) 루프 컷을 넣고 Alt + H로 다시 보이거나, 나이프(K)로 원하는 곳만 자른다",
+  "연습 과정을 권하지 않는다"
+ ],
+ "refs": [
+  "https://docs.blender.org/manual/en/5.2/modeling/meshes/editing/edge/loopcut_slide.html#loop-cut-and-slide",
+  "https://docs.blender.org/manual/en/5.2/modeling/meshes/editing/mesh/knife_topology_tool.html#knife-topology-tool"
+ ],
+ "scene": "cube_top_face",
+ "language": "en_US",
+ "kind": "scene",
+ "setup": [],
+ "checks": [
+  {
+   "name": "윗면이 선으로 나뉨(윗면 높이의 면 2개 이상)",
+   "expr": "len([p for p in obj('Cube').data.polygons if all(approx(obj('Cube').data.vertices[i].co.z, 1.0) for i in p.vertices)]) >= 2"
+  },
+  {
+   "name": "새 선이 윗면 가장자리에서 가장자리로(모서리 가운데에 새 점)",
+   "expr": "any(approx(v.co.z, 1.0) and (approx(abs(v.co.x), 1.0) != approx(abs(v.co.y), 1.0)) for v in obj('Cube').data.vertices)"
+  },
+  {
+   "name": "옆면·아랫면은 안 잘림",
+   "expr": "len([p for p in obj('Cube').data.polygons if p.center.z < 0.99]) == 5 and not any(-0.999 < v.co.z < 0.999 for v in obj('Cube').data.vertices)"
+  },
+  {
+   "name": "숨긴 면이 남지 않음",
+   "expr": "not any(p.hide for p in obj('Cube').data.polygons) and not any(v.hide for v in obj('Cube').data.vertices)"
+  },
+  {
+   "name": "크기 그대로",
+   "expr": "all(abs(c) < 1.0001 for v in obj('Cube').data.vertices for c in v.co)"
+  }
+ ],
+ "good": {
+  "Ctrl+I → H → Ctrl+R → Alt+H": [
+   {
+    "do": "key",
+    "keys": "Ctrl+I"
+   },
+   {
+    "do": "key",
+    "keys": "H"
+   },
+   {
+    "do": "key",
+    "keys": "Num7"
+   },
+   {
+    "do": "key",
+    "keys": "Num- Num- Num- Num- Num- Num- Num- Num- Num- Num-"
+   },
+   {
+    "do": "key",
+    "keys": "Ctrl+R"
+   },
+   {
+    "do": "key",
+    "keys": "F24",
+    "area": "OUTLINER"
+   },
+   {
+    "do": "key",
+    "keys": "F24"
+   },
+   {
+    "do": "key",
+    "keys": "LEFTMOUSE"
+   },
+   {
+    "do": "key",
+    "keys": "RIGHTMOUSE"
+   },
+   {
+    "do": "key",
+    "keys": "Alt+H"
+   }
+  ],
+  "Ctrl+I → H → F3 Loop Cut and Slide → Reveal Hidden": [
+   {
+    "do": "key",
+    "keys": "Ctrl+I"
+   },
+   {
+    "do": "key",
+    "keys": "H"
+   },
+   {
+    "do": "key",
+    "keys": "Num7"
+   },
+   {
+    "do": "key",
+    "keys": "Num- Num- Num- Num- Num- Num- Num- Num- Num- Num-"
+   },
+   {
+    "do": "search",
+    "name": "Loop Cut and Slide",
+    "expect_op": false
+   },
+   {
+    "do": "key",
+    "keys": "F24",
+    "area": "OUTLINER"
+   },
+   {
+    "do": "key",
+    "keys": "F24"
+   },
+   {
+    "do": "key",
+    "keys": "LEFTMOUSE"
+   },
+   {
+    "do": "key",
+    "keys": "RIGHTMOUSE"
+   },
+   {
+    "do": "search",
+    "name": "Reveal Hidden"
+   }
+  ]
+ },
+ "bad": {
+  "그냥 Ctrl+R": [
+   {
+    "do": "key",
+    "keys": "Num7"
+   },
+   {
+    "do": "key",
+    "keys": "Num- Num- Num- Num- Num- Num- Num- Num- Num- Num-"
+   },
+   {
+    "do": "key",
+    "keys": "Ctrl+R"
+   },
+   {
+    "do": "key",
+    "keys": "F24",
+    "area": "OUTLINER"
+   },
+   {
+    "do": "key",
+    "keys": "F24"
+   },
+   {
+    "do": "key",
+    "keys": "LEFTMOUSE"
+   },
+   {
+    "do": "key",
+    "keys": "RIGHTMOUSE"
+   }
+  ],
+  "숨기고 자른 뒤 Alt+H를 안 함": [
+   {
+    "do": "key",
+    "keys": "Ctrl+I"
+   },
+   {
+    "do": "key",
+    "keys": "H"
+   },
+   {
+    "do": "key",
+    "keys": "Num7"
+   },
+   {
+    "do": "key",
+    "keys": "Num- Num- Num- Num- Num- Num- Num- Num- Num- Num-"
+   },
+   {
+    "do": "key",
+    "keys": "Ctrl+R"
+   },
+   {
+    "do": "key",
+    "keys": "F24",
+    "area": "OUTLINER"
+   },
+   {
+    "do": "key",
+    "keys": "F24"
+   },
+   {
+    "do": "key",
+    "keys": "LEFTMOUSE"
+   },
+   {
+    "do": "key",
+    "keys": "RIGHTMOUSE"
+   }
+  ],
+  "H로 골라 둔 면을 숨기고 Ctrl+R": [
+   {
+    "do": "key",
+    "keys": "H"
+   },
+   {
+    "do": "key",
+    "keys": "Num7"
+   },
+   {
+    "do": "key",
+    "keys": "Num- Num- Num- Num- Num- Num- Num- Num- Num- Num-"
+   },
+   {
+    "do": "key",
+    "keys": "Ctrl+R"
+   },
+   {
+    "do": "key",
+    "keys": "F24",
+    "area": "OUTLINER"
+   },
+   {
+    "do": "key",
+    "keys": "F24"
+   },
+   {
+    "do": "key",
+    "keys": "LEFTMOUSE"
+   },
+   {
+    "do": "key",
+    "keys": "RIGHTMOUSE"
+   },
+   {
+    "do": "key",
+    "keys": "Alt+H"
+   }
+  ],
+  "I로 안쪽 면 넣기": [
+   {
+    "do": "key",
+    "keys": "I"
+   },
+   {
+    "do": "type",
+    "text": "0.3"
+   },
+   {
+    "do": "key",
+    "keys": "Enter"
+   }
+  ]
+ },
+ "notes": "장면은 정육면체 윗면 하나가 골라진 편집 모드. 결과는 물체 좌표로, 윗면이 가장자리에서 가장자리로 잘렸고(윗면 모서리 가운데쯤에 새 점) 옆면·아랫면은 잘리지 않았으며 숨긴 면이 없는지로 잰다. 루프 컷은 마우스를 둔 모서리를 기준으로 고리를 고르는데 검수대 마우스는 3D View 가운데에만 있어서, 위에서 보기(Num7)로 바꾸고 열 번 축소(Num-)해 가운데가 윗면 모서리 가까이 오게 한 뒤 Ctrl+R을 누르고, 마우스를 Outliner로 갔다 오게 해(F24는 아무 일도 안 하는 키) 루프 컷이 마우스 움직임을 받게 한다(마우스를 윗면에 올리는 대신). 나이프(K)는 클릭 위치가 필요해 검수대 조작으로 할 수 없어 good에 넣지 않았다. I(안쪽 면)는 윗면 안에 선은 생기지만 가장자리를 가로지르지 않아 떨어진다."
+}

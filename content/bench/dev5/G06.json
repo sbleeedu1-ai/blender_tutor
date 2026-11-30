@@ -1,0 +1,117 @@
+{
+ "id": "G06",
+ "question": "노드가 몇 겹으로 엄청 복잡하게 얽힌 셰이더에서 페이스맵(facemap.png) 이미지가 어디에 연결돼 있는지 찾고 싶은데 쉽게 찾는 방법 없을까요? Ctrl + F는 노드 이름으로 찾는 거라 좀 다른 것 같아서요.",
+ "core": [
+  "Ctrl + F(Select > Find Node)는 노드 이름만이 아니라 노드가 쓰는 데이터(이미지 이름)로도 찾는다(전제 바로잡기). 찾기 칸에 facemap을 치면 'Image: \"facemap.png\" (노드 이름)' 줄이 나온다",
+  "그 줄을 고르면(Enter) 그 Image Texture 노드가 골라지고 화면 밖이면 화면이 그 노드로 옮겨져, 이어진 선을 따라가 어디에 연결됐는지 볼 수 있다",
+  "찾기는 지금 열린 노드 트리(그룹 안이면 그 그룹) 안에서만 된다"
+ ],
+ "refs": [
+  "https://docs.blender.org/manual/en/5.2/interface/controls/nodes/selecting.html#find-node",
+  "https://docs.blender.org/manual/en/5.2/editors/shader_editor.html"
+ ],
+ "scene": "dv5_G06_find_image_node",
+ "language": "en_US",
+ "kind": "scene",
+ "setup": [],
+ "checks": [
+  {
+   "name": "facemap.png를 쓰는 Image Texture 노드가 골라져 활성",
+   "expr": "(lambda n: n is not None and n.type == 'TEX_IMAGE' and n.image is not None and n.image.name == 'facemap.png' and n.select)(D.materials['Body'].node_tree.nodes.active)"
+  },
+  {
+   "name": "다른 노드는 골라지지 않음(찾은 노드 하나만)",
+   "expr": "[n.name for n in D.materials['Body'].node_tree.nodes if n.select] == [D.materials['Body'].node_tree.nodes.active.name]"
+  },
+  {
+   "name": "그 노드가 Shader Editor 화면 안에 보임",
+   "expr": "(lambda r, n: r.view2d.view_to_region(n.location.x + 60, n.location.y - 40, clip=True) != (12000, 12000))([r for a in D.window_managers[0].windows[0].screen.areas if a.type == 'NODE_EDITOR' for r in a.regions if r.type == 'WINDOW'][0], D.materials['Body'].node_tree.nodes.active)"
+  },
+  {
+   "name": "노드 트리는 그대로(노드·연결 수)",
+   "expr": "len(D.materials['Body'].node_tree.nodes) == 14 and len(D.materials['Body'].node_tree.links) == 15"
+  }
+ ],
+ "good": {
+  "Shader Editor에서 Ctrl+F, facemap 치고 Enter": [
+   {
+    "do": "key",
+    "keys": "Ctrl+F",
+    "area": "NODE_EDITOR"
+   },
+   {
+    "do": "type",
+    "text": "facemap"
+   },
+   {
+    "do": "key",
+    "keys": "Enter",
+    "area": "NODE_EDITOR",
+    "move_mouse": false
+   },
+   {
+    "do": "wait",
+    "settle": 2
+   }
+  ],
+  "Ctrl+F, face 치고 Enter": [
+   {
+    "do": "key",
+    "keys": "Ctrl+F",
+    "area": "NODE_EDITOR"
+   },
+   {
+    "do": "type",
+    "text": "face"
+   },
+   {
+    "do": "key",
+    "keys": "Enter",
+    "area": "NODE_EDITOR",
+    "move_mouse": false
+   },
+   {
+    "do": "wait",
+    "settle": 2
+   }
+  ]
+ },
+ "bad": {
+  "Ctrl+F, Image Texture 치고 Enter(노드 이름으로)": [
+   {
+    "do": "key",
+    "keys": "Ctrl+F",
+    "area": "NODE_EDITOR"
+   },
+   {
+    "do": "type",
+    "text": "Image Texture"
+   },
+   {
+    "do": "key",
+    "keys": "Enter",
+    "area": "NODE_EDITOR",
+    "move_mouse": false
+   },
+   {
+    "do": "wait",
+    "settle": 2
+   }
+  ],
+  "Home(View All)로 전체 보기만": [
+   {
+    "do": "key",
+    "keys": "Home",
+    "area": "NODE_EDITOR"
+   }
+  ],
+  "A로 노드 전부 고르기": [
+   {
+    "do": "key",
+    "keys": "A",
+    "area": "NODE_EDITOR"
+   }
+  ]
+ },
+ "notes": "원글(국내 갤러리)은 '몇 겹의 복잡한 셰이더 노드에서 페이스맵 이미지가 어디에 연결됐는지 찾는 법, Ctrl F는 좀 다른 것 같다'이고 답글은 없었다. 5.2 소스(node_select.cc, Find Node)는 노드 이름·라벨 말고도 노드가 쓰는 데이터 블록을 'Image: \"facemap.png\" (Image Texture.005)' 꼴로 찾기 목록에 넣고, 고르면 그 노드 하나를 고르고 화면 밖이면 그쪽으로 보기를 옮긴다(소스 코드). 장면은 Cube의 재질 Body에 Image Texture 일곱 개(각자 생성한 그림)와 Mix·Math·Bump·Normal Map이 얽힌 트리, Layout 화면의 큰 3D View를 Shader Editor로 바꾼 화면(배경 실행에서는 창의 작업 공간을 Shading으로 바꿔 저장해도 남지 않아서, 실행으로 확인), facemap 노드는 멀리 왼쪽 아래(-2600, -1400). 결과는 활성 노드가 facemap.png를 쓰는 Image Texture이고 그것만 골라졌는지, 그 노드가 Shader Editor 화면 안에 들어오는지, 트리가 그대로인지로 잰다. 노드 이름(Image Texture)으로 찾으면 맨 위 Image Texture가 골라져 떨어지고, Home은 고르지 않으며, A는 다 고른다."
+}

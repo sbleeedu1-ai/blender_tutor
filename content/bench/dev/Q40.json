@@ -1,0 +1,108 @@
+{
+ "id": "Q40",
+ "question": "산 캐릭터 FBX를 블렌더로 가져왔는데 뼈들이 다 엉뚱한 방향으로 삐죽삐죽 튀어나와 있어요.",
+ "core": [
+  "File > Import > FBX (.fbx) (Legacy)로 다시 가져오고, 가져오기 창 Armature 묶음의 Automatic Bone Orientation(자동 뼈대 오리엔테이션)을 켠다",
+  "기본 FBX (.fbx) 가져오기에는 이 칸이 없다"
+ ],
+ "refs": [
+  "https://docs.blender.org/manual/en/5.2/files/import_export/fbx_legacy.html#armature",
+  "https://docs.blender.org/manual/en/5.2/files/import_export/fbx_legacy.html#import-legacy"
+ ],
+ "scene": "fbx_char",
+ "language": "en_US",
+ "kind": "scene",
+ "setup": [
+  {
+   "do": "operator",
+   "op": "export_scene.fbx",
+   "props": {
+    "filepath": "char.fbx",
+    "primary_bone_axis": "X",
+    "secondary_bone_axis": "Y"
+   }
+  },
+  {
+   "do": "key",
+   "keys": "X"
+  },
+  {
+   "do": "pick",
+   "label": "Delete"
+  }
+ ],
+ "checks": [
+  {
+   "name": "캐릭터 뼈대가 들어옴(뼈 7개 이상)",
+   "expr": "len([o for o in D.objects if o.type == 'ARMATURE']) == 1 and len([o for o in D.objects if o.type == 'ARMATURE'][0].data.bones) >= 7"
+  },
+  {
+   "name": "뼈가 이어진 다음 뼈 쪽을 가리킴(자식 하나인 뼈 모두)",
+   "expr": "all((b.tail_local - b.head_local).normalized().dot((b.children[0].head_local - b.head_local).normalized()) > 0.95 for o in [o for o in D.objects if o.type == 'ARMATURE'] for b in o.data.bones if len(b.children) == 1)"
+  }
+ ],
+ "good": {
+  "File > Import > FBX (Legacy), Automatic Bone Orientation 켜기": [
+   {
+    "do": "operator",
+    "op": "import_scene.fbx",
+    "props": {
+     "filepath": "char.fbx",
+     "automatic_bone_orientation": true
+    },
+    "labels": {
+     "automatic_bone_orientation": "Automatic Bone Orientation"
+    }
+   }
+  ],
+  "FBX (Legacy)에서 Primary/Secondary Bone Axis를 파일에 맞추기(X, Y)": [
+   {
+    "do": "operator",
+    "op": "import_scene.fbx",
+    "props": {
+     "filepath": "char.fbx",
+     "primary_bone_axis": "X",
+     "secondary_bone_axis": "Y"
+    },
+    "labels": {
+     "primary_bone_axis": "Primary Bone Axis",
+     "secondary_bone_axis": "Secondary Bone Axis"
+    }
+   }
+  ]
+ },
+ "bad": {
+  "FBX (Legacy) 기본값으로 다시 가져오기": [
+   {
+    "do": "operator",
+    "op": "import_scene.fbx",
+    "props": {
+     "filepath": "char.fbx"
+    }
+   }
+  ],
+  "기본 FBX (.fbx) 가져오기로 다시": [
+   {
+    "do": "operator",
+    "op": "wm.fbx_import",
+    "props": {
+     "filepath": "char.fbx"
+    }
+   }
+  ],
+  "기본 FBX 가져오기에서 Ignore Leaf Bones 켜기": [
+   {
+    "do": "operator",
+    "op": "wm.fbx_import",
+    "props": {
+     "filepath": "char.fbx",
+     "ignore_leaf_bones": true
+    },
+    "labels": {
+     "ignore_leaf_bones": "Ignore Leaf Bones"
+    }
+   }
+  ]
+ },
+ "notes": "산 캐릭터 FBX가 없어 scene_scripts/fbx_char.py로 작은 뼈대(뼈 7개)를 만들고, setup이 그것을 다른 프로그램처럼 뼈 축 X로 FBX 내보낸 뒤 지운다. 기본값으로 가져오면 자식 하나인 뼈가 모두 다음 뼈와 직각(내적 0)으로 튀어나오고, Automatic Bone Orientation 또는 축을 X/Y로 맞추면 1.0이 된다(실행으로 확인). 검사는 그 방향을 잰다. 기본 FBX 가져오기(wm.fbx_import)에는 Automatic Bone Orientation 칸이 없다(실행으로 확인, 설명서와 같음). 축을 맞추는 길은 이 파일의 원래 축을 알 때만 쓸 수 있는 길이라 good 둘째로 넣었다. 지운 Rig 데이터가 남아 있어도 검사는 물체 기준이라 상관없다."
+}

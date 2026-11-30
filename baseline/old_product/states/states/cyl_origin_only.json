@@ -1,0 +1,49 @@
+{
+  "mode": "OBJECT",
+  "active_object": {
+    "name": "Cylinder",
+    "type": "MESH",
+    "modifiers": [],
+    "scale": [
+      1.0,
+      1.0,
+      1.0
+    ],
+    "dimensions": [
+      2.0,
+      2.0,
+      2.0
+    ],
+    "material_slot_count": 0,
+    "location": [
+      0.0,
+      0.0,
+      0.0
+    ]
+  },
+  "selected_objects": [
+    "Cylinder"
+  ],
+  "language": "ko_KR",
+  "translate_interface": true,
+  "file_path": "C:\\WORK\\rag_blender_tutor\\data\\eval\\dev50\\scenes\\cyl_origin_only\\원기둥.blend",
+  "scene_object_count": 3,
+  "blender_version": "5.2.2 LTS",
+  "edit_selected": {},
+  "recent_operators": [],
+  "running_operators": [],
+  "view": {
+    "distance": 18.38804817199707,
+    "rotation": [
+      0.7123758792877197,
+      0.4410620927810669,
+      0.28735825419425964,
+      0.4641229212284088
+    ],
+    "center": [
+      -0.020693248137831688,
+      -0.04602546989917755,
+      0.0006694307667203248
+    ]
+  }
+}

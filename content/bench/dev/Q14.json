@@ -1,0 +1,75 @@
+{
+ "id": "Q14",
+ "question": "원기둥에 서브디비전 서피스 넣었는데 둥글게 안 되고 군데군데 찌그러지고 각이 져요.",
+ "core": [
+  "같은 자리에 점이 겹쳐 있어서다",
+  "편집 모드에서 A → M → By Distance(거리로 병합)로 겹친 점을 합친다"
+ ],
+ "refs": [
+  "https://docs.blender.org/manual/en/5.2/modeling/meshes/editing/mesh/merge.html#merge",
+  "https://docs.blender.org/manual/en/5.2/modeling/meshes/editing/mesh/cleanup.html#merge-by-distance"
+ ],
+ "scene": "overlap_cyl",
+ "language": "en_US",
+ "kind": "scene",
+ "setup": [],
+ "checks": [
+  {
+   "name": "같은 자리에 겹친 점이 없음",
+   "expr": "(lambda vs: len(set(tuple(round(c, 3) for c in v) for v in vs)) == len(vs))([v.co for v in obj('Cylinder').data.vertices])"
+  },
+  {
+   "name": "원기둥 점 64개가 그대로 남음",
+   "expr": "len(obj('Cylinder').data.vertices) == 64"
+  },
+  {
+   "name": "이음매 없이 닫힌 면",
+   "expr": "(lambda ks: len(ks) > 0 and all(ks.count(k) == 2 for k in set(ks)))([k for p in obj('Cylinder').data.polygons for k in p.edge_keys])"
+  },
+  {
+   "name": "크기·Subdivision 그대로",
+   "expr": "all(approx(d, 2.0, 0.01) for d in obj('Cylinder').dimensions) and [m.type for m in obj('Cylinder').modifiers] == ['SUBSURF']"
+  }
+ ],
+ "good": {
+  "편집 모드에서 A, M > By Distance": [
+   {"do": "key", "keys": "Tab"},
+   {"do": "key", "keys": "A"},
+   {"do": "key", "keys": "M"},
+   {"do": "pick", "label": "By Distance"}
+  ],
+  "Mesh > Clean Up > Merge by Distance": [
+   {"do": "key", "keys": "Tab"},
+   {"do": "key", "keys": "A"},
+   {"do": "menu", "path": "Mesh > Clean Up > Merge by Distance"}
+  ],
+  "F3에서 Merge by Distance": [
+   {"do": "key", "keys": "Tab"},
+   {"do": "key", "keys": "A"},
+   {"do": "search", "name": "Merge by Distance"}
+  ]
+ },
+ "bad": {
+  "A 없이 By Distance(골라진 일부만)": [
+   {"do": "key", "keys": "Tab"},
+   {"do": "select_elements", "elem": "vert", "where": "y > 0.5"},
+   {"do": "key", "keys": "M"},
+   {"do": "pick", "label": "By Distance"}
+  ],
+  "모두 골라 M > At Center": [
+   {"do": "key", "keys": "Tab"},
+   {"do": "key", "keys": "A"},
+   {"do": "key", "keys": "M"},
+   {"do": "pick", "label": "At Center"}
+  ],
+  "Delete Loose": [
+   {"do": "key", "keys": "Tab"},
+   {"do": "key", "keys": "A"},
+   {"do": "menu", "path": "Mesh > Clean Up > Delete Loose"}
+  ],
+  "Shade Smooth만": [
+   {"do": "menu", "path": "Object > Shade Smooth"}
+  ]
+ },
+ "notes": "장면은 32각 원기둥의 한 이음매 자리에 점 16개가 겹쳐(80점, 같은 자리 64곳) 그 선들이 열려 있다. 겹친 점이 없고 64점이 남고 열린 선이 없는지로 잰다. 'A 없이' 나쁜 답은 겹친 쌍이 없는 쪽(y>0.5) 점만 골라 By Distance를 해 아무것도 합쳐지지 않는 경우다(장면의 원래 선택 16점은 겹친 점이라 그대로 쓰면 올바르게 풀릴 수도 있어 쓰지 않음)."
+}

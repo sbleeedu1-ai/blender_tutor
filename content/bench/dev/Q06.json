@@ -1,0 +1,162 @@
+{
+ "id": "Q06",
+ "question": "코등이 막대를 칼날 아래에 붙이려고 G Z로 내렸는데, 옆에서 보니까 막대가 살짝 기울어 있어서 한쪽이 칼날에서 떠 있어요. 똑바로 맞춰 붙이는 방법 있나요?",
+ "core": [
+  "막대가 조금 돌아가 있다(회전 값이 0이 아님)",
+  "막대를 고르고 Alt + R(또는 N 옆 패널 Rotation을 모두 0)으로 회전을 없앤 뒤, 숫자패드 1이나 3으로 옆에서 보며 G Z로 칼날 아래 끝에 붙인다"
+ ],
+ "refs": [
+  "https://docs.blender.org/manual/en/5.2/scene_layout/object/editing/clear.html#clear",
+  "https://docs.blender.org/manual/en/5.2/scene_layout/object/properties/transforms.html#transform"
+ ],
+ "course": "sword",
+ "stage": "guard-add",
+ "scene": "guard_tilted",
+ "language": "en_US",
+ "kind": "scene",
+ "setup": [],
+ "checks": [
+  {
+   "name": "막대가 수평(높이 차 0.12 = 막대 두께)",
+   "expr": "(lambda w: approx(max(c.z for c in w) - min(c.z for c in w), 0.12, 0.002))(world_verts('Cube.001'))"
+  },
+  {
+   "name": "막대 윗면이 칼날 아래 끝(z -1.2)에 닿음",
+   "expr": "-1.22 <= max(c.z for c in world_verts('Cube.001')) <= -1.17"
+  },
+  {
+   "name": "가운데 그대로·크기 그대로",
+   "expr": "(lambda w: abs(sum(c.x for c in w) / len(w)) < 0.02 and abs(sum(c.y for c in w) / len(w)) < 0.02 and approx(max(c.x for c in w) - min(c.x for c in w), 1.0, 0.01))(world_verts('Cube.001'))"
+  },
+  {
+   "name": "칼날은 그대로",
+   "expr": "approx(min(c.z for c in world_verts('Cube')), -1.2) and approx(max(c.z for c in world_verts('Cube')), 1.2) and obj('Cube').rotation_euler.to_quaternion().angle < 1e-4"
+  }
+ ],
+ "good": {
+  "Alt+R → Num1 → G Z -0.16": [
+   {
+    "do": "key",
+    "keys": "Alt+R"
+   },
+   {
+    "do": "key",
+    "keys": "Num1"
+   },
+   {
+    "do": "key",
+    "keys": "G Z"
+   },
+   {
+    "do": "type",
+    "text": "-0.16"
+   },
+   {
+    "do": "key",
+    "keys": "Enter"
+   }
+  ],
+  "N 패널 Rotation 0, Location Z -1.24": [
+   {
+    "do": "key",
+    "keys": "N"
+   },
+   {
+    "do": "set",
+    "owner": "D.objects['Cube.001']",
+    "prop": "rotation_euler",
+    "value": [
+     0,
+     0,
+     0
+    ]
+   },
+   {
+    "do": "set",
+    "owner": "D.objects['Cube.001']",
+    "prop": "location",
+    "value": [
+     0,
+     0,
+     -1.24
+    ],
+    "label": "Location"
+   }
+  ]
+ },
+ "bad": {
+  "회전은 두고 G Z만": [
+   {
+    "do": "key",
+    "keys": "G Z"
+   },
+   {
+    "do": "type",
+    "text": "-0.16"
+   },
+   {
+    "do": "key",
+    "keys": "Enter"
+   }
+  ],
+  "Alt+R만(칼날이 막대 밑으로 삐져나옴)": [
+   {
+    "do": "key",
+    "keys": "Alt+R"
+   }
+  ],
+  "Ctrl+A → Rotation 뒤 G Z": [
+   {
+    "do": "key",
+    "keys": "Ctrl+A"
+   },
+   {
+    "do": "pick",
+    "label": "Rotation"
+   },
+   {
+    "do": "key",
+    "keys": "G Z"
+   },
+   {
+    "do": "type",
+    "text": "-0.16"
+   },
+   {
+    "do": "key",
+    "keys": "Enter"
+   }
+  ],
+  "칼날을 골라 Alt+R": [
+   {
+    "do": "select_objects",
+    "names": [
+     "Cube"
+    ]
+   },
+   {
+    "do": "key",
+    "keys": "Alt+R"
+   },
+   {
+    "do": "select_objects",
+    "names": [
+     "Cube.001"
+    ]
+   },
+   {
+    "do": "key",
+    "keys": "G Z"
+   },
+   {
+    "do": "type",
+    "text": "-0.16"
+   },
+   {
+    "do": "key",
+    "keys": "Enter"
+   }
+  ]
+ },
+ "notes": "장면은 코등이 막대(Cube.001, 두께 0.12)가 Y축으로 -7도쯤 돌아간 채 z -1.1에 있고 칼날 아래 끝은 z -1.2. 결과는 월드 좌표로 막대가 수평인지(높이 차가 두께와 같음)와 윗면이 칼날 끝 근처(-1.22~-1.17, 살짝 겹침 허용)인지로 잰다. 회전만 없애면 윗면이 -1.04라 칼날이 막대 밑으로 0.04 삐져나와 떨어진다. Ctrl+A Rotation은 회전 값은 0이 되지만 모양이 기운 채 굳어 수평 검사에서 떨어진다. N 패널 Rotation 칸의 RNA 이름은 'Euler Rotation'이라 화면 이름 'Rotation'과 달라 label을 빼고 썼다."
+}

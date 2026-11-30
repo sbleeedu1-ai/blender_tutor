@@ -1,0 +1,111 @@
+{
+ "id": "Q09",
+ "question": "부품을 하나씩 눌러 고르다가 마지막에 칼날을 누르고 Ctrl + J로 합쳤어요. 그다음 베벨 모디파이어 넣었는데 모서리가 고르게 안 깎이고 칼날 옆쪽만 넓게 깎여서 서핑보드처럼 둥글둥글해져요. 왜 이래요?",
+ "core": [
+  "(덧붙이면 좋음, 없어도 안 깎음) 배율이 1이 아니라서 방향마다 깎이는 양이 다르다(크기 확정 단계를 건너뜀)",
+  "물체 모드에서 검을 고르고 Ctrl + A → Scale로 배율을 적용한 뒤 Amount를 다시 작게 맞춘다"
+ ],
+ "refs": [
+  "https://docs.blender.org/manual/en/5.2/scene_layout/object/editing/apply.html#transforms",
+  "https://docs.blender.org/manual/en/5.2/modeling/modifiers/generate/bevel.html#bevel-modifier"
+ ],
+ "course": "sword",
+ "stage": "bevel-edges",
+ "scene": "sword_bevel_unapplied",
+ "language": "en_US",
+ "kind": "scene",
+ "setup": [],
+ "checks": [
+  {
+   "name": "배율 1(Scale 적용)",
+   "expr": "all(approx(s, 1.0) for s in obj('Cube').scale)"
+  },
+  {
+   "name": "검 크기·모양 그대로",
+   "expr": "(lambda w: approx(min(c.x for c in w), -0.5) and approx(max(c.x for c in w), 0.5) and approx(min(c.y for c in w), -0.12) and approx(max(c.y for c in w), 0.12) and approx(min(c.z for c in w), -2.12) and approx(max(c.z for c in w), 1.2))(world_verts('Cube'))"
+  },
+  {
+   "name": "Bevel이 남아 있고 Amount가 작음",
+   "expr": "obj('Cube').modifiers['Bevel'].show_viewport and 0 < obj('Cube').modifiers['Bevel'].width <= 0.03"
+  }
+ ],
+ "good": {
+  "Ctrl+A → Scale, Amount 0.02": [
+   {
+    "do": "key",
+    "keys": "Ctrl+A"
+   },
+   {
+    "do": "pick",
+    "label": "Scale"
+   },
+   {
+    "do": "set",
+    "owner": "D.objects['Cube'].modifiers['Bevel']",
+    "prop": "width",
+    "value": 0.02
+   }
+  ],
+  "Object > Apply > All Transforms, Amount 0.01": [
+   {
+    "do": "menu",
+    "path": "Object > Apply > All Transforms"
+   },
+   {
+    "do": "set",
+    "owner": "D.objects['Cube'].modifiers['Bevel']",
+    "prop": "width",
+    "value": 0.01
+   }
+  ]
+ },
+ "bad": {
+  "Amount만 줄임": [
+   {
+    "do": "set",
+    "owner": "D.objects['Cube'].modifiers['Bevel']",
+    "prop": "width",
+    "value": 0.02
+   }
+  ],
+  "Scale만 적용하고 Amount는 그대로": [
+   {
+    "do": "key",
+    "keys": "Ctrl+A"
+   },
+   {
+    "do": "pick",
+    "label": "Scale"
+   }
+  ],
+  "Ctrl+A → Rotation": [
+   {
+    "do": "key",
+    "keys": "Ctrl+A"
+   },
+   {
+    "do": "pick",
+    "label": "Rotation"
+   },
+   {
+    "do": "set",
+    "owner": "D.objects['Cube'].modifiers['Bevel']",
+    "prop": "width",
+    "value": 0.02
+   }
+  ],
+  "Alt+S(배율 지우기)": [
+   {
+    "do": "key",
+    "keys": "Alt+S"
+   },
+   {
+    "do": "set",
+    "owner": "D.objects['Cube'].modifiers['Bevel']",
+    "prop": "width",
+    "value": 0.02
+   }
+  ]
+ },
+ "notes": "장면은 합친 검(scale 0.14, 0.05, 1.2)에 Bevel(Amount 0.1, Segments 1)이 걸린 물체 모드. 결과는 배율 1, 월드 크기 그대로, Bevel이 남고 Amount 0.03 이하(칼날 두께 0.1의 3할 이하)로 잰다. 화면 이름 Amount는 RNA 이름이 'Width'라 driver label 검사와 맞지 않아 label을 빼고 썼다. Alt+S는 배율은 1이 되지만 검이 커져 모양 검사에서 떨어진다."
+}

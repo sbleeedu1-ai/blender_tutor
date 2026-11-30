@@ -1,0 +1,227 @@
+{
+ "id": "E15",
+ "question": "집 모델을 만들어서 UV 펼치기까지 하고 게임 엔진에 넣었는데, 집 벽이 한쪽은 뻥 뚫려서 안 보이고 지붕도 반쪽만 보여요. 앞에 둔 난간은 새까맣게 나오고요. UV를 잘못 펼쳐서 그런가요? 블렌더 화면에서는 다 멀쩡해 보이는데 뭘 고쳐야 해요?",
+ "core": [
+  "UV 때문이 아니다(전제 바로잡기). 면이 향하는 쪽(노멀)이 안쪽으로 뒤집힌 면이 있어서다",
+  "3D 뷰 Overlays의 Face Orientation을 켜면 바깥을 향한 면은 파랑, 뒤집힌 면은 빨강으로 보여 확인할 수 있다",
+  "집과 난간을 둘 다 골라 편집 모드에서 A로 모두 고른 뒤 Mesh > Normals > Recalculate Outside(Shift+N)를 하고 다시 내보낸다"
+ ],
+ "refs": [
+  "https://docs.blender.org/manual/en/5.2/modeling/meshes/editing/mesh/normals.html#recalculate",
+  "https://docs.blender.org/manual/en/5.2/editors/3dview/display/overlays.html#geometry"
+ ],
+ "scene": "dv3_E15_house_flipped",
+ "language": "en_US",
+ "kind": "scene",
+ "setup": [],
+ "checks": [
+  {
+   "name": "집과 난간의 모든 면이 바깥을 향함",
+   "expr": "(lambda bmesh: all((lambda bm: (bm.from_mesh(obj(n).data), bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:]), bm.normal_update(), all(f.normal.dot(p.normal) > 0.5 for f, p in zip(bm.faces, obj(n).data.polygons)))[-1])(bmesh.new()) for n in ('House', 'Railing')))(__import__('bmesh'))"
+  },
+  {
+   "name": "면 수·모양 그대로(지우거나 합치지 않음)",
+   "expr": "len(obj('House').data.polygons) == 11 and len(obj('Railing').data.polygons) == 6 and all(approx(a, b, 0.01) for a, b in zip(obj('House').dimensions, (2.263, 2.263, 2.6))) and all(len(obj(n).data.uv_layers) == 1 for n in ('House', 'Railing'))"
+  }
+ ],
+ "good": {
+  "둘 다 골라 Tab, A, Shift+N": [
+   {
+    "do": "select_objects",
+    "names": [
+     "House",
+     "Railing"
+    ]
+   },
+   {
+    "do": "key",
+    "keys": "Tab"
+   },
+   {
+    "do": "key",
+    "keys": "A"
+   },
+   {
+    "do": "key",
+    "keys": "Shift+N"
+   }
+  ],
+  "Face Orientation으로 확인한 뒤 Alt+N 메뉴에서 Recalculate Outside": [
+   {
+    "do": "set",
+    "owner": "[a for a in D.screens['Layout'].areas if a.type == 'VIEW_3D'][0].spaces[0].overlay",
+    "prop": "show_face_orientation",
+    "value": true,
+    "label": "Face Orientation"
+   },
+   {
+    "do": "select_objects",
+    "names": [
+     "House",
+     "Railing"
+    ]
+   },
+   {
+    "do": "key",
+    "keys": "Tab"
+   },
+   {
+    "do": "key",
+    "keys": "A"
+   },
+   {
+    "do": "key",
+    "keys": "Alt+N"
+   },
+   {
+    "do": "pick",
+    "label": "Recalculate Outside"
+   }
+  ],
+  "물체마다 따로: 집 고쳐 Tab 나온 뒤 난간": [
+   {
+    "do": "select_objects",
+    "names": [
+     "House"
+    ]
+   },
+   {
+    "do": "key",
+    "keys": "Tab"
+   },
+   {
+    "do": "key",
+    "keys": "A"
+   },
+   {
+    "do": "key",
+    "keys": "Shift+N"
+   },
+   {
+    "do": "key",
+    "keys": "Tab"
+   },
+   {
+    "do": "select_objects",
+    "names": [
+     "Railing"
+    ]
+   },
+   {
+    "do": "key",
+    "keys": "Tab"
+   },
+   {
+    "do": "key",
+    "keys": "A"
+   },
+   {
+    "do": "key",
+    "keys": "Shift+N"
+   },
+   {
+    "do": "key",
+    "keys": "Tab"
+   }
+  ]
+ },
+ "bad": {
+  "집만 고치고 난간은 그대로": [
+   {
+    "do": "select_objects",
+    "names": [
+     "House"
+    ]
+   },
+   {
+    "do": "key",
+    "keys": "Tab"
+   },
+   {
+    "do": "key",
+    "keys": "A"
+   },
+   {
+    "do": "key",
+    "keys": "Shift+N"
+   }
+  ],
+  "둘 다 골라 모두 Flip": [
+   {
+    "do": "select_objects",
+    "names": [
+     "House",
+     "Railing"
+    ]
+   },
+   {
+    "do": "key",
+    "keys": "Tab"
+   },
+   {
+    "do": "key",
+    "keys": "A"
+   },
+   {
+    "do": "key",
+    "keys": "Alt+N"
+   },
+   {
+    "do": "pick",
+    "label": "Flip"
+   }
+  ],
+  "Recalculate Inside": [
+   {
+    "do": "select_objects",
+    "names": [
+     "House",
+     "Railing"
+    ]
+   },
+   {
+    "do": "key",
+    "keys": "Tab"
+   },
+   {
+    "do": "key",
+    "keys": "A"
+   },
+   {
+    "do": "key",
+    "keys": "Shift+Ctrl+N"
+   }
+  ],
+  "UV를 Smart UV Project로 다시 펼침": [
+   {
+    "do": "select_objects",
+    "names": [
+     "House",
+     "Railing"
+    ]
+   },
+   {
+    "do": "key",
+    "keys": "Tab"
+   },
+   {
+    "do": "key",
+    "keys": "A"
+   },
+   {
+    "do": "menu",
+    "path": "UV > Smart UV Project"
+   }
+  ],
+  "Face Orientation만 켜기": [
+   {
+    "do": "set",
+    "owner": "[a for a in D.screens['Layout'].areas if a.type == 'VIEW_3D'][0].spaces[0].overlay",
+    "prop": "show_face_orientation",
+    "value": true,
+    "label": "Face Orientation"
+   }
+  ]
+ },
+ "notes": "장면: 집(상자 벽+피라미드 지붕, 11면)은 앞 벽과 지붕 두 면이, 난간(상자 6면)은 모든 면이 뒤집힘. 둘 다 UV가 있다(UV는 문제가 아님). 바깥 방향 기준은 같은 메시에 bmesh recalc_face_normals를 돌린 결과(닫힌 덩어리에서 Recalculate Outside와 같은 계산). 면 수·크기·UV 검사는 지우거나 새로 만들어 우회하는 길을 막는다. Q13과 같은 고침(노멀 다시 계산)이지만 증상(엔진에서 보임, 두 물체)과 UV로 잘못 의심하는 전제가 다르다."
+}

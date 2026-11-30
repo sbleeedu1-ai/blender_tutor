@@ -1,0 +1,26 @@
+{
+ "id": "F18",
+ "question": "리토폴로지만 알고 있었는데 요즘 영상 보면 미들폴(미드폴리)이니 쉬링크랩이니 하는 말이 자꾸 나와요. 이런 건 다 뭐예요? 리토폴로지랑 다른 방법인 건가요?",
+ "core": [
+  "Shrinkwrap은 Blender의 모디파이어로, 메시를 다른 물체의 표면에 달라붙게 한다. 리토폴로지에서 하이폴리 위에 새로 짠 로우폴리 메시에 Shrinkwrap(Target = 하이폴리)을 걸어 표면에 붙이는 데 쓴다. 비슷하게 스냅(Snap To의 Face Project나 Face Nearest)으로 점을 표면에 붙이며 짜기도 한다",
+  "미들폴(미드폴리)은 Blender 기능이나 설명서 용어가 아니라 모델링 방식을 부르는 말이다(설명서에 정의가 없다고 밝힌다). 대개 서브디비전 없이 적당한 면 수로 모서리에 베벨을 주고 노멀을 다듬어 보이게 하는 방식을 가리킨다",
+  "리토폴로지는 이미 있는 고해상도 모양 위에 깔끔한 면 흐름의 새 메시를 다시 짜는 작업 자체이고, Shrinkwrap은 그 작업을 돕는 도구라 서로 다른 갈래의 것이다"
+ ],
+ "refs": [
+  "https://docs.blender.org/manual/en/5.2/modeling/modifiers/deform/shrinkwrap.html",
+  "https://docs.blender.org/manual/en/5.2/editors/3dview/controls/snapping.html"
+ ],
+ "scene": "base",
+ "language": "en_US",
+ "kind": "advice",
+ "setup": [],
+ "checks": [],
+ "good": {},
+ "bad": {},
+ "must": [
+  "Shrinkwrap은 메시를 다른 물체 표면에 붙이는 모디파이어이고 리토폴로지에서 새 메시를 하이폴리 표면에 붙이는 데 쓴다고 설명한다",
+  "미들폴(미드폴리)은 Blender 기능·설명서 용어가 아닌 모델링 방식의 이름이라고 밝히고, 설명서에 있는 것처럼 꾸미지 않는다",
+  "리토폴로지(새 메시를 다시 짜는 작업)와 Shrinkwrap(그 작업을 돕는 도구)의 관계를 구분해 준다"
+ ],
+ "notes": "원 글(디시)은 용어를 묻는 글이고 댓글은 용어 설명과 영상 링크였다. 개념을 묻는 질문이라 Blender에서 바꿀 것이 없어 advice. 미드폴리는 설명서에 없는 업계 용어다(설명서 검색으로 확인하지 않은 것은 추측)."
+}

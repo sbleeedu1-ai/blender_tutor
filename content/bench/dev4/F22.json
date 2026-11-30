@@ -1,0 +1,28 @@
+{
+ "id": "F22",
+ "question": "옷을 만들고 있는데 시뮬레이션 뒤에 UV를 다시 만들어야 해서, 옷 패턴 테두리를 따라 모서리들을 전부 Mark Seam 하고 Unwrap 했어요. 그런데 원래 UV에서는 벌어져 있던 앞판·뒤판의 틈이 이번엔 벌어지지 않고 붙어 있어요(특히 가슴 쪽이랑 허리 쪽). 옆선만 Seam으로 해도 UV는 괜찮게 나오는데, 왜 어떤 Seam은 UV를 떼어 놓고 어떤 Seam은 안 떼어 놓는지 이해가 안 돼요.",
+ "core": [
+  "Seam은 모두 UV를 자른다. 붙어 보이는 곳도 실제로는 떨어진 섬(island)이고, 기본 Unwrap(Angle Based)이 각도를 따라 펼치면서 비대칭인 옷 모양 때문에 틈 없이 붙거나 겹쳐 놓았을 뿐이다. UV Editor에서 L(Select Linked)로 섬을 골라 옮겨 보면 떨어져 있음을 확인할 수 있다",
+  "Unwrap의 방법을 Minimum Stretch(또는 Conformal)로 바꾸면 겹침이 줄고, 섬 사이를 띄우려면 UV > Pack Islands(Margin)를 쓰거나 손으로 옮긴다",
+  "텍스처에 틈이 꼭 필요하지 않으면 옆선만 Seam으로 해도 된다. 또 천 시뮬레이션은 UV를 바꾸지 않으므로 UV를 시뮬레이션 뒤에 다시 만들 필요는 보통 없다"
+ ],
+ "refs": [
+  "https://docs.blender.org/manual/en/5.2/modeling/meshes/uv/unwrapping/seams.html",
+  "https://docs.blender.org/manual/en/5.2/modeling/meshes/editing/uv.html#unwrap",
+  "https://docs.blender.org/manual/en/5.2/modeling/meshes/uv/editing.html#pack-islands",
+  "https://docs.blender.org/manual/en/5.2/editors/uv/selecting.html"
+ ],
+ "scene": "base",
+ "language": "en_US",
+ "kind": "advice",
+ "setup": [],
+ "checks": [],
+ "good": {},
+ "bad": {},
+ "must": [
+  "Seam은 모두 UV를 자르며, 붙어 보이는 곳도 떨어진 섬인데 Angle Based 펼치기가 비대칭 모양에 따라 붙이거나 겹쳐 놓은 것이라고 설명한다",
+  "Unwrap 방법을 Minimum Stretch 등으로 바꾸거나 Pack Islands·손으로 옮겨 섬을 떼어 놓는 길을 알려 준다",
+  "틈이 필요 없으면 Seam을 적게 써도 되고, 시뮬레이션은 UV를 바꾸지 않는다는 점을 짚는다"
+ ],
+ "notes": "원 글(StackExchange)은 글쓴이의 옷 파일(시뮬레이션 뒤 모양)에서 생긴 결과의 '이유'를 묻는다. 채택 답: Seam은 실제로 잘랐고 Angle Based가 비대칭 형상 때문에 섬을 겹쳐 놓았다, Minimum Stretch를 써 보라, 시뮬레이션은 UV를 바꾸지 않는다. 같은 겹침은 글쓴이 메시 모양에 달려 있어 장면으로 다시 만들기 어렵고, 옆선만으로 이미 만족스러운 UV를 얻었다고 했으므로 이해를 묻는 advice로 둔다."
+}

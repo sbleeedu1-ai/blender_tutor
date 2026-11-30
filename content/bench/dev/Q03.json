@@ -1,0 +1,146 @@
+{
+ "id": "Q03",
+ "question": "편집 모드에서 마우스로 끌어서 점을 고르면 앞에 보이는 점만 골라지고 뒤쪽 점은 안 잡혀요. 뒤에 숨은 점까지 한 번에 고르는 방법 없나요?",
+ "core": [
+  "X-Ray를 켜면(Alt + Z 또는 3D 화면 오른쪽 위 X-Ray 버튼) 끌어서 고를 때 뒤에 있는 점까지 골라진다",
+  "다 고른 뒤 다시 꺼도 된다"
+ ],
+ "refs": [
+  "https://docs.blender.org/manual/en/5.2/modeling/meshes/selecting/introduction.html#x-ray",
+  "https://docs.blender.org/manual/en/5.2/editors/3dview/introduction.html#display-shading"
+ ],
+ "scene": "cube_front_verts",
+ "language": "en_US",
+ "kind": "scene",
+ "setup": [],
+ "checks": [
+  {
+   "name": "뒤의 점까지 끌어 고를 수 있음(X-Ray가 켜져 있거나, X-Ray를 켠 채 끌어 골라 가려진 점까지 골라짐)",
+   "expr": "(view3d().shading.type == 'SOLID' and view3d().shading.show_xray) or (view3d().shading.type == 'WIREFRAME' and view3d().shading.show_xray_wireframe) or (any(e['xray'] and e['op'] in ('VIEW3D_OT_select_box', 'VIEW3D_OT_select_circle', 'VIEW3D_OT_select_lasso') for e in op_log()) and any(v.x < -0.5 and v.y > 0.5 and v.z < -0.5 for v in selected_verts('Cube')))"
+  },
+  {
+   "name": "편집 모드 그대로",
+   "expr": "mode == 'EDIT_MESH'"
+  },
+  {
+   "name": "모양 그대로",
+   "expr": "len(obj('Cube').data.vertices) == 8"
+  }
+ ],
+ "good": {
+  "Alt+Z": [
+   {
+    "do": "key",
+    "keys": "Alt+Z"
+   }
+  ],
+  "머리줄 X-Ray 단추": [
+   {
+    "do": "set",
+    "owner": "[a for a in C.screen.areas if a.type == 'VIEW_3D'][0].spaces[0].shading",
+    "prop": "show_xray",
+    "value": true
+   }
+  ],
+  "Shift+Z 와이어프레임": [
+   {
+    "do": "key",
+    "keys": "Shift+Z"
+   }
+  ],
+  "Alt+Z로 켜고 끌어 고른 뒤 다시 끔": [
+   {
+    "do": "key",
+    "keys": "Alt+Z"
+   },
+   {
+    "do": "drag",
+    "from": [
+     -2.5,
+     0,
+     2.5
+    ],
+    "to": [
+     2.5,
+     0,
+     -2.5
+    ]
+   },
+   {
+    "do": "key",
+    "keys": "Alt+Z"
+   }
+  ]
+ },
+ "bad": {
+  "A로 모두 고르기": [
+   {
+    "do": "key",
+    "keys": "A"
+   }
+  ],
+  "Shift+Alt+Z(오버레이 끄기)": [
+   {
+    "do": "key",
+    "keys": "Shift+Alt+Z"
+   }
+  ],
+  "Material Preview로 바꿈": [
+   {
+    "do": "set",
+    "owner": "[a for a in C.screen.areas if a.type == 'VIEW_3D'][0].spaces[0].shading",
+    "prop": "type",
+    "value": "MATERIAL"
+   }
+  ],
+  "Alt+Z를 두 번(다시 꺼짐)": [
+   {
+    "do": "key",
+    "keys": "Alt+Z"
+   },
+   {
+    "do": "key",
+    "keys": "Alt+Z"
+   }
+  ],
+  "X-Ray 없이 끌어 고르기": [
+   {
+    "do": "drag",
+    "from": [
+     -2.5,
+     0,
+     2.5
+    ],
+    "to": [
+     2.5,
+     0,
+     -2.5
+    ]
+   }
+  ],
+  "끌어 고른 뒤에 X-Ray를 켰다 끔": [
+   {
+    "do": "drag",
+    "from": [
+     -2.5,
+     0,
+     2.5
+    ],
+    "to": [
+     2.5,
+     0,
+     -2.5
+    ]
+   },
+   {
+    "do": "key",
+    "keys": "Alt+Z"
+   },
+   {
+    "do": "key",
+    "keys": "Alt+Z"
+   }
+  ]
+ },
+ "notes": "끌어 고르기가 뒤의 점까지 잡히는지로 잰다: 끝에 X-Ray가 켜져 있거나(Solid의 X-Ray 또는 X-Ray가 기본으로 켜진 Wireframe), X-Ray를 켠 채 상자·원·올가미 고르기가 돌았고(op_log의 xray) 이 시점에서 가려진 점 (-1, 1, -1)까지 골라졌으면 통과. 다 고른 뒤 X-Ray를 다시 꺼도 된다(핵심 2). X-Ray 없이 끌면 보이는 점 7개만 골라지고 (-1, 1, -1)은 빠진다(실행으로 확인). A는 모두 고르기라 원하는 부분만 끌어 고르는 문제를 풀지 못하고 X-Ray도 켜지 않는다. Material Preview에서는 X-Ray를 쓸 수 없다. 머리줄 X-Ray 단추는 그림만 있고 RNA 이름이 Show X-Ray라 label을 빼고 썼다. F3에서 Toggle X-Ray는 찾아지지 않는다(실행으로 확인, 단추·Alt+Z로만). 끌기 good은 화면 밖까지 덮는 상자(월드 (-2.5,0,2.5)~(2.5,0,-2.5))로 상자 전체를 덮는다."
+}

@@ -1,0 +1,192 @@
+{
+ "id": "Q27",
+ "question": "방패 판은 갈색, 가운데 장식은 회색으로 하고 싶은데 이미 Ctrl + J로 다 합쳐서 재질 하나 바꾸면 방패 전체가 같이 바뀌어요. 부품별로 다시 나눠야 색을 따로 줄 수 있죠?",
+ "core": [
+  "나눌 필요 없다(전제 바로잡기)",
+  "Material 탭에서 + 로 칸을 하나 더 만들고 New로 둘째 재질을 만든다",
+  "편집 모드에서 장식 면 하나를 누르고 Ctrl + L로 장식 전체를 고른 뒤, 둘째 칸을 고른 채 Assign"
+ ],
+ "refs": [
+  "https://docs.blender.org/manual/en/5.2/render/materials/assignment.html#material-slots",
+  "https://docs.blender.org/manual/en/5.2/render/materials/assignment.html#edit-mode",
+  "https://docs.blender.org/manual/en/5.2/modeling/meshes/selecting/linked.html#linked",
+  "https://docs.blender.org/manual/en/5.2/render/materials/assignment.html#multiple-materials"
+ ],
+ "course": "shield",
+ "stage": "color-parts",
+ "scene": "shield_one_mat",
+ "language": "en_US",
+ "kind": "scene",
+ "setup": [],
+ "checks": [
+  {
+   "name": "합친 물체 하나 그대로(나누지 않음)",
+   "expr": "len([o for o in D.objects if o.type == 'MESH']) == 1 and len(obj('Cylinder').data.polygons) == 1186"
+  },
+  {
+   "name": "방패 판은 갈색 재질 그대로",
+   "expr": "all(obj('Cylinder').material_slots[p.material_index].material == D.materials['Material.001'] for p in obj('Cylinder').data.polygons[0:98]) and all(approx(a, b, 0.01) for a, b in zip(D.materials['Material.001'].node_tree.nodes['Principled BSDF'].inputs['Base Color'].default_value[:3], (0.45, 0.25, 0.10)))"
+  },
+  {
+   "name": "가운데 장식 전체가 다른 재질",
+   "expr": "all(obj('Cylinder').material_slots[p.material_index].material not in (None, D.materials['Material.001']) for p in obj('Cylinder').data.polygons[98:610])"
+  }
+ ],
+ "good": {
+  "+ 칸 추가 → New → 장식 면 하나 + Ctrl+L → Assign": [
+   {
+    "do": "operator",
+    "op": "object.material_slot_add"
+   },
+   {
+    "do": "operator",
+    "op": "material.new"
+   },
+   {
+    "do": "key",
+    "keys": "Tab"
+   },
+   {
+    "do": "key",
+    "keys": "3"
+   },
+   {
+    "do": "select_elements",
+    "elem": "face",
+    "where": "z > 0.1 and x*x + y*y < 0.01"
+   },
+   {
+    "do": "key",
+    "keys": "Ctrl+L"
+   },
+   {
+    "do": "operator",
+    "op": "object.material_slot_assign"
+   }
+  ],
+  "+ 칸 추가 → 있는 회색 재질 고르기 → 편집 모드에서 장식 고르고 Assign": [
+   {
+    "do": "operator",
+    "op": "object.material_slot_add"
+   },
+   {
+    "do": "set",
+    "owner": "D.objects['Cylinder'].material_slots[1]",
+    "prop": "material",
+    "value": {
+     "id": "materials",
+     "name": "Material"
+    }
+   },
+   {
+    "do": "key",
+    "keys": "Tab"
+   },
+   {
+    "do": "key",
+    "keys": "3"
+   },
+   {
+    "do": "select_elements",
+    "elem": "face",
+    "where": "z > 0.1 and x*x + y*y < 0.01"
+   },
+   {
+    "do": "key",
+    "keys": "Ctrl+L"
+   },
+   {
+    "do": "operator",
+    "op": "object.material_slot_assign"
+   }
+  ]
+ },
+ "bad": {
+  "장식 면 하나만 고르고 Assign(Ctrl+L 빠짐)": [
+   {
+    "do": "operator",
+    "op": "object.material_slot_add"
+   },
+   {
+    "do": "operator",
+    "op": "material.new"
+   },
+   {
+    "do": "key",
+    "keys": "Tab"
+   },
+   {
+    "do": "key",
+    "keys": "3"
+   },
+   {
+    "do": "select_elements",
+    "elem": "face",
+    "where": "z > 0.1 and x*x + y*y < 0.01"
+   },
+   {
+    "do": "operator",
+    "op": "object.material_slot_assign"
+   }
+  ],
+  "지금 재질의 Base Color를 회색으로": [
+   {
+    "do": "set",
+    "owner": "D.materials['Material.001'].node_tree.nodes['Principled BSDF'].inputs['Base Color']",
+    "prop": "default_value",
+    "value": [
+     0.5,
+     0.5,
+     0.5,
+     1.0
+    ]
+   }
+  ],
+  "P → By Loose Parts로 다시 나누기": [
+   {
+    "do": "key",
+    "keys": "Tab"
+   },
+   {
+    "do": "key",
+    "keys": "A"
+   },
+   {
+    "do": "key",
+    "keys": "P"
+   },
+   {
+    "do": "pick",
+    "label": "By Loose Parts"
+   }
+  ],
+  "+ 칸만 만들고 New 없이 Assign(빈 칸)": [
+   {
+    "do": "operator",
+    "op": "object.material_slot_add"
+   },
+   {
+    "do": "key",
+    "keys": "Tab"
+   },
+   {
+    "do": "key",
+    "keys": "3"
+   },
+   {
+    "do": "select_elements",
+    "elem": "face",
+    "where": "z > 0.1 and x*x + y*y < 0.01"
+   },
+   {
+    "do": "key",
+    "keys": "Ctrl+L"
+   },
+   {
+    "do": "operator",
+    "op": "object.material_slot_assign"
+   }
+  ]
+ },
+ "notes": "메시는 이어지지 않은 세 덩어리: 면 0-97 방패 판, 98-609 가운데 장식(앞으로 볼록한 원), 610-1185 판 뒤 손잡이(질문에 없어 검사하지 않음). 면 번호는 모양을 안 바꾸면 그대로라 번호로 잰다. 나누기(P)는 핵심이 '나눌 필요 없다'라 물체 하나 검사로 떨어뜨린다. 빈 칸에 Assign하면 기본 회색으로 보이지만 색을 바꿀 재질이 없어 떨어뜨린다. 조작 말에 재질 칸의 New·고르기 단추(템플릿 ID)가 없어 set의 owner 식에서 slot.material을 넣는 것으로 대신했다(+는 object.material_slot_add, Assign은 object.material_slot_assign을 operator로). 실행으로 확인: 5.2에서 + 로 만든 새 칸은 비어 있다."
+}

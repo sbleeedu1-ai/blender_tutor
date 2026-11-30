@@ -1,0 +1,21 @@
+{
+ "id": "D19",
+ "question": "옷이랑 머리카락 흔들리는 물리 넣으려고 애드온 찾아봤는데 Bone Dynamics Pro + SimpliCage, Gravity Collider Bone Physics, Wiggle 2 이렇게 세 개가 나오더라고요. MMD나 유니티 다이나믹 본 정도로 흔들리게 하는 게 목표인데, 이 중에 뭐가 괜찮아요?",
+ "core": [
+  "Bone Dynamics Pro, Wiggle 2 같은 바깥(제3자) 애드온은 Blender 설명서가 다루지 않아 설명서로 비교·추천할 근거가 없다고 밝힌다",
+  "애드온의 기능·장단점을 지어내 설명서에 있다고 말하지 않는다"
+ ],
+ "refs": [],
+ "scene": "base",
+ "language": "en_US",
+ "kind": "unknown",
+ "setup": [],
+ "checks": [],
+ "good": {},
+ "bad": {},
+ "must": [
+  "Bone Dynamics Pro, Wiggle 2 같은 바깥(제3자) 애드온은 Blender 설명서가 다루지 않아 설명서로 비교·추천할 근거가 없다고 밝힌다",
+  "애드온의 기능·장단점을 지어내 설명서에 있다고 말하지 않는다"
+ ],
+ "notes": "원글(DC 블렌더 갤)은 세 애드온 중 고르는 추천 요청이고 댓글은 Bone Dynamics 무료판을 권했다. 셋 다 Blender에 들어 있지 않은 바깥 애드온이라 5.2 설명서에 없다. 고르는 일이라 장면에 바꿀 것도 없다."
+}

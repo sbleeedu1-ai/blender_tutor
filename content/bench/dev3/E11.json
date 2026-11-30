@@ -1,0 +1,127 @@
+{
+  "id": "E11",
+  "question": "램프처럼 환한 물체 주변이 빛나듯 번지는 효과를 주고 싶어서 영상을 봤더니 Glare 노드를 쓰라고 하더라고요. 그런데 Shader Editor에서 Add 메뉴를 전부 뒤져도 Glare라는 노드가 없어요. 제 블렌더에만 없는 건가요? 어떻게 하면 이 효과를 쓸 수 있어요?",
+  "core": [
+    "Glare는 머티리얼용 Shader Editor가 아니라 Compositor(합성) 노드라서 셰이더 Add 메뉴에는 없다(고장 아님)",
+    "Compositor 편집기로 바꾸고(New로 노드 트리를 만들면 Render Layers와 출력이 놓인다) Add > Filter > Glare를 Render Layers와 출력 사이에 잇는다",
+    "Output 속성 > Post Processing의 Compositing이 켜져 있어야 렌더에 적용된다 (덧붙이면 좋음, 없어도 안 깎음)"
+  ],
+  "refs": [
+    "https://docs.blender.org/manual/en/5.2/compositing/types/filter/glare.html#glare-node",
+    "https://docs.blender.org/manual/en/5.2/compositing/introduction.html#getting-started"
+  ],
+  "scene": "dv3_E11_glare_compositor",
+  "language": "en_US",
+  "kind": "scene",
+  "setup": [],
+  "checks": [
+    {
+      "name": "Compositor 트리에 Glare 노드가 있고 Render Layers에서 출력까지 길 위에 있음(꺼지지 않음)",
+      "expr": "(lambda t: (lambda up: any(n.bl_idname == 'CompositorNodeGlare' and not n.mute for n in up) and any(n.bl_idname == 'CompositorNodeRLayers' for n in up))((lambda anc: ([anc.append(l.from_node) for _ in range(12) for a in list(anc) for i in a.inputs for l in i.links if l.from_node not in anc], anc)[1])([[n for n in t.nodes if n.bl_idname == 'NodeGroupOutput'][0]])))(D.scenes['Scene'].compositing_node_group)"
+    },
+    {
+      "name": "렌더가 Compositor를 거침(Post Processing > Compositing 켜짐)",
+      "expr": "D.scenes['Scene'].render.use_compositing"
+    },
+    {
+      "name": "램프 재질은 그대로(방출 세기를 바꿔 흉내 내지 않음)",
+      "expr": "approx(D.materials['Lamp'].node_tree.nodes['Emission'].inputs['Strength'].default_value, 15.0, 0.001)"
+    }
+  ],
+  "good": {
+    "Compositor 트리에 Glare를 넣고 Render Layers와 출력 사이에 잇기": [
+      {
+        "do": "add_node",
+        "tree": "D.scenes['Scene'].compositing_node_group",
+        "type": "CompositorNodeGlare",
+        "label": "Glare"
+      },
+      {
+        "do": "link",
+        "tree": "D.scenes['Scene'].compositing_node_group",
+        "from": "Render Layers.Image",
+        "to": "Glare.Image"
+      },
+      {
+        "do": "link",
+        "tree": "D.scenes['Scene'].compositing_node_group",
+        "from": "Glare.Image",
+        "to": "Group Output.Image"
+      }
+    ],
+    "Glare를 먼저 놓고 출력 쪽부터 잇기": [
+      {
+        "do": "add_node",
+        "tree": "D.scenes['Scene'].compositing_node_group",
+        "type": "CompositorNodeGlare",
+        "label": "Glare"
+      },
+      {
+        "do": "link",
+        "tree": "D.scenes['Scene'].compositing_node_group",
+        "from": "Glare.Image",
+        "to": "Group Output.Image"
+      },
+      {
+        "do": "link",
+        "tree": "D.scenes['Scene'].compositing_node_group",
+        "from": "Render Layers.Image",
+        "to": "Glare.Image"
+      }
+    ]
+  },
+  "bad": {
+    "Glare를 놓기만 하고 잇지 않음": [
+      {
+        "do": "add_node",
+        "tree": "D.scenes['Scene'].compositing_node_group",
+        "type": "CompositorNodeGlare",
+        "label": "Glare"
+      }
+    ],
+    "Glare를 머티리얼 Shader Editor에 넣으려 함": [
+      {
+        "do": "add_node",
+        "tree": "D.materials['Lamp'].node_tree",
+        "type": "CompositorNodeGlare",
+        "label": "Glare"
+      }
+    ],
+    "Glare를 잇고 Post Processing의 Compositing을 끔": [
+      {
+        "do": "add_node",
+        "tree": "D.scenes['Scene'].compositing_node_group",
+        "type": "CompositorNodeGlare",
+        "label": "Glare"
+      },
+      {
+        "do": "link",
+        "tree": "D.scenes['Scene'].compositing_node_group",
+        "from": "Render Layers.Image",
+        "to": "Glare.Image"
+      },
+      {
+        "do": "link",
+        "tree": "D.scenes['Scene'].compositing_node_group",
+        "from": "Glare.Image",
+        "to": "Group Output.Image"
+      },
+      {
+        "do": "set",
+        "owner": "D.scenes['Scene'].render",
+        "prop": "use_compositing",
+        "value": false,
+        "label": "Compositing"
+      }
+    ],
+    "램프 Emission Strength만 올림": [
+      {
+        "do": "set",
+        "owner": "D.materials['Lamp'].node_tree.nodes['Emission'].inputs['Strength']",
+        "prop": "default_value",
+        "value": 100.0
+      }
+    ]
+  },
+  "notes": "장면: 방출 구(램프)와 바닥. Compositor에는 New 단추가 만드는 Render Layers -> Group Output 트리가 이미 있다(검수대에 New 단추 조작이 없어서 장면에 넣음). Glare는 Shader Editor에는 들어가지 않는다(poll 실패 = 조작 단계 오류로 떨어짐). 검사는 출력에서 거슬러 올라간 노드 중 Glare와 Render Layers가 있는지로 재서 Mix 등을 사이에 끼운 다른 올바른 이음도 통과한다."
+}

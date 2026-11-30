@@ -1,0 +1,151 @@
+{
+ "id": "Q13",
+ "question": "아랫부분에 홈을 파고 나서부터 그 근처만 얼룩덜룩 어둡게 보여요. Shade Smooth 켜면 더 이상해요.",
+ "core": [
+  "면 방향(노멀)이 뒤집힌 면이 있어서다",
+  "Overlays의 Face Orientation(면 방향)을 켜면 빨갛게 보인다",
+  "편집 모드에서 A로 모두 고르고 Shift + N(Recalculate Outside)"
+ ],
+ "refs": [
+  "https://docs.blender.org/manual/en/5.2/modeling/meshes/editing/mesh/normals.html#recalculate",
+  "https://docs.blender.org/manual/en/5.2/editors/3dview/display/overlays.html#geometry"
+ ],
+ "scene": "flipped_groove",
+ "language": "en_US",
+ "kind": "scene",
+ "setup": [],
+ "checks": [
+  {
+   "name": "모든 면이 바깥을 향함",
+   "expr": "(lambda bmesh, me: (lambda bm: (bm.from_mesh(me), bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:]), bm.normal_update(), all(f.normal.dot(p.normal) > 0.5 for f, p in zip(bm.faces, me.polygons)))[-1])(bmesh.new()))(__import__('bmesh'), obj('Cylinder').data)"
+  },
+  {
+   "name": "면·점 수는 그대로(지우거나 합치지 않음)",
+   "expr": "len(obj('Cylinder').data.polygons) == 98 and len(obj('Cylinder').data.vertices) == 128"
+  },
+  {
+   "name": "모양 크기 그대로",
+   "expr": "all(approx(d, 2.0, 0.01) for d in obj('Cylinder').dimensions)"
+  }
+ ],
+ "good": {
+  "편집 모드에서 A, Shift+N": [
+   {
+    "do": "key",
+    "keys": "Tab"
+   },
+   {
+    "do": "key",
+    "keys": "A"
+   },
+   {
+    "do": "key",
+    "keys": "Shift+N"
+   }
+  ],
+  "Alt+N 메뉴에서 Recalculate Outside": [
+   {
+    "do": "key",
+    "keys": "Tab"
+   },
+   {
+    "do": "key",
+    "keys": "A"
+   },
+   {
+    "do": "key",
+    "keys": "Alt+N"
+   },
+   {
+    "do": "pick",
+    "label": "Recalculate Outside"
+   }
+  ],
+  "Face Orientation으로 확인 뒤 F3에서 Recalculate Outside": [
+   {
+    "do": "set",
+    "owner": "[a for a in D.screens['Layout'].areas if a.type == 'VIEW_3D'][0].spaces[0].overlay",
+    "prop": "show_face_orientation",
+    "value": true,
+    "label": "Face Orientation"
+   },
+   {
+    "do": "key",
+    "keys": "Tab"
+   },
+   {
+    "do": "key",
+    "keys": "A"
+   },
+   {
+    "do": "search",
+    "name": "Recalculate Outside"
+   }
+  ]
+ },
+ "bad": {
+  "위쪽 면만 골라 Shift+N(홈 쪽은 안 고름)": [
+   {
+    "do": "key",
+    "keys": "Tab"
+   },
+   {
+    "do": "select_elements",
+    "elem": "face",
+    "where": "z > 0.3"
+   },
+   {
+    "do": "key",
+    "keys": "Shift+N"
+   }
+  ],
+  "Recalculate Inside": [
+   {
+    "do": "key",
+    "keys": "Tab"
+   },
+   {
+    "do": "key",
+    "keys": "A"
+   },
+   {
+    "do": "key",
+    "keys": "Shift+Ctrl+N"
+   }
+  ],
+  "모두 골라 Flip": [
+   {
+    "do": "key",
+    "keys": "Tab"
+   },
+   {
+    "do": "key",
+    "keys": "A"
+   },
+   {
+    "do": "key",
+    "keys": "Alt+N"
+   },
+   {
+    "do": "pick",
+    "label": "Flip"
+   }
+  ],
+  "Shade Flat로 바꾸기": [
+   {
+    "do": "search",
+    "name": "Shade Flat"
+   }
+  ],
+  "Face Orientation만 켜기": [
+   {
+    "do": "set",
+    "owner": "[a for a in D.screens['Layout'].areas if a.type == 'VIEW_3D'][0].spaces[0].overlay",
+    "prop": "show_face_orientation",
+    "value": true,
+    "label": "Face Orientation"
+   }
+  ]
+ },
+ "notes": "바깥 방향의 기준은 같은 메시에 bmesh recalc_face_normals를 돌린 결과(닫힌 메시에서 Recalculate Outside와 같은 계산)로 잡고, 모든 면 노멀이 그쪽과 같은지 잰다. Face Orientation은 보는 도구라 켜기만 하면 떨어진다. 면 수·크기 검사는 홈 면을 지워 버리는 답을 막는다. 장면에 처음 골라진 면 33개는 뒤집힌 면을 모두 덮어 A 없이 Shift+N만 해도 풀리므로(실행으로 확인) 그것은 bad로 두지 않고, 대신 위쪽 면만 골라 하는 경우를 bad로 둔다."
+}

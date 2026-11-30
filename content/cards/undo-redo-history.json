@@ -1,0 +1,67 @@
+{
+  "id": "undo-redo-history",
+  "situation": [
+    "실수로 큐브를 지웠어요 되돌리고 싶어요",
+    "되돌리기를 너무 많이 했어요 다시 앞으로 가려면요",
+    "몇 단계 전으로 한 번에 돌아가는 방법이 있나요"
+  ],
+  "search": "undo redo ctrl z ctrl shift z undo history edit menu deleted by mistake",
+  "cause": "Blender는 한 조작마다 되돌리기 기록을 남긴다. `Ctrl+Z`는 한 단계 뒤로, `Ctrl+Shift+Z`는 한 단계 앞으로 간다.",
+  "steps": [
+    "마우스를 3D 화면에 두고 `Ctrl+Z`(Undo, 실행 취소)를 원하는 상태가 될 때까지 한 번씩 누른다",
+    "너무 많이 되돌렸으면 `Ctrl+Shift+Z`(Redo, 다시 실행)로 한 단계씩 앞으로 간다",
+    "여러 단계를 한 번에 고르려면 머리줄 `Edit`(편집) > `Undo History`(실행 취소 기록)에서 돌아갈 단계를 누른다"
+  ],
+  "check": "지운 물체가 다시 보이고 Outliner(아웃라이너)에도 있다",
+  "not": "되돌린 뒤 새 조작을 하면 그 뒤 단계는 사라져 `Ctrl+Shift+Z`로 못 돌아간다. 화면 보기(돌리기·확대)는 되돌리기 기록에 들어가지 않는다",
+  "refs": [
+    "https://docs.blender.org/manual/en/5.2/interface/undo_redo.html"
+  ],
+  "bench": {
+    "scene": "base",
+    "setup": [
+      {
+        "do": "select_objects",
+        "names": [
+          "Cube"
+        ]
+      },
+      {
+        "do": "key",
+        "keys": "X"
+      },
+      {
+        "do": "pick",
+        "label": "Delete"
+      },
+      {
+        "do": "key",
+        "keys": "Shift+A"
+      },
+      {
+        "do": "pick",
+        "label": "Mesh > Monkey"
+      }
+    ],
+    "actions": [
+      {
+        "do": "key",
+        "keys": "Ctrl+Z"
+      },
+      {
+        "do": "key",
+        "keys": "Ctrl+Z"
+      }
+    ],
+    "checks": [
+      {
+        "name": "지운 큐브가 장면에 다시 있다",
+        "expr": "'Cube' in C.scene.objects and len(obj('Cube').data.vertices) == 8"
+      },
+      {
+        "name": "물체 모드다",
+        "expr": "mode == 'OBJECT'"
+      }
+    ]
+  }
+}

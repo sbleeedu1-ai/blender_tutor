@@ -1,0 +1,366 @@
+"""화면 위 안내: find where a given button / menu / panel field is on screen and draw a frame around it.
+
+Blender's Python API cannot say where a button is: Region gives only the region's rectangle and UILayout
+gives no positions (docs.blender.org/api/5.2/bpy.types.Region.html, bpy.types.UILayout.html). So we make
+Blender show us, using only public API:
+
+1. Mark. While a target is set, the Python ``draw()`` of every Panel / Menu / Header class runs with a thin
+   proxy layout. When a draw adds the target item (``prop(data, "location")``, ``operator("object.join")``,
+   ``menu("VIEW3D_MT_add")``) the proxy puts that one item in a sub-layout of its own and, for one frame,
+   sets the sub-layout ``active = False`` so Blender draws only that item dimmed.
+   (A layout's ``active`` is applied to its items when the layout resolves, so it needs its own sub-layout;
+   ``alert`` is applied per item but number fields and header menus do not draw it. Source: Blender 5.2.5
+   interface_layout.cc Layout::resolve, interface_widgets.cc widget_state_numslider / widget_state_pulldown.)
+2. Locate. A POST_PIXEL draw callback on each watched region reads the region's pixels in three frames:
+   normal, with the sub-layout, with the sub-layout dimmed. Pixels that change between the last two are the
+   target; their bounding box (padded to one widget height) is its rectangle. If the sub-layout itself moved
+   anything (it can, next to property-split decorators), the sub-layout stays while the frame is shown, so the
+   frame always sits on what is drawn.
+3. Draw. The same callback draws a frame over that rectangle (later: a character pointing at it).
+
+Inside an open menu there is no draw callback, so an operator item there is drawn as the menu's highlighted
+item instead (``layout.active_default``; widget_state_menu_item draws it like the selected item).
+
+Only Python-drawn UI can be marked: headers, menus, most panels, the tool shelf. C-drawn UI (modifier panels,
+the Properties editor tabs, the redo panel) cannot; status() reports hits == 0 for those.
+
+    spotlight.show({"prop": "location", "rna": "Object"})       # a field (rna: the data's RNA type, optional)
+    spotlight.show({"operator": "object.shade_smooth"})        # a button or menu item
+    spotlight.show({"menu": "VIEW3D_MT_add"})                  # a menu button (also popovers)
+    spotlight.show({"menu": ["VIEW3D_MT_add", "VIEW3D_MT_mesh_add"]})  # any of these (the header draws one per mode)
+    spotlight.show({"panel": "OBJECT_PT_transform"})           # a whole panel
+    spotlight.found() -> {(area index, area type, region type): (x, y, w, h)}   window pixels, bottom-left origin
+    spotlight.hide()
+"""
+
+import types
+
+import bpy
+import gpu
+import numpy as np
+from gpu_extras.batch import batch_for_shader
+
+try:
+    from . import hud_style
+except ImportError:  # tests/test_spotlight.py loads this file on its own, outside the package
+    import importlib.util as _util
+    from pathlib import Path as _Path
+    _spec = _util.spec_from_file_location("hud_style", _Path(__file__).with_name("hud_style.py"))
+    hud_style = _util.module_from_spec(_spec)
+    _spec.loader.exec_module(hud_style)
+
+# Spaces and the regions we watch. Each needs its own draw callback (Space.draw_handler_add).
+SPACES = (
+    (bpy.types.SpaceView3D, ("WINDOW", "HEADER", "TOOL_HEADER", "UI", "TOOLS")),
+    (bpy.types.SpaceProperties, ("WINDOW", "HEADER", "NAVIGATION_BAR")),
+    (bpy.types.SpaceOutliner, ("WINDOW", "HEADER")),
+    (bpy.types.SpaceNodeEditor, ("WINDOW", "HEADER", "UI", "TOOLS")),
+    (bpy.types.SpaceImageEditor, ("WINDOW", "HEADER", "UI", "TOOLS")),
+)
+PHASES = ("base", "off", "on", "shown")  # one redraw each; see the module docstring
+STEP_SECONDS = 0.15
+DIFF = 24  # a channel must change by more than this (0-255) to count; antialiasing noise stays below
+FRAME_COLOR = hud_style.BRAND  # 누를 곳 네모: 디자인 가이드 주황(11-30 점검: 노랑이 따로 놀았음)
+FRAME_PAD = 3
+FRAME_WIDTH = 3.0
+PROP_METHODS = {"prop", "prop_menu_enum", "prop_enum", "prop_search", "prop_with_popover", "prop_with_menu",
+                "props_enum", "prop_tabs_enum"}
+OPERATOR_METHODS = {"operator", "operator_menu_enum", "operator_menu_hold"}
+MENU_METHODS = {"menu", "popover"}
+
+_state = {
+    "target": None,    # dict, see show()
+    "phase": "idle",   # idle, then PHASES in order
+    "pixels": {},      # (phase, region key) -> pixels
+    "found": {},       # region key -> (x, y, w, h) region-local, bottom-left origin
+    "keep_sub": False,  # the sub-layout moved something, so keep it while shown
+    "hits": 0,         # items marked in the dimmed frame
+}
+_handlers = []
+DRAW = {"frame": True}  # False while the helper app draws the frame over Blender (outside.py); finding still runs here
+_wrapped = {}  # class -> original draw
+
+
+# --- 1. mark ---------------------------------------------------------------------------------
+
+def _is_target(method, args, kwargs):
+    target = _state["target"]
+    if not target:
+        return False
+    if method in PROP_METHODS and "prop" in target:
+        data = args[0] if args else kwargs.get("data")
+        name = args[1] if len(args) > 1 else kwargs.get("property")
+        if data is None or name != target["prop"]:
+            return False
+        rna = target.get("rna")
+        return rna is None or isinstance(data, getattr(bpy.types, rna, ()))
+    if method in OPERATOR_METHODS and "operator" in target:
+        return (args[0] if args else kwargs.get("operator")) == target["operator"]
+    if method in MENU_METHODS and "menu" in target:
+        name = args[0] if args else kwargs.get("menu", kwargs.get("panel"))
+        return name == target["menu"] if isinstance(target["menu"], str) else name in target["menu"]
+    return False
+
+
+def _use_sub():
+    phase = _state["phase"]
+    return phase in ("off", "on") or (phase == "shown" and _state["keep_sub"])
+
+
+class _Layout:
+    """Forwards everything to a real UILayout, wraps the sub-layouts it returns, and marks the target item."""
+
+    __slots__ = ("_real", "_in_menu")
+
+    def __init__(self, real, in_menu):
+        object.__setattr__(self, "_real", real)
+        object.__setattr__(self, "_in_menu", in_menu)
+
+    def __getattr__(self, name):
+        attr = getattr(self._real, name)
+        if not callable(attr):
+            return attr
+
+        def call(*args, **kwargs):
+            if not _is_target(name, args, kwargs):
+                return _wrap(attr(*args, **kwargs), self._in_menu)
+            real = self._real
+            if self._in_menu and name in OPERATOR_METHODS:  # applied per item, no sub-layout needed
+                before = real.active_default
+                real.active_default = True
+                result = attr(*args, **kwargs)
+                real.active_default = before
+                _state["hits"] += _state["phase"] == "on"
+                return _wrap(result, True)
+            if not _use_sub():
+                return _wrap(attr(*args, **kwargs), self._in_menu)
+            sub = real.column(align=True) if real.direction == "VERTICAL" else real.row(align=True)
+            if _state["phase"] == "on":
+                sub.active = False
+                _state["hits"] += 1
+            return _wrap(getattr(sub, name)(*args, **kwargs), self._in_menu)
+        return call
+
+    def __setattr__(self, name, value):
+        setattr(self._real, name, value)
+
+
+def _wrap(result, in_menu):
+    if isinstance(result, bpy.types.UILayout):
+        return _Layout(result, in_menu)
+    if isinstance(result, tuple):  # layout.panel() -> (header, body)
+        return tuple(_wrap(r, in_menu) for r in result)
+    return result
+
+
+class _Owner:
+    """Stands in for the Panel / Menu / Header instance so that ``self.layout`` is the proxy."""
+
+    def __init__(self, real, layout):
+        object.__setattr__(self, "_real", real)
+        object.__setattr__(self, "layout", layout)
+
+    def __getattr__(self, name):
+        for klass in type(self._real).__mro__:
+            raw = klass.__dict__.get(name)
+            if raw is not None:
+                if isinstance(raw, types.FunctionType):
+                    return raw.__get__(self)  # helper methods also see the proxy layout
+                break
+        return getattr(self._real, name)
+
+    def __setattr__(self, name, value):
+        setattr(self._real, name, value)
+
+
+def _make_draw(cls, original, in_menu):
+    def draw(self, context):
+        target = _state["target"]
+        if target and target.get("panel") == cls.__name__ and _state["phase"] == "on":
+            self.layout.active = False
+            _state["hits"] += 1
+        return original(_Owner(self, _Layout(self.layout, in_menu)), context)
+    draw.__wrapped__ = original
+    return draw
+
+
+def _ui_classes():
+    for base in (bpy.types.Panel, bpy.types.Menu, bpy.types.Header):
+        stack = list(base.__subclasses__())
+        while stack:
+            cls = stack.pop()
+            stack.extend(cls.__subclasses__())
+            if "draw" in cls.__dict__:
+                yield cls, base is bpy.types.Menu
+
+
+def _wrap_classes():
+    for cls, in_menu in _ui_classes():
+        if cls not in _wrapped:
+            _wrapped[cls] = cls.__dict__["draw"]
+            cls.draw = _make_draw(cls, _wrapped[cls], in_menu)
+
+
+def _unwrap_classes():
+    for cls, original in _wrapped.items():
+        cls.draw = original
+    _wrapped.clear()
+
+
+# --- 2. locate -------------------------------------------------------------------------------
+
+def _read_region():
+    """Pixels of the region being drawn, as an (h, w, 4) uint8 array."""
+    x, y, w, h = gpu.state.viewport_get()
+    buf = gpu.state.active_framebuffer_get().read_color(x, y, w, h, 4, 0, "UBYTE")
+    return np.asarray(buf, dtype=np.uint8).reshape(h, w, 4)
+
+
+def _changed(a, b):
+    """Mask of pixels that differ between two same-size captures."""
+    return (np.abs(a[..., :3].astype(np.int16) - b[..., :3].astype(np.int16)) > DIFF).any(axis=2)
+
+
+def _bbox(mask):
+    ys, xs = np.nonzero(mask)
+    if len(xs) == 0:
+        return None
+    return int(xs.min()), int(ys.min()), int(xs.max() - xs.min() + 1), int(ys.max() - ys.min() + 1)
+
+
+def _widget_height():
+    """Height of one button row in pixels: Blender's U.widget_unit (20 at scale 1), set in
+    WM_window_dpi_set_userdef as round(18 * scale_factor) + 2 * pixelsize."""
+    system = bpy.context.preferences.system
+    return round(18 * system.ui_scale) + 2 * round(system.pixel_size)
+
+
+def _pad_to_widget(box, region_w, region_h):
+    """Dimming changes the drawn text and icons, not always a button's background: grow the box by a quarter
+    widget on each side and to at least one widget high, so the frame goes around the button."""
+    x, y, w, h = box
+    unit = _widget_height()
+    pad = unit // 4
+    x, y, w, h = x - pad, y - pad, w + 2 * pad, h + 2 * pad
+    if h < unit:
+        y, h = y - (unit - h) // 2, unit
+    x, y = max(x, 0), max(y, 0)
+    return x, y, min(w, region_w - x), min(h, region_h - y)
+
+
+def _locate():
+    """After the dimmed frame: compare the captures of every region."""
+    pixels = _state["pixels"]
+    for (phase, key), marked in list(pixels.items()):
+        if phase != "on":
+            continue
+        plain, base = pixels.get(("off", key)), pixels.get(("base", key))
+        if plain is None or plain.shape != marked.shape:
+            continue
+        box = _bbox(_changed(plain, marked))
+        if box is None:
+            continue
+        if "panel" not in _state["target"]:  # a dimmed panel changes its whole background already
+            box = _pad_to_widget(box, marked.shape[1], marked.shape[0])
+        _state["found"][key] = box
+        if base is not None and (base.shape != plain.shape or _changed(base, plain).any()):
+            _state["keep_sub"] = True
+    pixels.clear()
+
+
+# --- 3. draw ---------------------------------------------------------------------------------
+
+def _frame(x, y, w, h):
+    shader = gpu.shader.from_builtin("POLYLINE_UNIFORM_COLOR")
+    vw, vh = gpu.state.viewport_get()[2:]
+    edge = FRAME_WIDTH / 2  # keep the whole line inside the region (a header is barely taller than a button)
+    x0, y0 = max(x - FRAME_PAD, edge), max(y - FRAME_PAD, edge)
+    x1, y1 = min(x + w + FRAME_PAD, vw - edge), min(y + h + FRAME_PAD, vh - edge)
+    batch = batch_for_shader(shader, "LINE_STRIP", {"pos": [(x0, y0), (x1, y0), (x1, y1), (x0, y1), (x0, y0)]})
+    gpu.state.blend_set("ALPHA")
+    shader.uniform_float("viewportSize", (vw, vh))
+    shader.uniform_float("lineWidth", FRAME_WIDTH)
+    shader.uniform_float("color", FRAME_COLOR)
+    batch.draw(shader)
+    gpu.state.blend_set("NONE")
+
+
+def _callback():
+    region = bpy.context.region
+    if region is None:
+        return
+    key = region.as_pointer()
+    phase = _state["phase"]
+    if phase in ("base", "off", "on"):
+        _state["pixels"][(phase, key)] = _read_region()
+    elif phase == "shown" and DRAW["frame"] and key in _state["found"]:
+        _frame(*_state["found"][key])
+
+
+def _add_handlers():
+    if not _handlers:
+        for space, regions in SPACES:
+            for region_type in regions:
+                _handlers.append((space, space.draw_handler_add(_callback, (), region_type, "POST_PIXEL")))
+
+
+def _remove_handlers():
+    for space, handle in _handlers:
+        space.draw_handler_remove(handle, "WINDOW")  # the region type is not used to remove
+    _handlers.clear()
+
+
+def _redraw_all():
+    for window in bpy.context.window_manager.windows:
+        for area in window.screen.areas:
+            for region in area.regions:
+                region.tag_redraw()
+
+
+def _step():
+    """Timer: move to the next phase; each phase gets its own redraw."""
+    phase = _state["phase"]
+    if phase not in PHASES[:-1]:
+        return None
+    if phase == "on":
+        _locate()
+    _state["phase"] = PHASES[PHASES.index(phase) + 1]
+    _redraw_all()
+    return STEP_SECONDS if _state["phase"] != "shown" else None
+
+
+# --- public ----------------------------------------------------------------------------------
+
+def show(target: dict) -> None:
+    """Start pointing at target: one of prop (+ rna), operator, menu, panel. Found after about 0.5 s."""
+    _state.update(target=dict(target), phase="base", pixels={}, found={}, keep_sub=False, hits=0)
+    _wrap_classes()
+    _add_handlers()
+    _redraw_all()
+    if not bpy.app.timers.is_registered(_step):
+        bpy.app.timers.register(_step, first_interval=STEP_SECONDS)
+
+
+def hide() -> None:
+    _state.update(target=None, phase="idle", pixels={}, found={}, keep_sub=False)
+    _unwrap_classes()
+    _remove_handlers()
+    _redraw_all()
+
+
+def found() -> dict:
+    """Where the target is: {(area index, area type, region type): (x, y, w, h)} in window pixels,
+    bottom-left origin. Empty while locating, or when the target is not on screen / not Python-drawn."""
+    out = {}
+    for window in bpy.context.window_manager.windows:
+        for index, area in enumerate(window.screen.areas):
+            for region in area.regions:
+                box = _state["found"].get(region.as_pointer())
+                if box:
+                    out[(index, area.type, region.type)] = (region.x + box[0], region.y + box[1], box[2], box[3])
+    return out
+
+
+def status() -> dict:
+    return {"phase": _state["phase"], "hits": _state["hits"], "keep_sub": _state["keep_sub"],
+            "target": _state["target"]}

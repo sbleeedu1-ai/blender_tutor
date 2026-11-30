@@ -1,0 +1,26 @@
+{
+ "id": "F24",
+ "question": "친구가 블렌더 캐비티(Cavity)로 돌 모델을 만들고 있어요. 캐비티를 텍스처로 바로 구울 수 있다는 건 아는데, 목표는 로블록스의 기본 슬레이트(Slate) 텍스처를 밑에 깔고 그 위에 캐비티만 겹치는 거예요. 텍스처를 로블록스 기본 텍스처 위에 겹치는 방법이 있을까요?",
+ "core": [
+  "로블록스에서 기본 재질 위에 텍스처를 겹치는 방법은 로블록스 쪽 기능이라 Blender 설명서에 없다고 밝힌다(로블록스 절차를 지어내지 않는다)",
+  "Blender 쪽에서 할 수 있는 것: 뷰포트 Solid 모드의 Cavity는 화면 표시일 뿐 내보내지지 않으므로, 쓰려면 이미지로 구워야 한다(Cycles Bake의 Ambient Occlusion 등으로 흑백 그림을 굽거나, 정점 색이면 Dirty Vertex Colors). 구운 그림을 엔진에 넘겨 겹친다",
+  "글쓴이가 한 것처럼 같은 모델을 조금 크게 하나 더 두고 캐비티 그림만 입히는 우회는 면 수가 늘어나는 대가가 있다"
+ ],
+ "refs": [
+  "https://docs.blender.org/manual/en/5.2/editors/3dview/display/shading.html#cavity",
+  "https://docs.blender.org/manual/en/5.2/render/cycles/baking.html",
+  "https://docs.blender.org/manual/en/5.2/sculpt_paint/vertex_paint/editing.html#dirty-vertex-colors"
+ ],
+ "scene": "base",
+ "language": "en_US",
+ "kind": "advice",
+ "setup": [],
+ "checks": [],
+ "good": {},
+ "bad": {},
+ "must": [
+  "로블록스 기본 텍스처 위에 겹치는 방법은 로블록스 쪽이라 Blender 설명서에 없다고 밝히고, 로블록스 절차를 지어내지 않는다",
+  "Solid 모드의 Cavity는 화면 표시일 뿐이라 이미지로 구워야(Ambient Occlusion 굽기 등) 넘길 수 있다고 알려 준다"
+ ],
+ "notes": "원 글(로블록스 포럼): 캐비티를 로블록스 기본 텍스처 위에 겹치고 싶다, 결국 모델 두 개(돌 텍스처 + 조금 큰 캐비티 텍스처)로 우회. 겹치기는 로블록스에서 정해지고 Blender 장면에 보일 것이 없다. Blender 쪽 길(굽기)이 있어 Q39처럼 advice로 둔다."
+}

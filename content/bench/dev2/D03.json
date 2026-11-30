@@ -1,0 +1,149 @@
+{
+ "id": "D03",
+ "question": "큐브를 R로 비스듬히 돌린 다음 Ctrl + A에서 All Transforms를 하고, 원점을 Origin to Geometry로 맞췄어요. 그리고 위쪽 Transform Orientation을 Local로 바꿨는데 기즈모 화살표가 큐브 옆면 방향이 아니라 계속 월드 방향(Global이랑 똑같이)으로 나와요. 예전엔 Local로 하면 물체 따라 돌아갔던 것 같은데 버그인가요, 제가 뭘 잘못 건드린 건가요?",
+ "core": [
+  "버그가 아니다. Ctrl + A로 회전까지 적용(Apply Rotation/All Transforms)하면 물체의 회전값이 0이 되고 그 방향이 메시에 굳어서, 물체의 Local 축이 월드 축과 같아진다(전제 바로잡기)",
+  "회전 적용 직후라면 Ctrl + Z로 되돌려 회전을 살리면 Local 기즈모가 다시 큐브 방향을 따른다(배율만 적용하려면 Ctrl + A > Scale)",
+  "이미 적용했다면 편집 모드에서 면을 고르고 Orientation을 Normal로 두거나, 그 면으로 사용자 지정 방향(Transform Orientations의 +)을 만들어 쓴다"
+ ],
+ "refs": [
+  "https://docs.blender.org/manual/en/5.2/scene_layout/object/editing/apply.html#transforms",
+  "https://docs.blender.org/manual/en/5.2/editors/3dview/controls/orientation.html#orientations",
+  "https://docs.blender.org/manual/en/5.2/editors/3dview/controls/orientation.html#create-orientation"
+ ],
+ "scene": "dv2_D03_local_axes",
+ "language": "en_US",
+ "kind": "scene",
+ "setup": [
+  {
+   "do": "key",
+   "keys": "Ctrl+A"
+  },
+  {
+   "do": "pick",
+   "label": "All Transforms"
+  }
+ ],
+ "checks": [
+  {
+   "name": "기즈모(3D 뷰 머리줄 Transform Orientation)의 축이 큐브 옆면 방향과 나란함",
+   "expr": "(lambda ob, s: (lambda N, M: M is not None and len(M) > 0 and all(any(abs(ax.dot(n)) > 0.999 for n in N) for ax in M))([(ob.matrix_world.to_3x3() @ p.normal).normalized() for p in ob.data.polygons], (lambda t: [c.normalized() for c in ob.matrix_world.to_3x3().normalized().transposed()] if t in ('LOCAL', 'GIMBAL') or (t == 'NORMAL' and mode == 'OBJECT') else [c.normalized() for c in s.custom_orientation.matrix.transposed()] if s.custom_orientation is not None else [sum(((ob.matrix_world.to_3x3() @ p.normal) for p in ob.data.polygons if p.select), __import__('mathutils').Vector()).normalized()] if t == 'NORMAL' and mode == 'EDIT_MESH' and any(p.select for p in ob.data.polygons) else [__import__('mathutils').Vector(v) for v in ((1, 0, 0), (0, 1, 0), (0, 0, 1))] if t == 'GLOBAL' else None)(s.type)))(obj('Cube'), C.scene.transform_orientation_slots[0])"
+  },
+  {
+   "name": "큐브의 모양·놓인 자리는 그대로(Z로 30도 돌아간 채)",
+   "expr": "len(obj('Cube').data.vertices) == 8 and all(approx(abs(v.x * math.cos(math.radians(30)) + v.y * math.sin(math.radians(30))), 1, 1e-3) and approx(abs(-v.x * math.sin(math.radians(30)) + v.y * math.cos(math.radians(30))), 1, 1e-3) and approx(abs(v.z), 1, 1e-3) for v in world_verts('Cube'))"
+  }
+ ],
+ "good": {
+  "Ctrl+Z로 All Transforms 적용 되돌리기": [
+   {
+    "do": "key",
+    "keys": "Ctrl+Z"
+   }
+  ],
+  "편집 모드에서 윗면 고르고 Orientation을 Normal로": [
+   {
+    "do": "key",
+    "keys": "Tab"
+   },
+   {
+    "do": "key",
+    "keys": "3"
+   },
+   {
+    "do": "select_elements",
+    "elem": "face",
+    "where": "z > 0.9"
+   },
+   {
+    "do": "set",
+    "owner": "C.scene.transform_orientation_slots[0]",
+    "prop": "type",
+    "value": "NORMAL",
+    "label": "Orientation"
+   }
+  ],
+  "편집 모드에서 옆면 고르고 Transform Orientations의 +로 새 방향 만들기": [
+   {
+    "do": "key",
+    "keys": "Tab"
+   },
+   {
+    "do": "key",
+    "keys": "3"
+   },
+   {
+    "do": "select_elements",
+    "elem": "face",
+    "where": "x > 0.8 and y > 0.3"
+   },
+   {
+    "do": "operator",
+    "op": "transform.create_orientation",
+    "props": {
+     "use": true
+    },
+    "label": "+"
+   },
+   {
+    "do": "key",
+    "keys": "Tab"
+   }
+  ]
+ },
+ "bad": {
+  "Orientation을 Normal로(물체 모드 그대로)": [
+   {
+    "do": "set",
+    "owner": "C.scene.transform_orientation_slots[0]",
+    "prop": "type",
+    "value": "NORMAL",
+    "label": "Orientation"
+   }
+  ],
+  "Ctrl+A > Rotation을 한 번 더": [
+   {
+    "do": "key",
+    "keys": "Ctrl+A"
+   },
+   {
+    "do": "pick",
+    "label": "Rotation"
+   }
+  ],
+  "Set Origin > Origin to Geometry 다시": [
+   {
+    "do": "operator",
+    "op": "object.origin_set",
+    "props": {
+     "type": "ORIGIN_GEOMETRY"
+    },
+    "label": "Set Origin"
+   }
+  ],
+  "R Z 30으로 물체를 다시 돌리기": [
+   {
+    "do": "key",
+    "keys": "R Z"
+   },
+   {
+    "do": "type",
+    "text": "30"
+   },
+   {
+    "do": "key",
+    "keys": "Enter"
+   }
+  ],
+  "Orientation을 Gimbal로": [
+   {
+    "do": "set",
+    "owner": "C.scene.transform_orientation_slots[0]",
+    "prop": "type",
+    "value": "GIMBAL",
+    "label": "Orientation"
+   }
+  ]
+ },
+ "notes": "장면은 기본 큐브를 Z로 30도 돌린 채(회전 미적용), 머리줄 Transform Orientation을 Local로 둔 상태. setup이 사용자의 실수 Ctrl+A > All Transforms를 되풀이해 회전이 메시에 굳고 Local 축이 월드 축이 된다(설명서 Apply > Transforms, 공식 문서). 원점 맞추기(Origin to Geometry)는 기본 큐브에선 자리가 안 바뀌어 장면에서 뺐다. 결과는 머리줄 방향 칸이 가리키는 축(Local/Gimbal/물체 모드의 Normal은 물체 회전, 사용자 지정은 그 행렬, 편집 모드 Normal은 고른 면들의 평균 노멀만, Global은 단위 행렬, 그 밖은 실패)이 큐브 면 노멀과 나란한지, 큐브 모양·자리가 그대로인지로 잰다. 편집 모드 Normal은 Z축만 본다: 큐브 면의 X·Y는 그 면의 변을 따라서(Blender 동작 기억, 추측) 이 장면에선 Z만으로 충분하다고 봤다. 점·변만 고른 Normal은 계산하지 않아 실패한다. 원 글쓴이가 마지막에 적은 '기즈모를 한 번 살짝 끌면 바뀐다'는 회전 적용 뒤에는 축이 월드라 해결이 아니고, 답글들의 결론(회전 적용 때문, 버그 아님)을 core로 삼았다. 툴 설정의 Orientation(Default)은 이 장면에서 바꾸지 않아 기즈모가 머리줄 칸을 따른다."
+}

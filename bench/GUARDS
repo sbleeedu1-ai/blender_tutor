@@ -1,0 +1,59 @@
+# 2026-11-28 · 첫 동결: 하루 상한(budget.py), 목표 숫자(goals.json)와 판정 계산기, 검수대·기록·지출을 지키는 시험, CI, 세션 시작 훅. 사용자 2026-11-28: 규칙 중 강제할 부분은 코드로. 같은 변경에서 목표를 Blender 40·엄격 30(바람)으로, CI에 hold 딱지 검사, 기록 출력에 답 출처·1판 딱지 · changed: first freeze
+# 2026-11-28 · test_pr_split: 감시 장치를 다시 동결하는 변경도 제품 변경과 한 PR에 섞지 않음(engine/spend.py는 감시 장치로 셈) · changed: tests/test_pr_split.py
+# 2026-11-28 · CI에 Windows 작업 추가, 기록 시험은 git 출력을 UTF-8로 읽음(Windows 기본 글자 표로는 한글 딱지가 어긋남) · changed: .github/workflows/ci.yml, tests/test_ledger.py
+# 2026-11-28 · 사용자 승인 날짜별 상한 · changed: bench/budget.py, goals.json, tests/test_budget.py
+# 2026-11-28 · goal_gap: 주어진 답 파일 판은 그 파일을 쓴 덤프가 제품 답일 때만 제품 측정으로 셈(대리 답 다시 채점 n4_rb4가 제품 숫자로 읽혔음) · changed: scripts/goal_gap.py, tests/test_goal_gap.py
+# 2026-11-28 · goal_gap: 경로 비교를 글자로(Windows CI에서 Path가 역슬래시로 바꿔 덤프를 못 찾음) · changed: scripts/goal_gap.py
+# 2026-11-28 · 병합을 한 길로: scripts/merge_pr.py와 merge.yml(필수 검사 통과한 PR만 병합), main의 merged 검사, hold 검사는 hold.yml로 옮김. 사용자가 만든 GitHub 보호 규칙이 무료 비공개 저장소에서는 걸리지 않아서 · changed: .github/workflows/ci.yml, .github/workflows/hold.yml, .github/workflows/merge.yml, bench/freeze.py, scripts/merge_pr.py, tests/test_merge_pr.py
+# 2026-11-28 · 측정 기록 자신(bench/ledger.jsonl)은 dirty 판정에서 뺌: 매 판이 기록 줄을 더해 한 세션의 둘째 판부터 늘 커밋 안 한 코드로 찍혔음(11-28 real_p2) · changed: bench/ledger.py, tests/test_ledger.py
+# 2026-11-28 · 병합 스크립트: GitHub가 병합 자체를 거절할 때 까닭과 다음 할 일을 말함 · changed: scripts/merge_pr.py
+# 2026-11-28 · goal_gap: 여러 제품 덤프의 답을 이어 붙인 파일(11-28 real_p12 = p1+p2, 새 50 실측 23)도 답이 글자 그대로 제품 덤프에 있으면 제품 측정으로 셈. 전엔 출처 모름으로 대리 취급돼 점검이 17을 읽었음 · changed: bench/freeze.py, bench/ledger.py, scripts/goal_gap.py, scripts/hourly_check.py, tests/test_goal_gap.py, tests/test_hourly_check.py
+# 2026-11-28 · 점검: 주간 사용량은 큰 일(제품 측정) 뒤에만 읽기(11-28 사용자), 읽은 숫자는 ops/usage.jsonl · changed: scripts/hourly_check.py, tests/test_hourly_check.py
+# 2026-11-28 · goal_gap: 낮을수록 좋은 목표가 숫자는 닿았는데 믿을 수 없는 판이면 가장 작은 차이로(전엔 첫 글자 1.5/3.0이 Blender 23/40보다 큰 차이로 나옴) · changed: scripts/goal_gap.py, tests/test_goal_gap.py
+# 2026-11-28 · 점검 토큰 속도: 12-01부터 Pro로 내려가므로(사용자 11-28) Max 남은 몫은 월요일 밤까지 다 쓰는 직선 계획, 12-01-12-03은 Pro 첫 숫자 기준 하루 5%, 12-04부터 Pro 주 · changed: scripts/hourly_check.py, tests/test_hourly_check.py
+# 2026-11-28 · 외부 검토 줄 검사(review_field.py)와 되돌아보기 세기(retro_due.py)를 감시 장치로, hold.yml에 review 작업, 필수 검사에 review, 병합 스크립트가 충돌을 까닭으로 말함, 점검에 RETRO 줄, goal_gap --share가 되돌아보기 횟수도 씀 · changed: .github/pull_request_template.md, .github/workflows/hold.yml, bench/freeze.py, scripts/goal_gap.py, scripts/hourly_check.py, scripts/merge_pr.py, scripts/retro_due.py, scripts/review_field.py, tests/test_hourly_check.py, tests/test_merge_pr.py, tests/test_retro_due.py, tests/test_review_field.py
+# 2026-11-28 · 바깥 검토(Astra·Neon) 반영: 판정 평균의 믿을 수 없는 판 제외, 병합 뒤 검사 시작 실패는 실패, 값 없는 모델 멈춤과 상한 여유, 되돌아보기는 경고만, 못 잡던 20곳 시험 · changed: bench/budget.py, bench/freeze.py, engine/spend.py, scripts/goal_gap.py, scripts/hourly_check.py, scripts/merge_pr.py, scripts/retro_due.py, scripts/review_field.py, tests/test_bench_frozen.py, tests/test_budget.py, tests/test_ci_wiring.py, tests/test_goal_gap.py, tests/test_guards_frozen.py, tests/test_hourly_check.py, tests/test_merge_pr.py, tests/test_retro_due.py, tests/test_review_field.py, tests/test_spend.py
+# 2026-11-28 · 점검 정비 3: 바깥 검토(Astra·Neon) 반영, ledger에 branch, 전달 확인 뒤 세기 · changed: bench/ledger.py, scripts/hourly_check.py, tests/test_hourly_check.py
+# 2026-11-28 · main 병합(PR #52·#53) 뒤 다시 동결; 토 상한 6.3은 사용자 허락 그대로 · changed: bench/budget.py
+# 2026-11-28 · 점검 사용량 읽기 부탁 문구: Mac 스레드만이 아니라 내장 브라우저 스레드나 사용자 스크린숏 · changed: scripts/hourly_check.py
+# 2026-11-29 · 점검: 목표 숫자를 못 올린 시도(서로 다른 --expect)가 3개 쌓이면 사용자에게 외부 AI 돌파구 요청을 부탁하는 알림을 더함(11-29 사용자 '미리미리 나한테 요청') · changed: scripts/hourly_check.py, tests/test_hourly_check.py
+# 2026-11-29 · 외부 검토 줄 검사(review_field.py) 뺌: 생긴 #52 뒤 PR 10개가 모두 '불필요'를 적어 바깥 검토 요청을 한 번도 일으키지 않았고, 바깥 AI 부탁은 코디네이터가 external_ai_criteria.md로 따로 함(11-29 사용자 '기존 규칙도 과감히 버려도 됨'). review 작업은 되돌아보기 경고만 남김 · changed: .github/pull_request_template.md, .github/workflows/hold.yml, bench/freeze.py, scripts/review_field.py, tests/test_ci_wiring.py, tests/test_review_field.py
+# 2026-11-29 · PR 틀에 code-review 결과 줄 안내를 더함(검사 아님, 같은 PR의 review_field 뺌과 함께) · changed: .github/pull_request_template.md
+# 2026-11-29 · 점검: 외부 AI 돌파구 알림이 답(_답.md)을 받은 뒤의 시도도 막힘으로 셌음. 답이 온 뒤의 시도는 그 답의 생각을 시험하는 것이라 답 파일도 셈을 다시 시작하게 함(11-29 두 번째 답 1시간 뒤에 세 번째 요청 알림이 뜸) · changed: scripts/hourly_check.py, tests/test_hourly_check.py
+# 2026-11-29 · 11-29 사용자 허락으로 일요일 상한 2.5→3.0 (Haiku 고르기 실측) · changed: bench/budget.py
+# 2026-11-29 · 11-29 사용자 허락으로 일요일 상한 2.5→3.0 (Haiku 고르기 실측) · changed: tests/test_budget.py
+# 2026-11-29 · PR #64에 main(#71 상한 변경) 병합 · changed: bench/freeze.py, tests/test_ci_wiring.py
+# 2026-11-29 · 11-29 Actions 무료 분 90% 씀(Windows는 2배): windows·blender 작업은 PR에 merge 딱지가 붙은 뒤나 수동 full 실행에서만, 같은 PR의 새 푸시는 옛 실행을 취소. 병합 필수 검사는 그대로 · changed: .github/workflows/ci.yml, tests/test_ci_wiring.py
+# 2026-11-29 · 같은 변경: merge 아닌 딱지는 실행 중인 검사를 취소하지 않고, 병합 스크립트는 건너뛴 실행이 앞선 결과를 가리지 않게(code-review low 지적) · changed: .github/workflows/ci.yml, scripts/merge_pr.py, tests/test_ci_wiring.py, tests/test_merge_pr.py
+# 2026-11-29 · 11-30 사용자 허락으로 월요일 상한 0.3→0.5 (첫 글자 시험) · changed: bench/budget.py, tests/test_budget.py
+# 2026-11-30 · 하루 상한이 다른 PC(Mac) 지출 사본도 셈, Mac은 그날 클라우드 사본 없으면 막음(11-30 상한 $0.50에 클라우드 $0.26만 보고 Mac $0.23을 놓침) · changed: bench/budget.py, engine/spend.py, scripts/hourly_check.py, tests/test_budget.py, tests/test_hourly_check.py, tests/test_spend.py
+# 2026-11-30 · 2026-11-30 공개 저장소로 옮김: 새50이 저장소 밖에 있어 CI에서는 그 묶음 해시를 견주지 않음(comparable), 저장소에 새50 파일이 다시 들어오면 실패하는 시험, 공개 저장소 첫 커밋(부모 없음)은 PR 없이 들어온 것으로 치지 않고(merge_pr verify, GitHub에 부모를 물음) PR 나눔 시험도 건너뜀 · changed: bench/freeze.py, bench/ledger.py, scripts/merge_pr.py, tests/test_bench_frozen.py, tests/test_merge_pr.py, tests/test_pr_split.py
+# 2026-11-30 · 같은 옮김: 측정 기록 추가만 시험도 공개 저장소 첫 커밋(부모 없음, 얕은 복제 아님)에서는 견줄 부모가 없어 건너뜀 · changed: tests/test_ledger.py
+7af3436db4f86384493418cc947b31b6909a027e051a3f55bf9137d5b9966bb4  .claude/settings.json
+acd0e91cf25e8c97e21cf5c92e6f501388d5ce1c572e550519049faf6aef233e  .github/pull_request_template.md
+74038c250c22c1eb4631166c9dbdcdd84cbe8aaea66a44a326451634d3de08a2  .github/workflows/ci.yml
+d7b52e7ea4900a687f0bc1e01c41c92f808439c3d0c087c63c474588dff47cc7  .github/workflows/hold.yml
+1b9d72f72bc40ae6642792b5ab9ff1f00913e4533b3061cb02c6a969fc8ecba3  .github/workflows/merge.yml
+0ae7ca15de905c238276a17ff922614e3592e8c58c3ea7f3181febc283ad14cc  bench/budget.py
+540650ed511489dbe3672d985c40dd8c15657ddccd429f74d56dac8c2b929532  bench/freeze.py
+f3cf7026ccacce82f1f031172ad8f5309a6e9c068717c8eeddabdd3d2ae8eb82  bench/ledger.py
+2240ab4e04fcc20999ae1df51f18d893f1eaef1fc84e4b2768dcf50d17fff29f  engine/spend.py
+470a29b349e20d78273b8c110e8b39570d848065fce17ec2e1cc158317420652  goals.json
+bd9f9ad19a6f34956bbe08e32dc2e7e9943c51b1b26c4952ab21716f0909fa6e  scripts/goal_gap.py
+17d33f814eea12e66a47d2795772687dafbc5dff80ab7722144858e5efc42d2d  scripts/hourly_check.py
+52970121534bf918fd27ee81079c5be8370e0579d10c910bdc4aa3a6a3174380  scripts/merge_pr.py
+7178dba7fb4d3adbf3368273d17f567eae0e56b920079e82118c1bd07e5cc717  scripts/retro_due.py
+aa63f17739c4ca33f7f98958f78d1486bbcc30d7cd0bf83c90116b49cf2b8d75  tests/test_bench_frozen.py
+8d460b31fb7329ef6f8565a1e22ace34716309531ae03f43e6e8ec11a29ee848  tests/test_budget.py
+63169612bb89fc04101eed1382dc78a0b80e3964451dc1b1a17270e65ed71778  tests/test_ci_wiring.py
+00f8f15ae374358806735e9721f723add04b4b87b41a667e5c58f63d01de8b34  tests/test_conflict_guard.py
+2d9bfd8344dca69e1071c7d2e973110fa688a6f55bd1ab1b019f17b66a6a514c  tests/test_goal_gap.py
+bc3f0829d45b42bdae4b7e97570553556c92802ad6da2d94e85782dc8dc3a758  tests/test_guards_frozen.py
+c0b0b89715ed993d64495e9a589db6e81301f3b1a31783f89d00b52c733ee214  tests/test_hourly_check.py
+062777f87920dd0358b472517d4ad19eea029e7200bf87579bbb8ff90001f9ad  tests/test_ledger.py
+75f043efdc51d850f30cbe1cb88ee9c9dad2a868d9a86bc5f726d603ab898eaa  tests/test_merge_pr.py
+c182b1d2c4c82a63395007cf63bb4fa2d1098f292916dae2390c95676c5f0a29  tests/test_no_secrets.py
+22944096574a5e9906ca4175d03c2106c76b7f9613839b835c4af788be825bbc  tests/test_pr_split.py
+bd1c3f19941bdc9664df26f180d9ed19cb3de8f478b8cf1b4e6b2e3e31b10753  tests/test_retro_due.py
+f2172534bca65b3ccafbcbe27186c96149a627498557b7ec0f79f59c958fdb48  tests/test_spend.py
+d55ff3ac04525303b8e902de68624b211df9d4c599842302f80715557883a86f  tests/test_spend_paths.py

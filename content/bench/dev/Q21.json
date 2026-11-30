@@ -1,0 +1,88 @@
+{
+ "id": "Q21",
+ "question": "뭘 눌렀는지 모르겠는데 화면이 이상해졌어요. 지금 어느 방향에서 보는 건지도 모르겠고 물체가 납작하게 보여요.",
+ "core": [
+  "원근 없는 보기(정사영)로 이상한 방향에서 보고 있다",
+  "숫자패드 1·3·7(앞·옆·위)이나 오른쪽 위 축 그림으로 방향을 잡는다(이때 정사영이 되는 것은 정상)",
+  "원근으로 보려면 숫자패드 5",
+  "Home으로 전체를 화면에 맞춘다"
+ ],
+ "refs": [
+  "https://docs.blender.org/manual/en/5.2/editors/3dview/navigate/projections.html#perspective-orthographic",
+  "https://docs.blender.org/manual/en/5.2/editors/3dview/navigate/viewpoint.html#viewpoint",
+  "https://docs.blender.org/manual/en/5.2/troubleshooting/3d_view.html#lost-in-space"
+ ],
+ "scene": "sword_ortho_below",
+ "language": "en_US",
+ "kind": "scene",
+ "setup": [],
+ "checks": [
+  {
+   "name": "옆에서 봄(보는 방향이 거의 수평이라 긴 칼이 세로로 보임)",
+   "expr": "abs((view3d().region_3d.view_rotation @ __import__('mathutils').Vector((0, 0, -1))).z) < 0.5"
+  },
+  {
+   "name": "화면 위쪽이 세상 위쪽(뒤집히지 않음)",
+   "expr": "(view3d().region_3d.view_rotation @ __import__('mathutils').Vector((0, 1, 0))).z > 0.5"
+  },
+  {
+   "name": "칼 전체가 화면 안에 알맞은 크기로 보임(칼끝·칼자루 끝이 화면 안, 둘 사이가 화면 높이의 15% 이상)",
+   "expr": "(lambda reg: (lambda pts: all(p is not None and 0 <= p.x <= reg.width and 0 <= p.y <= reg.height for p in pts) and (pts[0] - pts[1]).length >= 0.15 * reg.height)([__import__('bpy_extras.view3d_utils').view3d_utils.location_3d_to_region_2d(reg, view3d().region_3d, __import__('mathutils').Vector(co)) for co in ((0, 0, 1.2), (0, 0, -2.12))]))([r for r in [a for a in D.screens['Layout'].areas if a.type == 'VIEW_3D'][0].regions if r.type == 'WINDOW'][0])"
+  }
+ ],
+ "good": {
+  "숫자패드 1(앞)": [
+   {
+    "do": "key",
+    "keys": "Num1"
+   }
+  ],
+  "숫자패드 3(옆) 뒤 5로 원근, Home": [
+   {
+    "do": "key",
+    "keys": "Num3"
+   },
+   {
+    "do": "key",
+    "keys": "Num5"
+   },
+   {
+    "do": "key",
+    "keys": "Home"
+   }
+  ],
+  "Ctrl+숫자패드 1(뒤)": [
+   {
+    "do": "key",
+    "keys": "Ctrl+Num1"
+   }
+  ]
+ },
+ "bad": {
+  "숫자패드 5만(원근만 켜고 방향은 아래 그대로)": [
+   {
+    "do": "key",
+    "keys": "Num5"
+   }
+  ],
+  "Home만": [
+   {
+    "do": "key",
+    "keys": "Home"
+   }
+  ],
+  "숫자패드 7(위)": [
+   {
+    "do": "key",
+    "keys": "Num7"
+   }
+  ],
+  "Ctrl+숫자패드 7(아래)": [
+   {
+    "do": "key",
+    "keys": "Ctrl+Num7"
+   }
+  ]
+ },
+ "notes": "장면의 3D View는 정사영으로 칼(z로 긴 납작한 물체)을 거의 아래에서 올려다본다. 사용자가 바란 결과는 '어느 방향인지 알고 칼 모양이 제대로 보임'이라 보는 방향이 수평에 가깝고(|z|<0.5) 화면 위가 세상 위이며 칼이 화면에 들어오는지를 잰다. 정사영인지 원근인지는 재지 않는다(핵심대로 숫자패드 1·3 뒤 정사영은 정상). 위(7)·아래(Ctrl+7)에서는 칼이 다시 납작하게 보여 떨어진다. Home은 카메라·조명까지 맞춰 중심이 칼에서 멀어지므로, 화면 안에 들었는지는 중심 거리 대신 칼 양 끝을 화면에 투영해 잰다."
+}

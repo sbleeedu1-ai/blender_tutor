@@ -1,0 +1,12 @@
+{
+  "hooks": {
+    "SessionStart": [
+      {
+        "hooks": [
+          { "type": "command", "command": "python3 \"$CLAUDE_PROJECT_DIR/scripts/goal_gap.py\" --share || { [ -d /mnt/project-files/v2 ] && echo \"STATUS: UNKNOWN · goal_gap.py 실패, 숫자 모름(달성 아님)\" > /mnt/project-files/v2/goal_gap.txt; true; }" },
+          { "type": "command", "command": "python3 \"$CLAUDE_PROJECT_DIR/scripts/session_notes.py\" || true" }
+        ]
+      }
+    ]
+  }
+}

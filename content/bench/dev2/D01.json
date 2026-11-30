@@ -1,0 +1,168 @@
+{
+ "id": "D01",
+ "question": "캐릭터 얼굴 왼쪽(-X 쪽)만 튀어나오게 고쳐 놓고 오른쪽도 똑같이 만들려고, 고친 부분 점들이랑 반대쪽 같은 자리 점들을 같이 골라서 Mesh > Symmetrize를 했어요. 그런데 오른쪽 면이 뻥 뚫려서 사라져요. 구멍을 F로 다시 채우고 또 대칭화해도 또 지워져요. 점 위치는 양쪽이 딱 맞는데 왜 이래요?",
+ "core": [
+  "Symmetrize는 고른 부분 중 한쪽(기본 -X → +X면 +X 쪽)을 지우고 다른 쪽을 뒤집어 복사한다. 양쪽 점을 같이 고르면 +X 쪽 점이 지워지고 복사본은 나머지와 이어지지 않아 구멍이 난다(고장이 아니다)",
+  "Ctrl + Z로 되돌린 뒤(또는 그대로) A로 메시 전체를 고르고 Symmetrize를 하면 고친 -X 쪽이 +X 쪽에 그대로 복사되어 이어진다",
+  "방향(Direction)은 고친 쪽에서 반대쪽으로(-X to +X) 둔다. 대칭 모델은 처음부터 Mirror 모디파이어로 반쪽만 만들면 편하다"
+ ],
+ "refs": [
+  "https://docs.blender.org/manual/en/5.2/modeling/meshes/editing/mesh/symmetrize.html",
+  "https://docs.blender.org/manual/en/5.2/modeling/meshes/tools/tool_settings.html#mirror",
+  "https://docs.blender.org/manual/en/5.2/modeling/modifiers/generate/mirror.html"
+ ],
+ "scene": "dv2_D01_symmetrize",
+ "language": "en_US",
+ "kind": "scene",
+ "setup": [
+  {
+   "do": "select_elements",
+   "elem": "vert",
+   "where": "x < -1.3 or (x > 0.99 and abs(y) < 0.51 and abs(z) < 0.51)"
+  },
+  {
+   "do": "operator",
+   "op": "mesh.symmetrize",
+   "props": {
+    "direction": "NEGATIVE_X"
+   }
+  }
+ ],
+ "checks": [
+  {
+   "name": "구멍이 없음(모든 변이 면 두 장 사이, 떠 있는 점·변 없음)",
+   "expr": "(lambda me: (lambda c: all(n == 2 for n in c.values()) and len(c) == len(me.edges) and len({i for p in me.polygons for i in p.vertices}) == len(me.vertices))(__import__('collections').Counter(k for p in me.polygons for k in p.edge_keys)))(evaluated('Cube').to_mesh())"
+  },
+  {
+   "name": "좌우가 똑같음(면 가운데들이 X로 뒤집어도 같은 자리)",
+   "expr": "(lambda S: S == {(-x, y, z) for x, y, z in S})({tuple(round(c + 0.0, 3) for c in p.center) for p in evaluated('Cube').to_mesh().polygons})"
+  },
+  {
+   "name": "-X 쪽에서 고친 튀어나온 부분이 양쪽에 다 있음",
+   "expr": "(lambda X: min(X) < -1.35 and max(X) > 1.35)([v.co.x for v in evaluated('Cube').to_mesh().vertices])"
+  }
+ ],
+ "good": {
+  "Ctrl+Z 뒤 A로 전체 고르고 F3 Symmetrize": [
+   {
+    "do": "key",
+    "keys": "Ctrl+Z"
+   },
+   {
+    "do": "key",
+    "keys": "A"
+   },
+   {
+    "do": "search",
+    "name": "Symmetrize"
+   }
+  ],
+  "되돌리지 않고 A로 전체 고르고 Mesh > Symmetrize": [
+   {
+    "do": "key",
+    "keys": "A"
+   },
+   {
+    "do": "operator",
+    "op": "mesh.symmetrize",
+    "props": {
+     "direction": "NEGATIVE_X"
+    },
+    "labels": {
+     "direction": "Direction"
+    },
+    "label": "Symmetrize"
+   }
+  ],
+  "Ctrl+Z 뒤 +X 반쪽 지우고 Mirror 모디파이어": [
+   {
+    "do": "key",
+    "keys": "Ctrl+Z"
+   },
+   {
+    "do": "select_elements",
+    "elem": "vert",
+    "where": "x > 0.01"
+   },
+   {
+    "do": "key",
+    "keys": "X"
+   },
+   {
+    "do": "pick",
+    "label": "Vertices"
+   },
+   {
+    "do": "operator",
+    "op": "object.modifier_add",
+    "props": {
+     "type": "MIRROR"
+    }
+   }
+  ]
+ },
+ "bad": {
+  "양쪽 고친 부분만 다시 골라 또 Symmetrize": [
+   {
+    "do": "select_elements",
+    "elem": "vert",
+    "where": "abs(x) > 0.99 and abs(y) < 0.51 and abs(z) < 0.51"
+   },
+   {
+    "do": "operator",
+    "op": "mesh.symmetrize",
+    "props": {
+     "direction": "NEGATIVE_X"
+    },
+    "label": "Symmetrize"
+   }
+  ],
+  "A 뒤 Mesh > Clean Up > Fill Holes로 구멍 메우기": [
+   {
+    "do": "key",
+    "keys": "A"
+   },
+   {
+    "do": "operator",
+    "op": "mesh.fill_holes",
+    "label": "Fill Holes"
+   }
+  ],
+  "A 뒤 M > By Distance로 점 합치기": [
+   {
+    "do": "key",
+    "keys": "A"
+   },
+   {
+    "do": "key",
+    "keys": "M"
+   },
+   {
+    "do": "pick",
+    "label": "By Distance"
+   }
+  ],
+  "Ctrl+Z 뒤 A, Symmetrize 방향을 +X to -X로": [
+   {
+    "do": "key",
+    "keys": "Ctrl+Z"
+   },
+   {
+    "do": "key",
+    "keys": "A"
+   },
+   {
+    "do": "operator",
+    "op": "mesh.symmetrize",
+    "props": {
+     "direction": "POSITIVE_X"
+    },
+    "labels": {
+     "direction": "Direction"
+    },
+    "label": "Symmetrize"
+   }
+  ]
+ },
+ "notes": "장면은 4x4 칸 큐브(얼굴 대신, X로 정확히 대칭이고 x=0에 점 줄이 있음)의 -X 쪽 3x3 점을 x -1.4로 끌어낸 상태. setup이 사용자의 실수를 되풀이한다: 튀어나온 -X 점들과 +X 쪽 같은 자리 점들을 함께 고르고 Symmetrize(-X to +X). 그러면 고른 +X 점이 지워져 둘레 면이 사라지고, 고른 -X 부분의 뒤집힌 복사본이 이어지지 않은 채 x +1.4에 떠 있다(실행으로 확인). 결과는 모디파이어까지 적용한 메시로 잰다: 닫힌 메시(구멍·떠 있는 점 없음), 면 가운데가 X 대칭, 튀어나온 부분이 양쪽에 있음. 그래서 전체를 골라 다시 Symmetrize(되돌리기 여부 무관)와 반쪽+Mirror가 모두 통과한다. Fill Holes는 구멍을 평평한 면으로 막지만 떠 있는 복사본이 남고 모양이 대칭이 아니라 떨어진다. +X to -X는 고친 쪽을 지워 튀어나온 부분이 사라진다. X Mirror(편집 대칭 옵션)는 이미 어긋난 모양을 고치지 못해 good에 두지 않았다. 물체는 원점·회전 없음이라 메시 좌표가 곧 월드 좌표. 편집 모드에서 evaluated().data는 비어 있어(실행으로 확인) to_mesh()로 읽는다."
+}

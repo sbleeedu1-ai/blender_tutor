@@ -1,0 +1,154 @@
+{
+ "id": "F06",
+ "question": "기둥 두 개를 X축으로 양쪽에 세워 뒀어요(하나는 X -3, 하나는 X 3). 두 개를 같이 선택해서 동시에 가운데 쪽으로 똑같이 2 m씩 모아서 -1, 1 자리로 오게 하고 싶은데, G 누르고 X로 움직이면 둘 다 같은 방향으로만 움직여요. 둘을 한 번에 가운데로 모으는 방법이 있나요?",
+ "core": [
+  "G는 고른 물체를 모두 같은 방향으로 옮긴다. 가운데로 모으려면 크기 조절(S)을 '위치만' 바뀌게 해서 쓴다",
+  "3D 뷰 머리줄의 Transform Pivot Point를 Median Point(또는 가운데에 둔 3D Cursor)로 두고, Options의 Affect Only에서 Locations를 켠다",
+  "둘을 고른 채 S, X를 누르고 0.3333(3 m → 1 m)을 넣고 Enter하면 기둥 모양은 그대로이고 자리만 가운데로 모인다. 끝나면 Locations를 다시 끈다(켜 두면 다음 크기 조절에서 모양이 안 바뀐다)",
+  "각 기둥을 하나씩 골라 N 패널 Item의 Location X에 -1, 1을 넣어도 된다"
+ ],
+ "refs": [
+  "https://docs.blender.org/manual/en/5.2/editors/3dview/controls/pivot_point/index.html",
+  "https://docs.blender.org/manual/en/5.2/scene_layout/object/tools/tool_settings.html#options",
+  "https://docs.blender.org/manual/en/5.2/scene_layout/object/editing/transform/scale.html"
+ ],
+ "scene": "dv4_F06_two_posts",
+ "language": "en_US",
+ "kind": "scene",
+ "setup": [],
+ "checks": [
+  {
+   "name": "기둥 둘이 X -1, 1 자리로 모임(Y·Z 그대로)",
+   "expr": "approx(obj('Post.L').location.x, -1.0, 0.01) and approx(obj('Post.R').location.x, 1.0, 0.01) and all(approx(obj(n).location.y, 0.0) and approx(obj(n).location.z, 1.0) for n in ('Post.L', 'Post.R'))"
+  },
+  {
+   "name": "기둥 모양 그대로(크기·회전 안 바뀜, 메시 그대로)",
+   "expr": "all(all(approx(s, 1.0) for s in obj(n).scale) and all(approx(r, 0.0) for r in obj(n).rotation_euler) and approx(obj(n).dimensions.x, 0.6, 0.01) and approx(obj(n).dimensions.z, 2.0, 0.01) for n in ('Post.L', 'Post.R'))"
+  }
+ ],
+ "good": {
+  "Pivot Median Point, Affect Only Locations 켜고 S X 0.3333": [
+   {
+    "do": "set",
+    "owner": "C.scene.tool_settings",
+    "prop": "transform_pivot_point",
+    "value": "MEDIAN_POINT",
+    "label": "Transform Pivot Point"
+   },
+   {
+    "do": "set",
+    "owner": "C.scene.tool_settings",
+    "prop": "use_transform_pivot_point_align",
+    "value": true,
+    "label": "Locations"
+   },
+   {
+    "do": "key",
+    "keys": "S X"
+   },
+   {
+    "do": "type",
+    "text": "0.3333"
+   },
+   {
+    "do": "key",
+    "keys": "Enter"
+   },
+   {
+    "do": "set",
+    "owner": "C.scene.tool_settings",
+    "prop": "use_transform_pivot_point_align",
+    "value": false,
+    "label": "Locations"
+   }
+  ],
+  "하나씩 골라 N 패널 Location X에 -1, 1": [
+   {
+    "do": "select_objects",
+    "names": [
+     "Post.L"
+    ]
+   },
+   {
+    "do": "set",
+    "owner": "D.objects['Post.L']",
+    "prop": "location",
+    "value": [
+     -1.0,
+     0.0,
+     1.0
+    ],
+    "label": "Location"
+   },
+   {
+    "do": "select_objects",
+    "names": [
+     "Post.R"
+    ]
+   },
+   {
+    "do": "set",
+    "owner": "D.objects['Post.R']",
+    "prop": "location",
+    "value": [
+     1.0,
+     0.0,
+     1.0
+    ],
+    "label": "Location"
+   }
+  ]
+ },
+ "bad": {
+  "옵션 없이 S X 0.3333(기둥이 납작해짐)": [
+   {
+    "do": "key",
+    "keys": "S X"
+   },
+   {
+    "do": "type",
+    "text": "0.3333"
+   },
+   {
+    "do": "key",
+    "keys": "Enter"
+   }
+  ],
+  "G X -2(둘 다 같은 쪽으로)": [
+   {
+    "do": "key",
+    "keys": "G X"
+   },
+   {
+    "do": "type",
+    "text": "-2"
+   },
+   {
+    "do": "key",
+    "keys": "Enter"
+   }
+  ],
+  "Pivot Individual Origins로 S X 0.3333": [
+   {
+    "do": "set",
+    "owner": "C.scene.tool_settings",
+    "prop": "transform_pivot_point",
+    "value": "INDIVIDUAL_ORIGINS",
+    "label": "Transform Pivot Point"
+   },
+   {
+    "do": "key",
+    "keys": "S X"
+   },
+   {
+    "do": "type",
+    "text": "0.3333"
+   },
+   {
+    "do": "key",
+    "keys": "Enter"
+   }
+  ]
+ },
+ "notes": "장면: 기둥(원기둥 반지름 0.3, 높이 2) 둘이 x -3, +3(z 1)에 있고 둘 다 골라짐, Pivot Median Point, Only Locations 꺼짐. 원글(Blender StackExchange)은 두 물체를 축을 따라 동시에 가운데로 옮기는 법을 물었고 채택 답은 Pivot을 Median Point(또는 가운데 3D 커서)로, Options의 Only Locations를 켜고 S로 축을 정해 크기 조절하라는 것이었다. 검수대가 '가운데로'를 잴 수 있게 목표 자리(-1, 1)를 질문에 넣었다. 결과는 두 기둥 자리(±0.01)와 크기·회전·치수 그대로로 잰다. 옵션 없이 S X는 자리는 맞지만 기둥이 X로 납작해져 떨어지고, G X는 둘이 같이 옮겨져, Individual Origins는 자리가 그대로라 떨어진다. Only Locations는 tool_settings.use_transform_pivot_point_align(화면 이름 Locations, 실행으로 확인)."
+}

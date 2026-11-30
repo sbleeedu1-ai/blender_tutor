@@ -1,0 +1,29 @@
+{
+  "id": "lost-object-in-view",
+  "situation": ["화면을 돌리다가 물체가 어디 갔는지 모르겠어요", "3D 화면에 아무것도 안 보여요", "물체를 화면 가운데로 다시 가져오고 싶어요"],
+  "search": "frame selected view selected numpad period home frame all lost object navigate",
+  "cause": "물체가 없어진 것이 아니라 보는 자리(시점)가 물체에서 멀리 벗어났다.",
+  "steps": [
+    "Outliner (아웃라이너)에서 찾을 물체 이름을 눌러 고른다",
+    "마우스를 3D 화면 위에 두고 숫자 패드 `.`을 누른다. 머리줄 `View > Frame Selected` (뷰 > 선택한 프레임)와 같다",
+    "모든 물체를 한 화면에 보려면 `Home`(`View > Frame All` (뷰 > 모든 프레임))"
+  ],
+  "check": "고른 물체가 3D 화면 가운데에 꽉 차게 보인다",
+  "not": "물체를 새로 만들거나 `Alt + G`로 위치를 지우지 않는다. 물체는 그대로이고 시점만 옮기면 된다",
+  "refs": ["https://docs.blender.org/manual/en/5.2/editors/3dview/navigate/navigation.html"],
+  "bench": {
+    "scene": "base",
+    "setup": [
+      {"do": "set", "owner": "view3d().region_3d", "prop": "view_location", "value": [-80, 60, -40]}
+    ],
+    "actions": [
+      {"do": "select_objects", "names": ["Cube"]},
+      {"do": "key", "keys": "Num.", "settle": 3}
+    ],
+    "checks": [
+      {"name": "큐브가 3D 화면 안에 보인다", "expr": "(lambda a: (lambda reg: (lambda p: p is not None and 0 < p.x < reg.width and 0 < p.y < reg.height)(__import__('bpy_extras.view3d_utils', fromlist=['x']).location_3d_to_region_2d(reg, a.spaces[0].region_3d, obj('Cube').location)))(next(r for r in a.regions if r.type == 'WINDOW')))(next(a for a in C.window_manager.windows[0].screen.areas if a.type == 'VIEW_3D'))"},
+      {"name": "점처럼 작지 않게 가까이 본다", "expr": "view3d().region_3d.view_distance < 30"},
+      {"name": "큐브는 제자리다", "expr": "obj('Cube').location.length < 1e-4"}
+    ]
+  }
+}

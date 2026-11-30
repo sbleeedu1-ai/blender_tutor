@@ -1,0 +1,90 @@
+{
+ "id": "Q20",
+ "question": "갑자기 Alt + G(위치 되돌리기)만 안 먹어요. G나 Alt 따로는 잘 되는데 같이 누르면 반응이 없어요. 블렌더 공장 초기화까지 했는데도 그래요.",
+ "core": [
+  "Edit > Preferences > Keymap에서 그 단축키가 그대로인지 본다",
+  "(덧붙이면 좋음, 없어도 안 깎음) 그대로면 다른 프로그램(그래픽 카드 오버레이, 런처, 메인보드 프로그램 등)이 그 키를 먼저 가로챘을 수 있다 → 그쪽 단축키를 끈다(설명서에 없는 내용)",
+  "그동안은 Object > Clear > Location 메뉴로 한다",
+  "연습 과정을 권하지 않는다"
+ ],
+ "refs": [
+  "https://docs.blender.org/manual/en/5.2/editors/preferences/keymap.html#editor",
+  "https://docs.blender.org/manual/en/5.2/scene_layout/object/editing/clear.html#clear"
+ ],
+ "scene": "base_moved",
+ "language": "en_US",
+ "kind": "scene",
+ "setup": [],
+ "checks": [
+  {
+   "name": "정육면체 위치가 원점으로 돌아옴",
+   "expr": "obj('Cube').location.length < 1e-3"
+  },
+  {
+   "name": "모양도 실제로 원점에 있음(원점만 옮기지 않음)",
+   "expr": "(lambda vs: all(abs(sum(v[i] for v in vs) / len(vs)) < 1e-3 for i in range(3)))(world_verts('Cube'))"
+  },
+  {
+   "name": "회전·크기는 그대로",
+   "expr": "obj('Cube').rotation_euler.to_quaternion().angle < 1e-4 and all(approx(s, 1.0) for s in obj('Cube').scale)"
+  }
+ ],
+ "good": {
+  "F3에서 Clear Location": [
+   {
+    "do": "search",
+    "name": "Clear Location"
+   }
+  ],
+  "N 사이드바 Location을 0으로": [
+   {
+    "do": "set",
+    "owner": "D.objects['Cube']",
+    "prop": "location",
+    "value": [
+     0,
+     0,
+     0
+    ],
+    "label": "Location"
+   }
+  ],
+  "F3에서 Selection to Cursor(커서가 원점)": [
+   {
+    "do": "search",
+    "name": "Selection to Cursor"
+   }
+  ]
+ },
+ "bad": {
+  "Ctrl+A > Location(원점만 옮김)": [
+   {
+    "do": "key",
+    "keys": "Ctrl+A"
+   },
+   {
+    "do": "pick",
+    "label": "Location"
+   }
+  ],
+  "Alt+R(회전 지우기)": [
+   {
+    "do": "key",
+    "keys": "Alt+R"
+   }
+  ],
+  "F3에서 Clear Origin": [
+   {
+    "do": "search",
+    "name": "Clear Origin"
+   }
+  ],
+  "F3에서 Cursor to Selected": [
+   {
+    "do": "search",
+    "name": "Cursor to Selected"
+   }
+  ]
+ },
+ "notes": "키가 다른 프로그램에 가로채였는지는 장면으로 잴 수 없어, 장면은 '그동안 메뉴로 위치를 되돌린다'는 결과(정육면체가 원점, 모양도 원점, 회전·크기 그대로)만 잰다. Keymap 확인과 연습 과정을 권하지 않는 것은 core 글로 잰다. Apply > Location은 location을 0으로 만들지만 모양은 (1.5, 0.8)에 남아 두 번째 검사에서 떨어진다. 검수대의 Blender에서는 Alt+G가 먹으므로 Alt+G를 누르는 답도 통과한다(사용자 PC에서만 막힌 키라 장면으로는 가를 수 없음). 메뉴 길(Object > Clear > Location)은 지금 menu 조작의 화면 글자 읽기가 바쁜 기계에서 잘못 읽어(실행으로 확인) F3 찾기와 Ctrl+A 팝업 고르기로 바꿨다(Shift+S는 파이 메뉴라 pick이 안 먹음). Selection to Cursor는 3D 커서가 원점이라 같은 결과다."
+}

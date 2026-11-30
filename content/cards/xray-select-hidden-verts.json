@@ -1,0 +1,83 @@
+{
+  "id": "xray-select-hidden-verts",
+  "situation": [
+    "드래그로 점을 골랐는데 뒤쪽 점은 안 골라져요",
+    "앞에 보이는 점만 선택돼요",
+    "상자 선택을 해도 반대편 꼭짓점이 빠져요"
+  ],
+  "search": "x-ray toggle alt z box select hidden vertices behind select through occluded edit mode",
+  "cause": "Solid(솔리드) 화면에서는 앞면에 가려진 점·선·면이 끌어 고르기에 잡히지 않는다. X-Ray(엑스레이)를 켜면 물체가 비쳐 보이고 뒤쪽 것까지 함께 골라진다.",
+  "steps": [
+    "물체를 고르고 `Tab`으로 Edit Mode (에디트 모드)에 들어간다",
+    "`Alt + A`로 고른 것을 모두 푼다",
+    "마우스를 3D 화면 위에 두고 `Alt + Z`를 눌러 X-Ray를 켠다(3D 화면 오른쪽 위 머리줄의 겹친 네모 단추 Toggle X-Ray (X-Ray를 토글)와 같다)",
+    "고를 곳을 마우스로 끌어 네모로 감싼다"
+  ],
+  "check": "네모 안에 든 점은 앞뒤 모두 골라진다(예: 상자 전체를 감싸면 8개 모두)",
+  "not": "다 골랐으면 `Alt + Z`를 다시 눌러 X-Ray를 꺼도 고른 것은 남는다. 모든 점을 고르는 것만이라면 `A`가 더 빠르다",
+  "refs": [
+    "https://docs.blender.org/manual/en/5.2/editors/3dview/display/shading.html",
+    "https://docs.blender.org/manual/en/5.2/modeling/meshes/selecting/introduction.html"
+  ],
+  "bench": {
+    "scene": "base",
+    "setup": [
+      {
+        "do": "select_objects",
+        "names": [
+          "Cube"
+        ]
+      },
+      {
+        "do": "key",
+        "keys": "Tab"
+      },
+      {
+        "do": "key",
+        "keys": "1"
+      },
+      {
+        "do": "key",
+        "keys": "Alt+A"
+      },
+      {
+        "do": "key",
+        "keys": "Num1",
+        "settle": 3
+      }
+    ],
+    "actions": [
+      {
+        "do": "key",
+        "keys": "Alt+A"
+      },
+      {
+        "do": "key",
+        "keys": "Alt+Z"
+      },
+      {
+        "do": "drag",
+        "from": [
+          -1.6,
+          0,
+          1.6
+        ],
+        "to": [
+          1.6,
+          0,
+          -1.6
+        ]
+      }
+    ],
+    "checks": [
+      {
+        "name": "편집 모드다",
+        "expr": "mode == 'EDIT_MESH'"
+      },
+      {
+        "name": "앞뒤 꼭짓점 8개가 모두 골라졌다",
+        "expr": "len(selected_verts('Cube')) == 8"
+      }
+    ]
+  }
+}

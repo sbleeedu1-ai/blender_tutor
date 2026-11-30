@@ -1,0 +1,70 @@
+{
+  "id": "array-spacing",
+  "situation": [
+    "배열로 복사한 물체들이 딱 붙어 있어요",
+    "어레이 간격을 띄우고 싶어요",
+    "복사본 사이를 정확히 1m씩 떼고 싶어요"
+  ],
+  "search": "array modifier offset method relative offset count spacing gap copies touching constant offset",
+  "cause": "Array (배열) 모디파이어는 기본으로 Offset Method (오프셋 방법)가 Relative (상대적)이고 Offset (오프셋) X가 1이다. 물체 크기의 1배씩 옮겨 놓으므로 복사본이 맞닿는다.",
+  "steps": [
+    "물체를 고르고 Properties (속성) 창의 Modifier Properties (모디파이어 프로퍼티스) 탭에서 Array 패널을 본다(없으면 Add Modifier > Generate > Array (모디파이어를 추가 > 생성 > 배열))",
+    "Offset Method가 Relative일 때 Offset 칸의 X를 1보다 크게 한다. 예: 1.5면 크기 2 m 물체 사이에 1 m 틈이 생긴다",
+    "물체 크기와 상관없이 m 단위로 정하려면 Offset Method를 가운데 단추 Offset (오프셋)으로 바꾸고, 바뀐 칸 Translation (옮기기) X에 복사본 중심 사이 거리를 넣는다(예: 크기 2 m 물체에 3 m)",
+    "복사본 개수는 Count (개수) 칸"
+  ],
+  "check": "복사본들 사이에 틈이 생긴다",
+  "not": "5.2의 Array는 노드로 만든 새 모디파이어다. 예전 설명의 Relative Offset·Constant Offset 칸은 Array (Legacy) (배열 (레거시)) 쪽에 있다",
+  "refs": [
+    "https://docs.blender.org/manual/en/5.2/modeling/modifiers/generate/array.html",
+    "https://docs.blender.org/manual/en/5.2/modeling/modifiers/generate/array_legacy.html"
+  ],
+  "bench": {
+    "scene": "base",
+    "setup": [
+      {
+        "do": "select_objects",
+        "names": [
+          "Cube"
+        ]
+      },
+      {
+        "do": "operator",
+        "op": "object.modifier_add_node_group",
+        "props": {
+          "asset_library_type": "ESSENTIALS",
+          "asset_library_identifier": "",
+          "relative_asset_identifier": "nodes/geometry_nodes_essentials.blend/NodeTree/Array"
+        }
+      },
+      {
+        "do": "wait",
+        "settle": 5
+      }
+    ],
+    "actions": [
+      {
+        "do": "set",
+        "owner": "D.objects['Cube'].modifiers['Array']",
+        "prop": "Offset",
+        "value": [
+          1.5,
+          0,
+          0
+        ],
+        "label": "Offset"
+      }
+    ],
+    "checks": [
+      {
+        "name": "복사본 3개가 1 m씩 떨어져 X로 8 m를 차지한다",
+        "expr": "(obj('Cube').update_tag(), C.view_layer.update()) and approx(max(v[0] for v in evaluated('Cube').bound_box) - min(v[0] for v in evaluated('Cube').bound_box), 8, 0.01)"
+      },
+      {
+        "name": "복사본 수는 그대로 3개",
+        "expr": "len(evaluated('Cube').data.vertices) == 24"
+      }
+    ],
+    "notes": "bench의 set은 노드 모디파이어 벡터 입력을 바꿔도 의존 그래프 갱신을 걸지 않아(실행으로 확인: 값은 1.5인데 평가 결과는 그대로, update_tag 뒤 7.0) 첫 검사가 화면 칸을 누를 때처럼 갱신부터 한다"
+  }
+}

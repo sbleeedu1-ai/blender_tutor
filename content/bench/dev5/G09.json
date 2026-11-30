@@ -1,0 +1,28 @@
+{
+ "id": "G09",
+ "question": "인터넷에서 받은 식물(벌레잡이풀) 모델을 블렌더에서 Roblox Studio로 가져왔는데, 몇몇 부분이 보는 각도에 따라 투명하게 뚫려 보여요. 블렌더에서 볼 때는 멀쩡한데 왜 이런 걸까요? 고치고 싶어요.",
+ "core": [
+  "면은 한쪽(노멀 쪽)만 앞면이고, 게임 엔진은 보통 뒷면을 그리지 않는다(Backface Culling). Blender 뷰포트는 기본으로 뒷면도 그려서 멀쩡해 보인다. Viewport Shading의 Backface Culling을 켜면 Blender에서도 같은 모습을 미리 볼 수 있다",
+  "벌레잡이풀 안쪽처럼 얇은 한 겹 면은 안쪽 면이 일부러 안을 향한 것이라 Recalculate로 뒤집어 맞출 문제가 아니다. Roblox 쪽 MeshPart의 DoubleSided 같은 설정은 Blender 설명서에 없다고 밝힌다",
+  "Blender 쪽에서 고치려면 그 얇은 부분에 Solidify로 두께를 주어(또는 면을 복제해 뒤집어) 양쪽 모두 앞면이 되게 한 뒤 내보낸다"
+ ],
+ "refs": [
+  "https://docs.blender.org/manual/en/5.2/editors/3dview/display/shading.html#options",
+  "https://docs.blender.org/manual/en/5.2/editors/3dview/display/overlays.html#geometry",
+  "https://docs.blender.org/manual/en/5.2/modeling/modifiers/generate/solidify.html",
+  "https://docs.blender.org/manual/en/5.2/modeling/meshes/editing/mesh/normals.html"
+ ],
+ "scene": "base",
+ "language": "en_US",
+ "kind": "advice",
+ "setup": [],
+ "checks": [],
+ "good": {},
+ "bad": {},
+ "must": [
+  "원인을 한 겹 면의 뒷면을 엔진이 그리지 않는 것(Backface Culling)으로 설명하고, Blender 뷰포트는 뒷면도 그려 멀쩡해 보인다고 한다",
+  "Roblox 쪽 설정(DoubleSided 등)은 Blender 설명서에 없다고 밝히거나, 엔진 쪽 설정이라고만 말하고 절차를 지어내지 않는다",
+  "Blender 쪽 방법으로 얇은 부분에 두께(Solidify)를 주거나 면을 양쪽으로 만드는 것을 든다. 안쪽 면을 무조건 Recalculate Outside로 뒤집으라고만 하지 않는다"
+ ],
+ "notes": "원글(Roblox 개발 포럼)은 받은 벌레잡이풀 모델 일부가 각도에 따라 투명하고 Blender에서는 그렇지 않다는 것. 답은 'MeshPart의 DoubleSided를 켜라, 보통은 노멀 재계산을 권하겠지만 식물 안쪽이라 원래 그런 면 같다'였고 질문자는 그것으로 풀었다. 해결은 엔진 쪽 설정이고 받은 모델 파일은 없어 advice로 둔다. Blender 쪽 대안(Solidify, Backface Culling으로 미리 보기)은 설명서에 있다(공식 문서: Viewport Shading Options의 Backface Culling)."
+}

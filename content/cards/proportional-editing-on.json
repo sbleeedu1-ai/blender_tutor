@@ -1,0 +1,35 @@
+{
+  "id": "proportional-editing-on",
+  "situation": ["점 하나만 옮겼는데 주변 점까지 같이 끌려와요", "옮길 때 커다란 원이 보이고 모양이 다 휘어요", "면을 올렸더니 아래쪽까지 같이 늘어나요"],
+  "search": "proportional editing O toggle falloff circle neighbors move",
+  "cause": "Proportional Editing (비례 편집)이 켜져 있다(`O`를 잘못 눌렀을 때 흔함). 켜져 있으면 고른 것 둘레의 원 안에 있는 점들도 거리에 따라 같이 움직인다.",
+  "steps": [
+    "이미 망가졌으면 `Ctrl+Z`로 되돌린다",
+    "마우스를 3D 화면에 두고 `O`를 눌러 끈다(머리줄 가운데의 과녁 모양 단추가 꺼진다)",
+    "다시 고르고 옮긴다: 예) `G` `Z` `1` `Enter`"
+  ],
+  "check": "고른 점·면만 움직이고 나머지 모양은 그대로다",
+  "not": "원의 크기는 옮기는 중 휠로 바뀐다. 일부러 부드럽게 휘게 할 때만 켠다",
+  "refs": ["https://docs.blender.org/manual/en/5.2/editors/3dview/controls/proportional_editing.html"],
+  "bench": {
+    "scene": "base",
+    "setup": [
+      {"do": "key", "keys": "Tab"},
+      {"do": "operator", "op": "mesh.subdivide", "props": {"number_cuts": 1}},
+      {"do": "set", "owner": "C.scene.tool_settings", "prop": "use_proportional_edit", "value": true},
+      {"do": "set", "owner": "C.scene.tool_settings", "prop": "proportional_size", "value": 3.0},
+      {"do": "key", "keys": "3"},
+      {"do": "select_elements", "elem": "face", "where": "z > 0.9"}
+    ],
+    "actions": [
+      {"do": "key", "keys": "O"},
+      {"do": "key", "keys": "G Z"},
+      {"do": "type", "text": "1"},
+      {"do": "key", "keys": "Enter"}
+    ],
+    "checks": [
+      {"name": "the top went up by 1", "expr": "sum(1 for v in world_verts('Cube') if approx(v.z, 2.0)) == 9"},
+      {"name": "the rest did not move", "expr": "sum(1 for v in world_verts('Cube') if approx(v.z, 0.0)) == 8 and sum(1 for v in world_verts('Cube') if approx(v.z, -1.0)) == 9"}
+    ]
+  }
+}

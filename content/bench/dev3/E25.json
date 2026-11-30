@@ -1,0 +1,129 @@
+{
+  "id": "E25",
+  "question": "블렌더로 캐릭터 만들고 팔 흔드는 모션까지 만들었어요. 이걸 유니티에 넣어서 게임에 쓸 건데, 블렌더에서 렌더(F12나 Ctrl+F12)를 돌려서 영상으로 뽑아야 유니티에서 움직이는 건가요? 렌더 안 하고 유니티로 모션 그대로 가져가려면 어떻게 해요?",
+  "core": [
+    "렌더(F12, Ctrl+F12)는 사진·영상 이미지를 뽑는 기능이라 유니티로 캐릭터 모션을 보내는 데 필요 없다. 게임 엔진은 렌더 영상이 아니라 모델·뼈대·애니메이션 데이터를 가져간다",
+    "File > Export에서 FBX(.fbx) 또는 glTF 2.0(.glb/.gltf)으로 내보내면 메시, Armature(뼈대), 키프레임으로 만든 애니메이션이 한 파일에 담긴다. 이 파일을 유니티로 가져간다",
+    "내보내기 창에서 애니메이션을 끄지 않고(FBX는 Baked Animation, glTF는 Animation 항목), 뼈대와 메시 물체가 포함되게(Selected Objects만 내보내기를 켠 경우 둘 다 골라야 함) 한다 (덧붙이면 좋음, 없어도 안 깎음)"
+  ],
+  "refs": [
+    "https://docs.blender.org/manual/en/5.2/files/import_export/fbx.html",
+    "https://docs.blender.org/manual/en/5.2/addons/scene_gltf2.html"
+  ],
+  "scene": "dv3_E25_walk_rig",
+  "language": "en_US",
+  "kind": "scene",
+  "setup": [],
+  "checks": [
+    {
+      "name": "내보낸 파일(glb/gltf/fbx)에 애니메이션이 들어 있음",
+      "expr": "any(len(gltf(p).get('animations', [])) >= 1 for p in [*OUT.glob('*.glb'), *OUT.glob('*.gltf')]) or any(b'AnimationCurve' in p.read_bytes() for p in list(OUT.glob('*.fbx')))"
+    },
+    {
+      "name": "같은 파일에 몸통 메시와 뼈대 연결(스킨)이 들어 있음",
+      "expr": "any(len(gltf(p).get('skins', [])) >= 1 and any('skin' in n for n in gltf(p)['nodes']) and len(gltf(p).get('meshes', [])) >= 1 for p in [*OUT.glob('*.glb'), *OUT.glob('*.gltf')]) or any(b'Cluster' in p.read_bytes() and b'Geometry' in p.read_bytes() for p in list(OUT.glob('*.fbx')))"
+    },
+    {
+      "name": "Blender 장면은 그대로(Body와 Rig가 남아 있고 키프레임도 그대로)",
+      "expr": "'Body' in D.objects and 'Rig' in D.objects and obj('Rig').animation_data is not None and obj('Rig').animation_data.action is not None"
+    }
+  ],
+  "good": {
+    "File > Export > glTF 2.0 기본값으로 내보내기": [
+      {
+        "do": "operator",
+        "op": "export_scene.gltf",
+        "props": {
+          "filepath": "character.glb"
+        }
+      }
+    ],
+    "File > Export > FBX 기본값으로 내보내기": [
+      {
+        "do": "operator",
+        "op": "export_scene.fbx",
+        "props": {
+          "filepath": "character.fbx"
+        }
+      }
+    ],
+    "뼈대와 몸통을 모두 고르고 Selected Objects로 FBX 내보내기": [
+      {
+        "do": "select_objects",
+        "names": [
+          "Body",
+          "Rig"
+        ],
+        "active": "Rig"
+      },
+      {
+        "do": "operator",
+        "op": "export_scene.fbx",
+        "props": {
+          "filepath": "character_sel.fbx",
+          "use_selection": true
+        },
+        "labels": {
+          "use_selection": "Selected Objects"
+        }
+      }
+    ]
+  },
+  "bad": {
+    "Render > Render Animation만 돌림(Ctrl+F12)": [
+      {
+        "do": "operator",
+        "op": "render.render",
+        "props": {
+          "animation": true
+        }
+      }
+    ],
+    "glTF 내보내기에서 Animation 끔": [
+      {
+        "do": "operator",
+        "op": "export_scene.gltf",
+        "props": {
+          "filepath": "character.glb",
+          "export_animations": false
+        },
+        "labels": {
+          "export_animations": "Animation"
+        }
+      }
+    ],
+    "FBX 내보내기에서 Baked Animation 끔": [
+      {
+        "do": "operator",
+        "op": "export_scene.fbx",
+        "props": {
+          "filepath": "character.fbx",
+          "bake_anim": false
+        },
+        "labels": {
+          "bake_anim": "Baked Animation"
+        }
+      }
+    ],
+    "Body만 골라 Selected Objects로 glTF 내보내기": [
+      {
+        "do": "select_objects",
+        "names": [
+          "Body"
+        ]
+      },
+      {
+        "do": "operator",
+        "op": "export_scene.gltf",
+        "props": {
+          "filepath": "character.glb",
+          "use_selection": true
+        },
+        "labels": {
+          "use_selection": "Selected Objects"
+        }
+      }
+    ]
+  },
+  "notes": "장면: 원기둥 몸통(Body)이 뼈 2개(Lower, Upper)인 Rig에 자동 가중치로 묶여 있고 Upper가 24프레임 동안 한 번 굽혔다 펴지는 키프레임이 있다. 아직 내보낸 파일이 없다. 사용자의 목표는 유니티가 읽을 파일에 메시·뼈대·애니메이션이 모두 들어가는 것이라 파일 내용을 잰다: glTF는 JSON의 animations·skins·skin을 가진 노드, FBX(이진)는 AnimationCurve·Cluster(스킨) 이름이 파일에 평문으로 있는지(기본 내보내기로 실행해 확인). 렌더만 돌리면 이미지 파일만 생기고 내보낸 파일이 없어 실패한다. 세 번째 검사는 장면에서 물체·키프레임이 지워지지 않았는지 보는 보조 검사다."
+}

@@ -1,0 +1,171 @@
+{
+  "id": "E02",
+  "question": "가로로 엄청 넓은 벽 같은 메시를 편집 모드로 열었어요. 이 중에서 높이(Z)가 똑같은 점들만 한 줄로 전부 선택하고 싶은데, 너무 넓어서 마우스로 드래그해서 고르면 정확하게 안 고르게 돼요. 같은 높이의 점만 정확하게 한 번에 고르는 방법이 있나요?",
+  "core": [
+    "한 줄의 점 하나를 클릭해 활성 점으로 만든 뒤 Select > Select Side of Active를 쓰고, 왼쪽 아래 Adjust Last Operation 패널(또는 F9)에서 Axis를 Z, Aligned Axis로 하면 활성 점과 높이가 같은 점이 모두 골라진다",
+    "그 밖에 앞(Front, 숫자패드 1) 정사영 보기에서 그 줄만 상자 선택하거나, 줄의 선 하나를 Alt + 클릭해 고리로 고르는 방법도 같은 결과다 (덧붙이면 좋음, 없어도 안 깎음)"
+  ],
+  "refs": [
+    "https://docs.blender.org/manual/en/5.2/modeling/meshes/selecting/side_of_active.html",
+    "https://docs.blender.org/manual/en/5.2/modeling/meshes/selecting/loops.html"
+  ],
+  "scene": "dv3_E02_wide_row",
+  "language": "en_US",
+  "kind": "scene",
+  "setup": [],
+  "checks": [
+    {
+      "name": "편집 모드 그대로",
+      "expr": "mode == 'EDIT_MESH'"
+    },
+    {
+      "name": "한 높이의 점 41개가 전부, 다른 점은 하나도 없음",
+      "expr": "(lambda s: len(s) == 41 and max(v.z for v in s) - min(v.z for v in s) < 1e-4)(selected_verts('Wall'))"
+    },
+    {
+      "name": "메시 그대로(점 246, 면 200)",
+      "expr": "len(obj('Wall').data.vertices) == 246 and len(obj('Wall').data.polygons) == 200"
+    }
+  ],
+  "good": {
+    "점 하나 클릭 → Select Side of Active, 축 Z·Align": [
+      {
+        "do": "click",
+        "at": [
+          -5,
+          0,
+          3
+        ]
+      },
+      {
+        "do": "search",
+        "name": "Select Side of Active"
+      },
+      {
+        "do": "redo",
+        "props": {
+          "axis": "Z",
+          "sign": "ALIGN"
+        },
+        "labels": {
+          "axis": "Axis",
+          "sign": "Side of Active"
+        }
+      }
+    ],
+    "한 줄의 선을 Alt+클릭(고리 선택)": [
+      {
+        "do": "click",
+        "at": [
+          -4.5,
+          0,
+          3
+        ],
+        "mods": [
+          "Alt"
+        ]
+      }
+    ],
+    "앞 정사영 보기에서 그 줄만 상자 선택": [
+      {
+        "do": "drag",
+        "from": [
+          -21,
+          0,
+          3.25
+        ],
+        "to": [
+          21,
+          0,
+          2.75
+        ]
+      }
+    ],
+    "맨 아래 줄(z=0)의 선을 Alt+클릭": [
+      {
+        "do": "click",
+        "at": [
+          -4.5,
+          0,
+          0
+        ],
+        "mods": [
+          "Alt"
+        ]
+      }
+    ]
+  },
+  "bad": {
+    "점 하나만 클릭": [
+      {
+        "do": "click",
+        "at": [
+          -5,
+          0,
+          3
+        ]
+      }
+    ],
+    "Select Side of Active를 Z·Positive로(위쪽 전부)": [
+      {
+        "do": "click",
+        "at": [
+          -5,
+          0,
+          3
+        ]
+      },
+      {
+        "do": "search",
+        "name": "Select Side of Active"
+      },
+      {
+        "do": "redo",
+        "props": {
+          "axis": "Z",
+          "sign": "POS"
+        },
+        "labels": {
+          "axis": "Axis",
+          "sign": "Side of Active"
+        }
+      }
+    ],
+    "A로 전부 선택": [
+      {
+        "do": "key",
+        "keys": "A"
+      }
+    ],
+    "점 하나 클릭 뒤 Ctrl+L(이어진 것 전부)": [
+      {
+        "do": "click",
+        "at": [
+          -5,
+          0,
+          3
+        ]
+      },
+      {
+        "do": "key",
+        "keys": "Ctrl+L"
+      }
+    ],
+    "왼쪽 절반만 상자 선택": [
+      {
+        "do": "drag",
+        "from": [
+          -21,
+          0,
+          3.25
+        ],
+        "to": [
+          0.5,
+          0,
+          2.75
+        ]
+      }
+    ]
+  },
+  "notes": "장면: x -20~20(1칸), z 0~5(1칸)의 납작한 벽(점 41x6=246, 면 200), 편집 모드 점 선택, 3D View는 Front 정사영으로 전체 폭이 보임. 결과는 고른 점이 z=3 줄의 41개와 정확히 같은지로 잰다(다른 올바른 길인 Alt+클릭 고리, 상자 선택도 통과). 원글(Stack Exchange)의 답은 Select > Select Side of Active, Aligned Axis Z. Axis·Side 옵션 이름은 실행으로 확인한 mesh.select_axis(axis, sign). 질문이 어느 높이인지 정하지 않으므로 어느 줄이든 한 줄 41개 전부면 통과한다(11-27, 전에는 z=3 줄만 맞음으로 봤다)."
+}

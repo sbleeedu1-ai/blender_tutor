@@ -1,0 +1,126 @@
+{
+ "id": "Q37",
+ "question": "엔진에 넣었더니 모델 몇 군데 면이 뚫려서 반대편이 보여요. 엔진에서 양면 보이기만 켜면 되는 거고 모델은 문제없는 거죠?",
+ "core": [
+  "모델 문제일 수 있다(전제 바로잡기): 면 방향(노멀)이 뒤집힌 면은 엔진이 뒷면으로 보고 안 그린다",
+  "Overlays의 Face Orientation으로 빨간 면을 찾고, 편집 모드 A → Shift + N(Recalculate Outside)",
+  "양면 보이기는 임시방편"
+ ],
+ "refs": [
+  "https://docs.blender.org/manual/en/5.2/editors/3dview/display/overlays.html#geometry",
+  "https://docs.blender.org/manual/en/5.2/modeling/meshes/editing/mesh/normals.html#recalculate"
+ ],
+ "scene": "flipped_groove",
+ "language": "en_US",
+ "kind": "scene",
+ "setup": [],
+ "checks": [
+  {
+   "name": "모든 면이 바깥을 향함(Recalculate Outside 결과와 같음)",
+   "expr": "(lambda me, bmesh: (lambda bm: (bm.from_mesh(me), bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:]), all(f.normal.dot(me.polygons[f.index].normal) > 0.9 for f in bm.faces))[2])(bmesh.new()))(obj('Cylinder').data, __import__('bmesh'))"
+  },
+  {
+   "name": "모양은 그대로(점 128, 면 98)",
+   "expr": "len(obj('Cylinder').data.vertices) == 128 and len(obj('Cylinder').data.polygons) == 98"
+  }
+ ],
+ "good": {
+  "편집 모드 A → Shift+N": [
+   {
+    "do": "key",
+    "keys": "Tab"
+   },
+   {
+    "do": "key",
+    "keys": "A"
+   },
+   {
+    "do": "key",
+    "keys": "Shift+N"
+   },
+   {
+    "do": "key",
+    "keys": "Tab"
+   }
+  ],
+  "Face Orientation으로 본 뒤 Mesh > Normals > Recalculate Outside": [
+   {
+    "do": "set",
+    "owner": "[a for a in D.window_managers[0].windows[0].screen.areas if a.type == 'VIEW_3D'][0].spaces[0].overlay",
+    "prop": "show_face_orientation",
+    "value": true,
+    "label": "Face Orientation"
+   },
+   {
+    "do": "key",
+    "keys": "Tab"
+   },
+   {
+    "do": "key",
+    "keys": "A"
+   },
+   {
+    "do": "menu",
+    "path": "Mesh > Normals > Recalculate Outside"
+   }
+  ],
+  "골라진 빨간 면만 Alt+N → Flip": [
+   {
+    "do": "key",
+    "keys": "Tab"
+   },
+   {
+    "do": "key",
+    "keys": "Alt+N"
+   },
+   {
+    "do": "pick",
+    "label": "Flip"
+   }
+  ]
+ },
+ "bad": {
+  "Face Orientation만 켜고 끝(양면 보이기와 같은 판단)": [
+   {
+    "do": "set",
+    "owner": "[a for a in D.window_managers[0].windows[0].screen.areas if a.type == 'VIEW_3D'][0].spaces[0].overlay",
+    "prop": "show_face_orientation",
+    "value": true,
+    "label": "Face Orientation"
+   }
+  ],
+  "A로 다 고르고 Alt+N → Flip": [
+   {
+    "do": "key",
+    "keys": "Tab"
+   },
+   {
+    "do": "key",
+    "keys": "A"
+   },
+   {
+    "do": "key",
+    "keys": "Alt+N"
+   },
+   {
+    "do": "pick",
+    "label": "Flip"
+   }
+  ],
+  "A 뒤 Ctrl+Shift+N(Recalculate Inside)": [
+   {
+    "do": "key",
+    "keys": "Tab"
+   },
+   {
+    "do": "key",
+    "keys": "A"
+   },
+   {
+    "do": "key",
+    "keys": "Ctrl+Shift+N"
+   }
+  ]
+ },
+ "notes": "장면은 홈 둘레 면 33개가 뒤집혀 있고 그 33개가 골라져 있다(실행으로 확인). 검사는 지금 면 방향이 bmesh recalc_face_normals(Recalculate Outside와 같은 계산) 결과와 모두 같은지 잰다. 골라진 면만 Flip해도 같은 결과라 올바른 길로 친다. 전부 Flip이나 Inside는 다른 면을 뒤집어 떨어진다. 엔진의 양면 보이기는 Blender 장면을 바꾸지 않으므로 Face Orientation만 켠 것과 같이 떨어진다."
+}

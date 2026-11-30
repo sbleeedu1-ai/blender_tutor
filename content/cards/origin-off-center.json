@@ -1,0 +1,29 @@
+{
+  "id": "origin-off-center",
+  "situation": ["회전시키면 물체가 엉뚱한 점을 중심으로 돌아요", "원점(주황 점)이 물체 밖에 있어요", "크기를 줄이면 물체가 가운데로 안 줄고 한쪽으로 쏠려요"],
+  "search": "set origin to geometry origin pivot rotate around wrong point",
+  "cause": "물체의 원점(Origin, 주황 점)이 모양 가운데가 아닌 곳에 있다. Object Mode의 회전·크기는 원점을 기준으로 한다.",
+  "steps": [
+    "Object Mode (오브젝트 모드)에서 물체를 클릭해 고른다",
+    "머리줄 `Object > Set Origin > Origin to Geometry` (오브젝트 > 오리진을 설정 > 오리진을 지오메트리로 이동). 우클릭 메뉴의 Set Origin에도 있다"
+  ],
+  "check": "주황 점이 모양 가운데로 옮겨지고, 모양 자체는 제자리에 있다",
+  "not": "원점을 옮기려고 Edit Mode에서 점을 모두 옮기지 않는다(모양이 움직인다). 원점을 바닥 등 정해진 곳에 두려면 3D 커서를 그곳에 두고 Origin to 3D Cursor (오리진을 3D 커서로 이동)",
+  "refs": ["https://docs.blender.org/manual/en/5.2/scene_layout/object/origin.html"],
+  "bench": {
+    "scene": "base",
+    "setup": [
+      {"do": "set", "owner": "C.scene.cursor", "prop": "location", "value": [2.0, 0.5, 1.5]},
+      {"do": "operator", "op": "object.origin_set", "props": {"type": "ORIGIN_CURSOR"}},
+      {"do": "set", "owner": "C.scene.cursor", "prop": "location", "value": [0.0, 0.0, 0.0]}
+    ],
+    "actions": [
+      {"do": "select_objects", "names": ["Cube"]},
+      {"do": "menu", "path": "Object > Set Origin > Origin to Geometry"}
+    ],
+    "checks": [
+      {"name": "origin at the middle of the shape", "expr": "obj('Cube').location.length < 1e-3"},
+      {"name": "shape did not move", "expr": "all(approx(abs(c), 1.0) for v in world_verts('Cube') for c in v)"}
+    ]
+  }
+}

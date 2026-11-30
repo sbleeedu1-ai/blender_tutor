@@ -1,0 +1,30 @@
+{
+  "id": "shade-smooth-faceted",
+  "situation": ["원기둥이 매끈하지 않고 각진 면이 다 보여요", "구를 만들었는데 표면이 울퉁불퉁 각져 보여요", "Shade Smooth를 했더니 윗면 가장자리가 얼룩져 보여요"],
+  "search": "shade smooth shade auto smooth by angle faceted flat shading",
+  "cause": "새로 만든 메시는 면마다 따로 빛을 받는 Flat 표시다. 점을 늘리지 않아도 표시만 매끈하게 바꿀 수 있다. 다만 전부 매끈하게 하면 원기둥 뚜껑처럼 꺾여야 할 모서리까지 뭉개져 보인다.",
+  "steps": [
+    "Object Mode (오브젝트 모드)에서 물체를 클릭해 고른다",
+    "머리줄 `Object > Shade Auto Smooth` (오브젝트 > 쉐이드 자동 스무스). 우클릭 메뉴에도 있다. 30°보다 덜 꺾인 곳만 매끈해지고 뚜껑 가장자리는 각이 살아 있다",
+    "꺾이는 기준을 바꾸려면 왼쪽 아래 패널이나 모디파이어 칸의 Smooth By Angle (스무드 바이 앵글함) Angle (각도) 값을 바꾼다",
+    "구처럼 꺾인 곳이 없는 물체는 `Object > Shade Smooth` (셰이드 스무스)만 해도 된다"
+  ],
+  "check": "옆면은 매끈하게 보이고, 뚜껑과 옆면이 만나는 모서리는 또렷하게 남는다",
+  "not": "Blender 4.1부터 Object Data의 Auto Smooth 칸은 없다. 매끈하게 하려고 Subdivision을 더하면 모양이 바뀌고 무거워진다",
+  "refs": ["https://docs.blender.org/manual/en/5.2/scene_layout/object/editing/shading.html", "https://docs.blender.org/manual/en/5.2/modeling/modifiers/normals/smooth_by_angle.html"],
+  "bench": {
+    "scene": "base",
+    "setup": [
+      {"do": "operator", "op": "mesh.primitive_cylinder_add", "props": {"location": [3.0, 0.0, 0.0]}}
+    ],
+    "actions": [
+      {"do": "select_objects", "names": ["Cylinder"]},
+      {"do": "menu", "path": "Object > Shade Auto Smooth"}
+    ],
+    "checks": [
+      {"name": "sides look smooth", "expr": "(lambda me: all((me.corner_normals[i].vector - p.normal).length > 0.01 for p in me.polygons if abs(p.normal.z) < 0.1 for i in p.loop_indices))(evaluated('Cylinder').data)"},
+      {"name": "cap edges stay sharp", "expr": "(lambda me: all((me.corner_normals[i].vector - p.normal).length < 1e-3 for p in me.polygons if abs(p.normal.z) > 0.9 for i in p.loop_indices))(evaluated('Cylinder').data)"},
+      {"name": "shape not changed", "expr": "len(evaluated('Cylinder').data.vertices) == 64"}
+    ]
+  }
+}

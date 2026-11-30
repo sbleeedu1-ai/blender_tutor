@@ -1,0 +1,83 @@
+{
+  "id": "render-resolution-save",
+  "situation": [
+    "렌더 그림을 정사각형 1080으로 뽑고 싶어요",
+    "F12로 렌더한 그림을 파일로 저장하는 법을 모르겠어요",
+    "렌더 크기는 어디서 바꿔요"
+  ],
+  "search": "render resolution x y output properties format save render image save as png",
+  "cause": "렌더 그림의 크기는 Output Properties의 Format 패널 Resolution이 정한다(기본 1920 x 1080, 100%). `F12`로 렌더한 그림은 저절로 파일이 되지 않고 렌더 창에서 따로 저장해야 한다.",
+  "steps": [
+    "Properties(속성) 창의 Output Properties(출력 프로퍼티스) 탭(프린터 아이콘)을 연다",
+    "`Format`(형식) 패널의 `Resolution X`(해상도 X)와 `Resolution Y`(해상도 Y)에 원하는 크기를 넣는다(예 `1080`, `1080`). 그 아래 `%`가 100인지 본다",
+    "`F12`(머리줄 `Render`(렌더) > `Render Image`(이미지를 렌더))로 렌더한다",
+    "렌더 창 머리줄의 `Image`(이미지) > `Save As`(다른 이름으로 저장)를 눌러 폴더와 파일 이름을 정하고 저장 단추를 누른다"
+  ],
+  "check": "저장한 그림 파일이 정한 크기(예 1080 x 1080)로 열린다",
+  "not": "Resolution의 `%`가 50이면 그림이 절반 크기로 나온다. 렌더 창을 그냥 닫으면 그림은 저장되지 않는다",
+  "refs": [
+    "https://docs.blender.org/manual/en/5.2/render/output/properties/format.html",
+    "https://docs.blender.org/manual/en/5.2/render/output/introduction.html"
+  ],
+  "bench": {
+    "scene": "base",
+    "setup": [],
+    "actions": [
+      {
+        "do": "set",
+        "owner": "C.scene.render",
+        "prop": "resolution_x",
+        "value": 1080,
+        "label": "Resolution X"
+      },
+      {
+        "do": "set",
+        "owner": "C.scene.render",
+        "prop": "resolution_y",
+        "value": 1080,
+        "label": "Resolution Y"
+      },
+      {
+        "do": "operator",
+        "op": "render.render",
+        "label": "Render Image"
+      },
+      {
+        "do": "set",
+        "owner": "next(a for a in C.window.screen.areas if a.type == 'DOPESHEET_EDITOR')",
+        "prop": "type",
+        "value": "IMAGE_EDITOR"
+      },
+      {
+        "do": "set",
+        "owner": "next(a for a in C.window.screen.areas if a.type == 'IMAGE_EDITOR').spaces[0]",
+        "prop": "image",
+        "value": {
+          "id": "images",
+          "name": "Render Result"
+        }
+      },
+      {
+        "do": "operator",
+        "op": "image.save_as",
+        "image": "Render Result",
+        "props": {
+          "filepath": "render_1080.png"
+        },
+        "label": "Save As",
+        "area": "IMAGE_EDITOR"
+      }
+    ],
+    "checks": [
+      {
+        "name": "실행 폴더에 렌더 그림 파일이 1080 x 1080으로 저장됐다",
+        "expr": "(lambda im: tuple(im.size) == (1080, 1080))(D.images.load(str(newest('*.png')), check_existing=False))"
+      },
+      {
+        "name": "장면의 렌더 크기도 1080 x 1080이다",
+        "expr": "C.scene.render.resolution_x == 1080 and C.scene.render.resolution_y == 1080 and C.scene.render.resolution_percentage == 100"
+      }
+    ],
+    "note": "F12 opens the render in a new window, which the bench cannot reach; render.render runs the render and the two set actions stand for the window showing Render Result in an Image Editor (no user step), so Image > Save As runs there."
+  }
+}

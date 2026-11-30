@@ -1,0 +1,206 @@
+{
+  "id": "E09",
+  "question": "눈썹을 만들려고 납작한 쐐기 모양으로 대충 모델링하고 Subdivision Surface를 걸었어요. 그런데 눈썹 윗선이 전부 둥글게 뭉개져서 눈썹처럼 날카로운 선이 안 나와요. 윗쪽 모서리 하나만 더 뾰족하게 살리고 나머지는 부드럽게 두려면 어떻게 해야 해요?",
+  "core": [
+    "Subdivision Surface는 모서리를 부드럽게 깎기 때문에 뭉개지는 것이 정상이다(고장이 아니다)",
+    "편집 모드에서 날카롭게 남길 윗쪽 모서리를 고르고 Shift + E(Edge > Edge Crease)로 크리스(Crease) 값을 1로 올리면 서브디비전 뒤에도 그 선이 훨씬 날카롭게 남는다",
+    "나머지 모서리는 크리스를 주지 않으니 그대로 부드럽다. Mark Sharp는 보이는 음영의 날카로움이지 서브디비전 모양을 날카롭게 만들지 않는다 (덧붙이면 좋음, 없어도 안 깎음)"
+  ],
+  "refs": [
+    "https://docs.blender.org/manual/en/5.2/modeling/meshes/editing/edge/edge_crease.html",
+    "https://docs.blender.org/manual/en/5.2/modeling/modifiers/generate/subdivision_surface.html"
+  ],
+  "scene": "dv3_E09_brow_ridge",
+  "language": "en_US",
+  "kind": "scene",
+  "setup": [],
+  "checks": [
+    {
+      "name": "서브디비전 모양에서 윗선이 날카롭게 남음(가장 높은 점이 0.12 넘음: 그냥 서브디비전은 0.094)",
+      "expr": "((lambda e: (lambda me: max(v.co.z for v in me.vertices))(e.to_mesh()))(evaluated('Brow'))) > 0.12"
+    },
+    {
+      "name": "원래 메시의 윗선 높이 0.15가 그대로이고(점 수는 안 따짐: 보조 에지 루프 허용) Subdivision 모디파이어(레벨 2)·크기 그대로",
+      "expr": "approx(max(v.co.z for v in obj('Brow').data.vertices), 0.15, 1e-4) and 'Subdivision' in obj('Brow').modifiers and obj('Brow').modifiers['Subdivision'].levels == 2 and all(approx(s, 1.0, 1e-4) for s in obj('Brow').scale)"
+    },
+    {
+      "name": "아랫면 가장자리는 계속 부드러움(아랫변이 원래 폭 0.15보다 안쪽으로 깎임)",
+      "expr": "(lambda e: (lambda me: max(abs(v.co.y) for v in me.vertices) < 0.149)(e.to_mesh()))(evaluated('Brow'))"
+    }
+  ],
+  "good": {
+    "편집 모드에서 윗선을 고르고 Shift+E, 1, Enter": [
+      {
+        "do": "key",
+        "keys": "Tab"
+      },
+      {
+        "do": "select_elements",
+        "elem": "edge",
+        "where": "abs(x) < 0.01 and abs(y) < 0.01 and abs(z - 0.15) < 0.01"
+      },
+      {
+        "do": "key",
+        "keys": "Shift+E"
+      },
+      {
+        "do": "type",
+        "text": "1"
+      },
+      {
+        "do": "key",
+        "keys": "Enter"
+      },
+      {
+        "do": "key",
+        "keys": "Tab"
+      }
+    ],
+    "윗선을 고르고 Edge > Edge Crease 메뉴 → 1": [
+      {
+        "do": "key",
+        "keys": "Tab"
+      },
+      {
+        "do": "select_elements",
+        "elem": "edge",
+        "where": "abs(x) < 0.01 and abs(y) < 0.01 and abs(z - 0.15) < 0.01"
+      },
+      {
+        "do": "menu",
+        "path": "Edge > Edge Crease"
+      },
+      {
+        "do": "type",
+        "text": "1"
+      },
+      {
+        "do": "key",
+        "keys": "Enter"
+      },
+      {
+        "do": "key",
+        "keys": "Tab"
+      }
+    ],
+    "윗선 가운데에 Ctrl+R로 보조 루프를 넣고 윗선 두 조각에 Shift+E 1": [
+      {
+        "do": "key",
+        "keys": "Tab"
+      },
+      {
+        "do": "hover",
+        "at": [
+          0,
+          0.15,
+          0
+        ]
+      },
+      {
+        "do": "key",
+        "keys": "Ctrl+R"
+      },
+      {
+        "do": "key",
+        "keys": "LEFTMOUSE"
+      },
+      {
+        "do": "key",
+        "keys": "RIGHTMOUSE"
+      },
+      {
+        "do": "select_elements",
+        "elem": "edge",
+        "where": "abs(y) < 0.01 and abs(z - 0.15) < 0.01"
+      },
+      {
+        "do": "key",
+        "keys": "Shift+E"
+      },
+      {
+        "do": "type",
+        "text": "1"
+      },
+      {
+        "do": "key",
+        "keys": "Enter"
+      },
+      {
+        "do": "key",
+        "keys": "Tab"
+      }
+    ]
+  },
+  "bad": {
+    "윗선을 Mark Sharp로 표시": [
+      {
+        "do": "key",
+        "keys": "Tab"
+      },
+      {
+        "do": "select_elements",
+        "elem": "edge",
+        "where": "abs(x) < 0.01 and abs(y) < 0.01 and abs(z - 0.15) < 0.01"
+      },
+      {
+        "do": "menu",
+        "path": "Edge > Mark Sharp"
+      },
+      {
+        "do": "key",
+        "keys": "Tab"
+      }
+    ],
+    "Subdivision Levels만 올리기": [
+      {
+        "do": "set",
+        "owner": "D.objects['Brow'].modifiers['Subdivision']",
+        "prop": "levels",
+        "value": 4,
+        "label": "Levels Viewport"
+      }
+    ],
+    "물체 Z 크기를 키워 높이 맞추기": [
+      {
+        "do": "key",
+        "keys": "S Z"
+      },
+      {
+        "do": "type",
+        "text": "2"
+      },
+      {
+        "do": "key",
+        "keys": "Enter"
+      }
+    ],
+    "크리스를 줘서 Crease 0.3만": [
+      {
+        "do": "key",
+        "keys": "Tab"
+      },
+      {
+        "do": "select_elements",
+        "elem": "edge",
+        "where": "abs(x) < 0.01 and abs(y) < 0.01 and abs(z - 0.15) < 0.01"
+      },
+      {
+        "do": "key",
+        "keys": "Shift+E"
+      },
+      {
+        "do": "type",
+        "text": "0.3"
+      },
+      {
+        "do": "key",
+        "keys": "Enter"
+      },
+      {
+        "do": "key",
+        "keys": "Tab"
+      }
+    ]
+  },
+  "notes": "장면: 높이 0.15, 폭 0.3, 길이 2의 쐐기(점 6, 면 5)에 Subdivision Surface 레벨 2. 서브디비전 뒤 가장 높은 점이 0.15에서 0.094로 낮아진다(실행으로 확인). 같은 윗선에 크리스 1을 주면 0.13으로 올라간다(레벨 2에서는 크리스 1도 완전한 각은 아니다). 원글(Blender Artists)은 눈썹을 어떻게 조각·모델링하느냐는 막연한 질문이고 답은 눈썹 모서리를 Mark Sharp로 날카롭게 하고 서브디비전을 쓴다, 또는 Edge Crease(원글 답이 같이 든 것)였다. 이 문항은 그 답 중 '서브디비전 뒤에도 눈썹 윗선을 날카롭게'만 따로 뽑은 것이다. Mark Sharp가 서브디비전 모양에 먹지 않는 것은 검사로 확인했다(bad에서 실패). 검토 뒤: 원래 메시 검사에서 점 6개 조건을 빼 보조 에지 루프(Ctrl+R)를 쓴 길도 통과하게 했고 그 길을 good에 더했다."
+}

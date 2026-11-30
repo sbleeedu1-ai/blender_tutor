@@ -1,0 +1,102 @@
+{
+  "id": "E05",
+  "question": "카툰 느낌 외곽선을 만들려고 튜토리얼대로 했어요. 물체에 재질을 두 개 주고 외곽선용 검은 재질을 뒤 칸에 넣었고, Solidify 모디파이어에서 Flip Normals를 켜고 Material Offset을 1로 했고, 검은 재질에는 Backface Culling도 켰어요. 그런데 화면에도 렌더에도 검은 외곽선이 전혀 안 보여요. 뭘 빼먹은 걸까요?",
+  "core": [
+    "Solidify의 Thickness가 너무 작아서(0.002 m) 외곽선 껍질이 거의 안 보일 만큼 얇은 것이 원인이다. 설정 자체는 맞다",
+    "Solidify의 Thickness를 물체 크기에 맞게 더 키우면(예: 0.03 정도) 외곽선이 나타난다",
+    "Even Thickness를 켠 채 두껍게 하면 뾰족하게 튀어나온 점이 생길 수 있어 그럴 땐 Even Thickness를 끈다 (덧붙이면 좋음, 없어도 안 깎음)"
+  ],
+  "refs": [
+    "https://docs.blender.org/manual/en/5.2/modeling/modifiers/generate/solidify.html",
+    "https://docs.blender.org/manual/en/5.2/render/eevee/material_settings.html#material-settings"
+  ],
+  "scene": "dv3_E05_thin_outline",
+  "language": "en_US",
+  "kind": "scene",
+  "setup": [],
+  "checks": [
+    {
+      "name": "렌더에서 노란 공 둘레에 검은 외곽선이 보임(평균 밝기 0.66 아래)이고 공의 노란색은 그대로(r-b 0.15 넘음)",
+      "expr": "(lambda s: s['luma'] < 0.66 and s['rgb'][0] - s['rgb'][2] > 0.15)(render_stats())"
+    },
+    {
+      "name": "공 모양·Solidify 그대로 있음(점 1106, 면 1152, 모디파이어 Solidify)",
+      "expr": "len(obj('Ball').data.vertices) == 1106 and len(obj('Ball').data.polygons) == 1152 and 'Solidify' in obj('Ball').modifiers and obj('Ball').modifiers['Solidify'].use_flip_normals and D.materials['Outline'].use_backface_culling"
+    }
+  ],
+  "good": {
+    "Solidify Thickness를 0.03으로": [
+      {
+        "do": "set",
+        "owner": "D.objects['Ball'].modifiers['Solidify']",
+        "prop": "thickness",
+        "value": 0.03,
+        "label": "Thickness"
+      }
+    ],
+    "Thickness 0.03에 Even Thickness 끄기": [
+      {
+        "do": "set",
+        "owner": "D.objects['Ball'].modifiers['Solidify']",
+        "prop": "thickness",
+        "value": 0.03,
+        "label": "Thickness"
+      },
+      {
+        "do": "set",
+        "owner": "D.objects['Ball'].modifiers['Solidify']",
+        "prop": "use_even_offset",
+        "value": false,
+        "label": "Even Thickness"
+      }
+    ],
+    "Thickness를 0.06으로": [
+      {
+        "do": "set",
+        "owner": "D.objects['Ball'].modifiers['Solidify']",
+        "prop": "thickness",
+        "value": 0.06,
+        "label": "Thickness"
+      }
+    ]
+  },
+  "bad": {
+    "Even Thickness만 끄기(두께는 그대로)": [
+      {
+        "do": "set",
+        "owner": "D.objects['Ball'].modifiers['Solidify']",
+        "prop": "use_even_offset",
+        "value": false,
+        "label": "Even Thickness"
+      }
+    ],
+    "Outline 재질 Backface Culling을 끄기": [
+      {
+        "do": "set",
+        "owner": "D.materials['Outline']",
+        "prop": "use_backface_culling",
+        "value": false,
+        "label": "Backface Culling"
+      }
+    ],
+    "Viewport Shading의 Backface Culling 켜기": [
+      {
+        "do": "set",
+        "owner": "[a for a in D.screens['Layout'].areas if a.type == 'VIEW_3D'][0].spaces[0].shading",
+        "prop": "show_backface_culling",
+        "value": true,
+        "label": "Backface Culling"
+      }
+    ],
+    "Offset을 -1로": [
+      {
+        "do": "set",
+        "owner": "D.objects['Ball'].modifiers['Solidify']",
+        "prop": "offset",
+        "value": -1.0,
+        "label": "Offset"
+      }
+    ]
+  },
+  "notes": "장면: 노란 공 Ball(Body)과 검은 Outline 재질(Backface Culling 켬)을 Solidify(Flip Normals 켬, Material Offset 1, Even Thickness 켬)로 얹은 뒤집힌 껍질 외곽선인데 Thickness가 0.002라 안 보인다. 카메라 3.3 m, 회색 월드, EEVEE 렌더. 렌더 평균 밝기(실행으로 잼, 25%): 두께 0.002는 0.666, 0.01은 0.659, 0.03은 0.650, 0.06은 0.636, Outline Culling을 끄면 0.293(공이 검게 덮임, r-b 0). 검토 뒤 문턱을 0.66으로 올렸다: 두께 0.01도 전체 해상도 렌더에서 외곽선이 뚜렷이 보이는 것을 눈으로 확인했다(0.002는 0.666으로 여전히 실패)(문턱은 어림이라 나중에 깨지면 조정). 원글(4.4, Blender Artists)의 해결은 Thickness가 너무 작았던 것과 Even Thickness 끄기였고, 질문자가 Backface Culling 위치를 몰랐던 단계는 문항에 넣지 않았다."
+}

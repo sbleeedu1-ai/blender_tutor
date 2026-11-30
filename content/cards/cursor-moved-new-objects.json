@@ -1,0 +1,30 @@
+{
+  "id": "cursor-moved-new-objects",
+  "situation": ["새 물체를 추가하면 엉뚱한 곳에 생겨요", "Shift+A로 만든 물체가 가운데가 아니라 옆에 나와요", "빨간 흰 동그라미가 다른 데로 가 버렸어요"],
+  "search": "3d cursor moved new objects added at cursor location snap cursor to world origin shift s shift c",
+  "cause": "새 물체는 3D Cursor (3D 커서, 빨강·흰 줄무늬 동그라미)가 있는 자리에 생긴다. 화면을 `Shift + 우클릭`하면 커서가 그 자리로 옮겨진다.",
+  "steps": [
+    "마우스를 3D 화면 위에 두고 `Shift + S`를 눌러 Snap (스냅) 파이 메뉴를 연다",
+    "Cursor to World Origin (커서를 월드 오리진에 스냅)을 고른다. 머리줄 `Object > Snap > Cursor to World Origin` (오브젝트 > 스냅 > 커서를 월드 오리진에 스냅)과 같다",
+    "`Shift + A`로 새 물체를 추가한다(예: Mesh > UV Sphere (메시 > UV 구체))"
+  ],
+  "check": "커서가 바닥 격자 가운데(월드 원점)로 돌아오고, 새 물체가 그 자리에 생긴다",
+  "not": "이미 만든 물체를 커서 자리로 옮기려면 `Shift + S` > Selection to Cursor (선택을 커서에 스냅). `Shift + C`도 커서를 원점에 두지만 화면을 모든 물체에 맞춰 다시 잡는다",
+  "refs": ["https://docs.blender.org/manual/en/5.2/editors/3dview/3d_cursor.html"],
+  "bench": {
+    "scene": "base",
+    "setup": [
+      {"do": "set", "owner": "C.scene.cursor", "prop": "location", "value": [3, 2, 1]}
+    ],
+    "actions": [
+      {"do": "key", "keys": "Shift+S"},
+      {"do": "pick", "label": "Cursor to World Origin"},
+      {"do": "key", "keys": "Shift+A"},
+      {"do": "pick", "label": "Mesh > UV Sphere"}
+    ],
+    "checks": [
+      {"name": "3D 커서가 월드 원점에 있다", "expr": "C.scene.cursor.location.length < 1e-4"},
+      {"name": "새 물체가 원점에 생겼다", "expr": "any(o.name not in ('Cube', 'Camera', 'Light') and o.location.length < 1e-4 for o in D.objects)"}
+    ]
+  }
+}

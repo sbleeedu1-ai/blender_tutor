@@ -1,0 +1,92 @@
+{
+ "id": "Q24",
+ "question": "책(4.0 기준)에 Object Data 탭 Normals에서 Auto Smooth 체크하라고 나오는데 제 블렌더엔 그 칸이 없어요. 어디로 옮겨졌어요?",
+ "core": [
+  "그 칸은 없어졌다(옮겨진 게 아님)",
+  "(덧붙이면 좋음, 없어도 안 깎음) 4.1부터 없어졌다",
+  "물체를 고르고 Object > Shade Auto Smooth(쉐이드 자동 스무스)를 쓰면 각도로 나누는 Smooth by Angle 모디파이어가 붙는다",
+  "각도는 그 모디파이어에서 바꾼다"
+ ],
+ "refs": [
+  "https://docs.blender.org/manual/en/5.2/scene_layout/object/editing/shading.html#shade-auto-smooth",
+  "https://docs.blender.org/manual/en/5.2/modeling/modifiers/normals/smooth_by_angle.html#smooth-by-angle-modifier"
+ ],
+ "scene": "cyl_normals_panel",
+ "language": "en_US",
+ "kind": "scene",
+ "setup": [],
+ "checks": [
+  {
+   "name": "옆면·뚜껑 모두 부드럽게 칠함(Shade Smooth 상태)",
+   "expr": "all(p.use_smooth for p in evaluated(\"Cylinder\").to_mesh().polygons)"
+  },
+  {
+   "name": "뚜껑 테두리만 날카롭고 옆면 세로 모서리는 부드러움(각도로 나뉨)",
+   "expr": "(lambda m: all(e.use_edge_sharp == approx(m.vertices[e.vertices[0]].co.z, m.vertices[e.vertices[1]].co.z, 1e-4) for e in m.edges))(evaluated(\"Cylinder\").to_mesh())"
+  },
+  {
+   "name": "모양은 그대로",
+   "expr": "len(obj('Cylinder').data.vertices) == 64 and len(obj('Cylinder').data.polygons) == 34"
+  }
+ ],
+ "good": {
+  "Object > Shade Auto Smooth": [
+   {
+    "do": "menu",
+    "path": "Object > Shade Auto Smooth"
+   }
+  ],
+  "오른쪽 클릭 메뉴 > Shade Auto Smooth": [
+   {
+    "do": "key",
+    "keys": "RIGHTMOUSE"
+   },
+   {
+    "do": "pick",
+    "label": "Shade Auto Smooth"
+   }
+  ],
+  "Shade Smooth 뒤 Smooth by Angle 모디파이어 붙이기": [
+   {
+    "do": "menu",
+    "path": "Object > Shade Smooth"
+   },
+   {
+    "do": "menu",
+    "path": "Object > Modifiers > Add Modifier > Normals > Smooth by Angle",
+    "settle": 5
+   }
+  ]
+ },
+ "bad": {
+  "Object > Shade Smooth만(뚜껑 테두리가 뭉개짐)": [
+   {
+    "do": "menu",
+    "path": "Object > Shade Smooth"
+   }
+  ],
+  "Object > Shade Flat": [
+   {
+    "do": "menu",
+    "path": "Object > Shade Flat"
+   }
+  ],
+  "Smooth by Angle 모디파이어만 붙이기(면이 각진 채)": [
+   {
+    "do": "menu",
+    "path": "Object > Modifiers > Add Modifier > Normals > Smooth by Angle",
+    "settle": 5
+   }
+  ],
+  "4.0 이름 Auto Smooth 칸 켜기": [
+   {
+    "do": "set",
+    "owner": "D.objects['Cylinder'].data",
+    "prop": "use_auto_smooth",
+    "value": true,
+    "label": "Auto Smooth"
+   }
+  ]
+ },
+ "notes": "원하는 결과는 4.0의 Auto Smooth와 같은 모양: 모든 면이 부드럽게 칠해지고, 각진 뚜껑 테두리(링 모서리 64개)만 날카롭다. 모디파이어 뒤의 평가된 메시로 잰다. 실행으로 확인: 5.2에서 평평하게 칠해진 원기둥에 Smooth by Angle 모디파이어만 붙이면 기존 면 날카로움이 남아 세로 모서리 32개까지 날카로워져 각진 채 보인다(Shade Auto Smooth는 먼저 부드럽게 칠한 뒤 모디파이어를 붙인다). 'Shade Smooth by Angle'은 5.2 Object 메뉴·F3 찾기에 없다. Mesh의 use_auto_smooth 칸은 5.2에 없어 단계가 실패한다."
+}

@@ -1,0 +1,73 @@
+{
+  "id": "render-too-dark",
+  "situation": [
+    "F12로 렌더하면 까맣게 나와요",
+    "렌더 결과가 너무 어두워요",
+    "화면에서는 보이는데 렌더하면 아무것도 안 보이고 검은색이에요"
+  ],
+  "search": "render black dark light power watt world background strength color render too dark",
+  "cause": "렌더 그림의 밝기는 장면의 빛이 정한다. 라이트의 Power가 0이거나 너무 작고, 월드(배경)의 Strength나 Color가 0이면 물체도 배경도 까맣게 나온다. 3D 화면의 Solid 셰이딩은 빛과 상관없이 보여서 차이가 난다.",
+  "steps": [
+    "Outliner(아웃라이너)에서 `Light`(라이트)를 고르고 Properties(속성) 창의 Object Data Properties(오브젝트 데이터 프로퍼티스) 탭(초록 전구 아이콘)을 연다",
+    "`Power`(전원) 칸을 키운다(기본 Point 라이트는 `1000 W`). 장면에 라이트가 없으면 3D 화면에서 `Shift+A` > `Light`(라이트)로 하나 넣는다",
+    "World Properties(월드 프로퍼티스) 탭(빨간 지구 아이콘)의 `Surface`(표면)에서 `Strength`(강도)를 `1`로 하고 `Color`(색상)가 검정이 아닌지 본다",
+    "`F12`로 다시 렌더해 본다"
+  ],
+  "check": "렌더 그림에서 물체와 배경이 보일 만큼 밝다",
+  "not": "Solid 셰이딩에서 밝게 보인다고 렌더도 밝은 것은 아니다. 빛을 미리 보려면 `Z` > `Rendered`(렌더리드)로 본다",
+  "refs": [
+    "https://docs.blender.org/manual/en/5.2/render/lights/light_object.html",
+    "https://docs.blender.org/manual/en/5.2/render/lights/world.html"
+  ],
+  "bench": {
+    "scene": "base",
+    "setup": [
+      {
+        "do": "set",
+        "owner": "D.lights['Light']",
+        "prop": "energy",
+        "value": 0.0,
+        "label": "Power"
+      },
+      {
+        "do": "set",
+        "owner": "D.worlds['World'].node_tree.nodes['Background'].inputs['Strength']",
+        "prop": "default_value",
+        "value": 0.0,
+        "label": "Strength"
+      }
+    ],
+    "actions": [
+      {
+        "do": "select_objects",
+        "names": [
+          "Light"
+        ]
+      },
+      {
+        "do": "set",
+        "owner": "D.lights['Light']",
+        "prop": "energy",
+        "value": 1000.0,
+        "label": "Power"
+      },
+      {
+        "do": "set",
+        "owner": "D.worlds['World'].node_tree.nodes['Background'].inputs['Strength']",
+        "prop": "default_value",
+        "value": 1.0,
+        "label": "Strength"
+      }
+    ],
+    "checks": [
+      {
+        "name": "카메라로 렌더한 그림이 충분히 밝다",
+        "expr": "render_stats()['luma'] > 0.15"
+      },
+      {
+        "name": "큐브와 카메라는 그대로다",
+        "expr": "C.scene.camera is not None and approx(obj('Cube').dimensions.x, 2.0)"
+      }
+    ]
+  }
+}

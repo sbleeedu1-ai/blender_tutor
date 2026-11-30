@@ -1,0 +1,51 @@
+{
+  "mode": "EDIT_MESH",
+  "active_object": {
+    "name": "Plane",
+    "type": "MESH",
+    "modifiers": [],
+    "scale": [
+      1.0,
+      1.0,
+      1.0
+    ],
+    "dimensions": [
+      4.0,
+      2.0,
+      0.0
+    ],
+    "material_slot_count": 0,
+    "location": [
+      -1.0,
+      0.0,
+      0.0
+    ]
+  },
+  "selected_objects": [
+    "Plane"
+  ],
+  "language": "ko_KR",
+  "translate_interface": true,
+  "file_path": "C:\\WORK\\rag_blender_tutor\\data\\eval\\dev50\\scenes\\outline_joined\\판.blend",
+  "scene_object_count": 3,
+  "blender_version": "5.2.2 LTS",
+  "edit_selected": {
+    "VERT": 8
+  },
+  "recent_operators": [],
+  "running_operators": [],
+  "view": {
+    "distance": 7.0,
+    "rotation": [
+      1.0,
+      -0.0,
+      -0.0,
+      -0.0
+    ],
+    "center": [
+      0.0,
+      0.0,
+      0.0
+    ]
+  }
+}

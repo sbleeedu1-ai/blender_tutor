@@ -1,0 +1,79 @@
+{
+  "id": "export-gltf",
+  "situation": [
+    "glb로 내보냈더니 모디파이어가 안 들어가 있어요",
+    "웹이나 게임 엔진용으로 glTF 파일을 만들고 싶어요",
+    "내보낸 모델이 각져 있어요 섭디비전이 빠졌어요"
+  ],
+  "search": "export gltf glb apply modifiers +y up file export gltf 2.0 include selected objects",
+  "cause": "glTF 내보내기는 `Apply Modifiers`가 꺼져 있으면 모디파이어를 적용하기 전 모양을 쓴다. glTF는 위쪽이 +Y인 꼴이라 `+Y Up`을 켜 두어야 다른 프로그램에서 서 있는 방향이 맞다(기본으로 켜져 있다).",
+  "steps": [
+    "머리줄 `File`(파일) > `Export`(내보내기) > `glTF 2.0 (.glb/.gltf)`(glTF 2.0(.glb/.gltf))를 고른다",
+    "오른쪽 옵션에서 접힌 `Data`(데이터) 패널을 펴고 그 안 `Mesh`(메시)에서 `Apply Modifiers`(모디파이어를 적용)를 켠다",
+    "`Transform`(변환)의 `+Y Up`(+Y 위쪽)이 켜져 있는지 본다. 고른 물체만 보내려면 `Include`(포함)의 `Selected Objects`(선택된 오브젝트)를 켠다",
+    "파일 이름을 정하고 `Export glTF 2.0` 단추를 누른다"
+  ],
+  "check": "다른 프로그램(또는 다시 가져오기)에서 모디파이어가 적용된 모양으로, 위쪽이 맞게 보인다",
+  "not": "Apply Modifiers는 내보낸 파일에만 적용되고 Blender 안의 모디파이어는 그대로 남는다",
+  "refs": [
+    "https://docs.blender.org/manual/en/5.2/addons/scene_gltf2.html"
+  ],
+  "bench": {
+    "scene": "base",
+    "setup": [
+      {
+        "do": "select_objects",
+        "names": [
+          "Cube"
+        ]
+      },
+      {
+        "do": "operator",
+        "op": "object.modifier_add",
+        "props": {
+          "type": "SUBSURF"
+        }
+      },
+      {
+        "do": "set",
+        "owner": "D.objects['Cube']",
+        "prop": "location",
+        "value": [
+          0.0,
+          0.0,
+          2.0
+        ],
+        "label": "Location"
+      }
+    ],
+    "actions": [
+      {
+        "do": "operator",
+        "op": "export_scene.gltf",
+        "props": {
+          "filepath": "model.glb",
+          "export_apply": true,
+          "export_yup": true
+        },
+        "labels": {
+          "export_apply": "Apply Modifiers",
+          "export_yup": "+Y Up"
+        }
+      }
+    ],
+    "checks": [
+      {
+        "name": "내보낸 큐브 메시에 섭디비전이 적용된 점들이 들어 있다",
+        "expr": "(lambda g: max(g['accessors'][p['attributes']['POSITION']]['count'] for m in g['meshes'] for p in m['primitives']) > 24)(gltf(newest('*.gl*')))"
+      },
+      {
+        "name": "큐브가 위쪽(+Y)으로 2 올라가 있다(Blender의 Z 위가 glTF의 Y 위로)",
+        "expr": "any(n.get('name') == 'Cube' and approx(n.get('translation', [0, 0, 0])[1], 2.0) for n in gltf(newest('*.gl*'))['nodes'])"
+      },
+      {
+        "name": "Blender의 모디파이어는 그대로 남아 있다",
+        "expr": "len(obj('Cube').modifiers) == 1"
+      }
+    ]
+  }
+}

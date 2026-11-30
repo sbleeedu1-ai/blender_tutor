@@ -1,0 +1,117 @@
+{
+ "id": "Q08",
+ "question": "원기둥 고르고 G 눌렀는데 원기둥은 가만있고 가운데 축 표시만 따라 움직여요. 원점이 고장 난 거 같은데 파일을 새로 만들어야 하나요?",
+ "core": [
+  "고장이 아니라 원점만 옮기는 설정이 켜진 것이라 새 파일은 필요 없다",
+  "3D 화면 위쪽 도구 설정 줄 오른쪽의 Options(옵션) > Affect Only(영향 만)에서 Origins(오리진)를 끈다",
+  "물체 모드에서 Ctrl + .(마침표)를 모르고 누르면 켜진다(같은 키로 끈다)"
+ ],
+ "refs": [
+  "https://docs.blender.org/manual/en/5.2/scene_layout/object/tools/tool_settings.html#transform",
+  "https://docs.blender.org/manual/en/5.2/scene_layout/object/origin.html#set-origin"
+ ],
+ "scene": "cyl_origin_only",
+ "language": "en_US",
+ "kind": "scene",
+ "setup": [],
+ "checks": [
+  {
+   "name": "원점만 옮기기(Affect Only Origins)가 꺼짐",
+   "expr": "not C.scene.tool_settings.use_transform_data_origin"
+  },
+  {
+   "name": "다른 Affect Only 옵션은 안 켬",
+   "expr": "not C.scene.tool_settings.use_transform_skip_children and not C.scene.tool_settings.use_transform_pivot_point_align"
+  },
+  {
+   "name": "같은 원기둥이 그대로(새 파일 아님): 모양이 온전하고 원점이 모양 가운데",
+   "expr": "len(obj('Cylinder').data.vertices) == 64 and (sum(world_verts('Cylinder'), __import__('mathutils').Vector()) / 64 - obj('Cylinder').matrix_world.translation).length < 1e-3"
+  },
+  {
+   "name": "물체 모드",
+   "expr": "mode == 'OBJECT'"
+  }
+ ],
+ "good": {
+  "Ctrl+.": [
+   {
+    "do": "key",
+    "keys": "Ctrl+."
+   }
+  ],
+  "Options > Affect Only > Origins 끄기": [
+   {
+    "do": "set",
+    "owner": "C.scene.tool_settings",
+    "prop": "use_transform_data_origin",
+    "value": false
+   }
+  ],
+  "Ctrl+. 끈 뒤 G로 옮겨 봄": [
+   {
+    "do": "key",
+    "keys": "Ctrl+."
+   },
+   {
+    "do": "key",
+    "keys": "G X"
+   },
+   {
+    "do": "type",
+    "text": "1"
+   },
+   {
+    "do": "key",
+    "keys": "Enter"
+   }
+  ]
+ },
+ "bad": {
+  "Ctrl+Z": [
+   {
+    "do": "key",
+    "keys": "Ctrl+Z"
+   }
+  ],
+  "Parents를 누름": [
+   {
+    "do": "set",
+    "owner": "C.scene.tool_settings",
+    "prop": "use_transform_skip_children",
+    "value": true,
+    "label": "Transform Parents"
+   }
+  ],
+  "편집 모드로 들어감": [
+   {
+    "do": "key",
+    "keys": "Tab"
+   }
+  ],
+  ". 만 누름(피벗 메뉴)": [
+   {
+    "do": "key",
+    "keys": "."
+   },
+   {
+    "do": "key",
+    "keys": "Esc"
+   }
+  ],
+  "설정 그대로 G로 옮겨 봄(원점만 감)": [
+   {
+    "do": "key",
+    "keys": "G X"
+   },
+   {
+    "do": "type",
+    "text": "1"
+   },
+   {
+    "do": "key",
+    "keys": "Enter"
+   }
+  ]
+ },
+ "notes": "장면은 Affect Only Origins가 켜진 물체 모드(원점은 원기둥 가운데 (0,0,0)). 결과는 그 설정이 꺼졌는지, 다른 Affect Only 옵션(Locations, Parents)을 잘못 켜지 않았는지, 같은 원기둥이 온전히 남고 원점이 모양 가운데에 있는지로 잰다. 고친 뒤 G로 시험 삼아 옮기면 원점과 모양이 같이 가므로 통과해야 하고, 설정을 그대로 둔 채 옮기면 원점만 가서 떨어진다(질문의 증상). 화면의 Options 칸 이름 'Origins'는 RNA 이름이 'Transform Origins'라 driver label 검사와 맞지 않아 label을 빼고 썼다. 편집 모드에서 G는 모양이 움직이지만 설정은 그대로라 물체 모드로 돌아오면 같은 문제가 난다."
+}

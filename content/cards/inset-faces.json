@@ -1,0 +1,32 @@
+{
+  "id": "inset-faces",
+  "situation": ["윗면 안쪽에 테두리를 남기고 작은 면을 만들고 싶어요", "면 안에 면을 하나 더 넣으려면 어떻게 해요", "I를 눌렀는데 면이 너무 크게/작게 들어가요"],
+  "search": "inset faces I thickness inner face border",
+  "cause": "면 안쪽에 같은 모양의 작은 면과 테두리 면을 만드는 것은 Inset Faces (페이스를 인셋)다. 마우스로 끌면 크기가 들쭉날쭉하니 숫자로 넣는 편이 정확하다.",
+  "steps": [
+    "`Tab`으로 Edit Mode (에디트 모드)에 들어가 `3`(Face (페이스))을 누르고 면을 클릭해 고른다",
+    "마우스를 3D 화면에 두고 `I`를 누른다(Inset Faces (페이스를 인셋))",
+    "테두리 두께 `0.2`를 치고 `Enter`. 나중에 바꾸려면 왼쪽 아래 Adjust Last Operation (마지막 작업을 조정) 패널의 Thickness (두께)",
+    "안쪽 면을 들어가게/나오게 하려면 이어서 `E`로 뽑거나 `G` `Z`로 옮긴다"
+  ],
+  "check": "고른 면 안쪽에 테두리 폭 0.2만큼 작은 면이 생긴다",
+  "not": "면을 여러 개 골랐을 때 `I`를 한 번 더 누르면 면마다 따로(Individual) 들어간다. 마우스는 면 바깥에서 시작해야 끌기 쉽다",
+  "refs": ["https://docs.blender.org/manual/en/5.2/modeling/meshes/editing/face/inset_faces.html"],
+  "bench": {
+    "scene": "base",
+    "setup": [],
+    "actions": [
+      {"do": "key", "keys": "Tab"},
+      {"do": "key", "keys": "3"},
+      {"do": "select_elements", "elem": "face", "where": "z > 0.9"},
+      {"do": "key", "keys": "I"},
+      {"do": "type", "text": "0.2"},
+      {"do": "key", "keys": "Enter"},
+      {"do": "key", "keys": "Tab"}
+    ],
+    "checks": [
+      {"name": "inner face 0.2 in from the edge", "expr": "sum(1 for v in world_verts('Cube') if approx(v.z, 1.0) and approx(abs(v.x), 0.8, 0.01) and approx(abs(v.y), 0.8, 0.01)) == 4"},
+      {"name": "inner face plus four border faces", "expr": "len(obj('Cube').data.polygons) == 10 and len(obj('Cube').data.vertices) == 12"}
+    ]
+  }
+}

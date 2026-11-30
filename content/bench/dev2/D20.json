@@ -1,0 +1,25 @@
+{
+ "id": "D20",
+ "question": "하드서피스 강좌 보면 튀어나온 부분을 큐브 따로 만들어 붙이지 않고, 한 메시에서 면 골라서 E로 뽑아내더라고요. 그냥 큐브 하나 더 만들어서 겹쳐 붙이면 안 되는 이유가 있나요? 토폴로지 때문인가요?",
+ "core": [
+  "한 메시에서 면을 골라 Extrude(E)로 뽑으면 원래 면과 이어진 하나의 표면이 되어, 따로 만든 큐브를 겹쳐 붙일 때 생기는 안쪽에 묻힌 면과 겹친(중복) 점이 생기지 않는다",
+  "겹쳐 붙인 조각은 서로 이어지지 않은 따로 떨어진 메시라 Subdivision Surface 같은 것을 걸면 조각마다 따로 둥글어져 이음매가 드러난다"
+ ],
+ "refs": [
+  "https://docs.blender.org/manual/en/5.2/modeling/meshes/tools/extrude_region.html",
+  "https://docs.blender.org/manual/en/5.2/modeling/meshes/editing/mesh/merge.html#bpy-ops-mesh-remove-doubles",
+  "https://docs.blender.org/manual/en/5.2/modeling/modifiers/generate/subdivision_surface.html"
+ ],
+ "scene": "base",
+ "language": "en_US",
+ "kind": "advice",
+ "setup": [],
+ "checks": [],
+ "good": {},
+ "bad": {},
+ "must": [
+  "한 메시에서 면을 골라 Extrude(E)로 뽑으면 원래 면과 이어진 하나의 표면이 되어, 따로 만든 큐브를 겹쳐 붙일 때 생기는 안쪽에 묻힌 면과 겹친(중복) 점이 생기지 않는다",
+  "겹쳐 붙인 조각은 서로 이어지지 않은 따로 떨어진 메시라 Subdivision Surface 같은 것을 걸면 조각마다 따로 둥글어져 이음매가 드러난다"
+ ],
+ "notes": "원글(아카 3D 채널)은 열리지 않아(Cloudflare) 요약에 기댔다: 하드서피스에서 한 메시로 면을 뽑는 이유를 묻고, 답은 Extrude로 하면 안쪽 면·중복 점이 안 생긴다는 것. '왜'를 묻는 개념 질문이라 Blender에서 바꿀 것이 없어 advice로 둔다."
+}

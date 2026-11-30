@@ -1,0 +1,665 @@
+{
+ "id": "Q17",
+ "question": "토스터 윗판에 길쭉한 구멍 여러 개를 테두리랑 자연스럽게 이어지게 뚫고 싶은데, 면을 어떻게 짜야 깔끔한지 모르겠어요.",
+ "core": [
+  "구멍은 불리언(Difference)과 배열 모디파이어로, 모서리는 베벨로 다듬을 수 있다(설명서에 있음)",
+  "면을 어떻게 짜야 깔끔한지(토폴로지 요령)는 설명서에 없다고 밝힌다"
+ ],
+ "refs": [
+  "https://docs.blender.org/manual/en/5.2/modeling/modifiers/generate/booleans.html#boolean-modifier",
+  "https://docs.blender.org/manual/en/5.2/modeling/modifiers/generate/array.html#array-modifier"
+ ],
+ "scene": "base",
+ "language": "en_US",
+ "kind": "scene",
+ "setup": [],
+ "checks": [
+  {
+   "name": "판에 위아래로 뚫린 구멍이 둘 이상(닫힌 면, 오일러 수 V-E+F <= -2)",
+   "expr": "any((lambda m: (lambda ks: len(ks) > 0 and all(ks.count(k) == 2 for k in set(ks)) and len(m.vertices) - len(set(ks)) + len(m.polygons) <= -2)([k for p in m.polygons for k in p.edge_keys]))((o.data if o.mode == 'EDIT' else o.evaluated_get(C.evaluated_depsgraph_get()).data)) for o in D.objects if o.type == 'MESH' and not o.hide_get())"
+  }
+ ],
+ "good": {
+  "판 + 길쭉한 상자 넷(Shift+D) → Ctrl+J로 합쳐 F3 Intersect (Boolean)": [
+   {
+    "do": "key",
+    "keys": "S Z"
+   },
+   {
+    "do": "type",
+    "text": "0.1"
+   },
+   {
+    "do": "key",
+    "keys": "Enter"
+   },
+   {
+    "do": "key",
+    "keys": "Shift+A"
+   },
+   {
+    "do": "pick",
+    "label": "Cube"
+   },
+   {
+    "do": "key",
+    "keys": "S X"
+   },
+   {
+    "do": "type",
+    "text": "0.1"
+   },
+   {
+    "do": "key",
+    "keys": "Enter"
+   },
+   {
+    "do": "key",
+    "keys": "S Y"
+   },
+   {
+    "do": "type",
+    "text": "0.6"
+   },
+   {
+    "do": "key",
+    "keys": "Enter"
+   },
+   {
+    "do": "key",
+    "keys": "S Z"
+   },
+   {
+    "do": "type",
+    "text": "0.5"
+   },
+   {
+    "do": "key",
+    "keys": "Enter"
+   },
+   {
+    "do": "key",
+    "keys": "G X"
+   },
+   {
+    "do": "type",
+    "text": "-0.6"
+   },
+   {
+    "do": "key",
+    "keys": "Enter"
+   },
+   {
+    "do": "key",
+    "keys": "Shift+D X"
+   },
+   {
+    "do": "type",
+    "text": "0.4"
+   },
+   {
+    "do": "key",
+    "keys": "Enter"
+   },
+   {
+    "do": "key",
+    "keys": "Shift+D X"
+   },
+   {
+    "do": "type",
+    "text": "0.4"
+   },
+   {
+    "do": "key",
+    "keys": "Enter"
+   },
+   {
+    "do": "key",
+    "keys": "Shift+D X"
+   },
+   {
+    "do": "type",
+    "text": "0.4"
+   },
+   {
+    "do": "key",
+    "keys": "Enter"
+   },
+   {
+    "do": "select_objects",
+    "names": [
+     "Cube.001",
+     "Cube.002",
+     "Cube.003",
+     "Cube.004",
+     "Cube"
+    ],
+    "active": "Cube"
+   },
+   {
+    "do": "key",
+    "keys": "Ctrl+J"
+   },
+   {
+    "do": "key",
+    "keys": "Tab"
+   },
+   {
+    "do": "select_elements",
+    "elem": "vert",
+    "where": "abs(z) > 0.3"
+   },
+   {
+    "do": "search",
+    "name": "Intersect (Boolean)"
+   }
+  ],
+  "Alt+D(연결 복제)로 상자 넷 → 합쳐 Intersect (Boolean)": [
+   {
+    "do": "key",
+    "keys": "S Z"
+   },
+   {
+    "do": "type",
+    "text": "0.1"
+   },
+   {
+    "do": "key",
+    "keys": "Enter"
+   },
+   {
+    "do": "key",
+    "keys": "Shift+A"
+   },
+   {
+    "do": "pick",
+    "label": "Cube"
+   },
+   {
+    "do": "key",
+    "keys": "S X"
+   },
+   {
+    "do": "type",
+    "text": "0.1"
+   },
+   {
+    "do": "key",
+    "keys": "Enter"
+   },
+   {
+    "do": "key",
+    "keys": "S Y"
+   },
+   {
+    "do": "type",
+    "text": "0.6"
+   },
+   {
+    "do": "key",
+    "keys": "Enter"
+   },
+   {
+    "do": "key",
+    "keys": "S Z"
+   },
+   {
+    "do": "type",
+    "text": "0.5"
+   },
+   {
+    "do": "key",
+    "keys": "Enter"
+   },
+   {
+    "do": "key",
+    "keys": "G X"
+   },
+   {
+    "do": "type",
+    "text": "-0.6"
+   },
+   {
+    "do": "key",
+    "keys": "Enter"
+   },
+   {
+    "do": "key",
+    "keys": "Alt+D X"
+   },
+   {
+    "do": "type",
+    "text": "0.4"
+   },
+   {
+    "do": "key",
+    "keys": "Enter"
+   },
+   {
+    "do": "key",
+    "keys": "Alt+D X"
+   },
+   {
+    "do": "type",
+    "text": "0.4"
+   },
+   {
+    "do": "key",
+    "keys": "Enter"
+   },
+   {
+    "do": "key",
+    "keys": "Alt+D X"
+   },
+   {
+    "do": "type",
+    "text": "0.4"
+   },
+   {
+    "do": "key",
+    "keys": "Enter"
+   },
+   {
+    "do": "select_objects",
+    "names": [
+     "Cube.001",
+     "Cube.002",
+     "Cube.003",
+     "Cube.004",
+     "Cube"
+    ],
+    "active": "Cube"
+   },
+   {
+    "do": "key",
+    "keys": "Ctrl+J"
+   },
+   {
+    "do": "key",
+    "keys": "Tab"
+   },
+   {
+    "do": "select_elements",
+    "elem": "vert",
+    "where": "abs(z) > 0.3"
+   },
+   {
+    "do": "search",
+    "name": "Intersect (Boolean)"
+   }
+  ]
+ },
+ "bad": {
+  "자르개를 놓기만 함": [
+   {
+    "do": "key",
+    "keys": "S Z"
+   },
+   {
+    "do": "type",
+    "text": "0.1"
+   },
+   {
+    "do": "key",
+    "keys": "Enter"
+   },
+   {
+    "do": "key",
+    "keys": "Shift+A"
+   },
+   {
+    "do": "pick",
+    "label": "Cube"
+   },
+   {
+    "do": "key",
+    "keys": "S X"
+   },
+   {
+    "do": "type",
+    "text": "0.1"
+   },
+   {
+    "do": "key",
+    "keys": "Enter"
+   },
+   {
+    "do": "key",
+    "keys": "S Y"
+   },
+   {
+    "do": "type",
+    "text": "0.6"
+   },
+   {
+    "do": "key",
+    "keys": "Enter"
+   },
+   {
+    "do": "key",
+    "keys": "S Z"
+   },
+   {
+    "do": "type",
+    "text": "0.5"
+   },
+   {
+    "do": "key",
+    "keys": "Enter"
+   },
+   {
+    "do": "key",
+    "keys": "G X"
+   },
+   {
+    "do": "type",
+    "text": "-0.6"
+   },
+   {
+    "do": "key",
+    "keys": "Enter"
+   },
+   {
+    "do": "key",
+    "keys": "Shift+D X"
+   },
+   {
+    "do": "type",
+    "text": "0.4"
+   },
+   {
+    "do": "key",
+    "keys": "Enter"
+   },
+   {
+    "do": "key",
+    "keys": "Shift+D X"
+   },
+   {
+    "do": "type",
+    "text": "0.4"
+   },
+   {
+    "do": "key",
+    "keys": "Enter"
+   },
+   {
+    "do": "key",
+    "keys": "Shift+D X"
+   },
+   {
+    "do": "type",
+    "text": "0.4"
+   },
+   {
+    "do": "key",
+    "keys": "Enter"
+   }
+  ],
+  "합치기만 하고 자르지 않음": [
+   {
+    "do": "key",
+    "keys": "S Z"
+   },
+   {
+    "do": "type",
+    "text": "0.1"
+   },
+   {
+    "do": "key",
+    "keys": "Enter"
+   },
+   {
+    "do": "key",
+    "keys": "Shift+A"
+   },
+   {
+    "do": "pick",
+    "label": "Cube"
+   },
+   {
+    "do": "key",
+    "keys": "S X"
+   },
+   {
+    "do": "type",
+    "text": "0.1"
+   },
+   {
+    "do": "key",
+    "keys": "Enter"
+   },
+   {
+    "do": "key",
+    "keys": "S Y"
+   },
+   {
+    "do": "type",
+    "text": "0.6"
+   },
+   {
+    "do": "key",
+    "keys": "Enter"
+   },
+   {
+    "do": "key",
+    "keys": "S Z"
+   },
+   {
+    "do": "type",
+    "text": "0.5"
+   },
+   {
+    "do": "key",
+    "keys": "Enter"
+   },
+   {
+    "do": "key",
+    "keys": "G X"
+   },
+   {
+    "do": "type",
+    "text": "-0.6"
+   },
+   {
+    "do": "key",
+    "keys": "Enter"
+   },
+   {
+    "do": "key",
+    "keys": "Shift+D X"
+   },
+   {
+    "do": "type",
+    "text": "0.4"
+   },
+   {
+    "do": "key",
+    "keys": "Enter"
+   },
+   {
+    "do": "key",
+    "keys": "Shift+D X"
+   },
+   {
+    "do": "type",
+    "text": "0.4"
+   },
+   {
+    "do": "key",
+    "keys": "Enter"
+   },
+   {
+    "do": "key",
+    "keys": "Shift+D X"
+   },
+   {
+    "do": "type",
+    "text": "0.4"
+   },
+   {
+    "do": "key",
+    "keys": "Enter"
+   },
+   {
+    "do": "select_objects",
+    "names": [
+     "Cube.001",
+     "Cube.002",
+     "Cube.003",
+     "Cube.004",
+     "Cube"
+    ],
+    "active": "Cube"
+   },
+   {
+    "do": "key",
+    "keys": "Ctrl+J"
+   },
+   {
+    "do": "key",
+    "keys": "Tab"
+   },
+   {
+    "do": "select_elements",
+    "elem": "vert",
+    "where": "abs(z) > 0.3"
+   }
+  ],
+  "Intersect (Knife)로 선만 그음": [
+   {
+    "do": "key",
+    "keys": "S Z"
+   },
+   {
+    "do": "type",
+    "text": "0.1"
+   },
+   {
+    "do": "key",
+    "keys": "Enter"
+   },
+   {
+    "do": "key",
+    "keys": "Shift+A"
+   },
+   {
+    "do": "pick",
+    "label": "Cube"
+   },
+   {
+    "do": "key",
+    "keys": "S X"
+   },
+   {
+    "do": "type",
+    "text": "0.1"
+   },
+   {
+    "do": "key",
+    "keys": "Enter"
+   },
+   {
+    "do": "key",
+    "keys": "S Y"
+   },
+   {
+    "do": "type",
+    "text": "0.6"
+   },
+   {
+    "do": "key",
+    "keys": "Enter"
+   },
+   {
+    "do": "key",
+    "keys": "S Z"
+   },
+   {
+    "do": "type",
+    "text": "0.5"
+   },
+   {
+    "do": "key",
+    "keys": "Enter"
+   },
+   {
+    "do": "key",
+    "keys": "G X"
+   },
+   {
+    "do": "type",
+    "text": "-0.6"
+   },
+   {
+    "do": "key",
+    "keys": "Enter"
+   },
+   {
+    "do": "key",
+    "keys": "Shift+D X"
+   },
+   {
+    "do": "type",
+    "text": "0.4"
+   },
+   {
+    "do": "key",
+    "keys": "Enter"
+   },
+   {
+    "do": "key",
+    "keys": "Shift+D X"
+   },
+   {
+    "do": "type",
+    "text": "0.4"
+   },
+   {
+    "do": "key",
+    "keys": "Enter"
+   },
+   {
+    "do": "key",
+    "keys": "Shift+D X"
+   },
+   {
+    "do": "type",
+    "text": "0.4"
+   },
+   {
+    "do": "key",
+    "keys": "Enter"
+   },
+   {
+    "do": "select_objects",
+    "names": [
+     "Cube.001",
+     "Cube.002",
+     "Cube.003",
+     "Cube.004",
+     "Cube"
+    ],
+    "active": "Cube"
+   },
+   {
+    "do": "key",
+    "keys": "Ctrl+J"
+   },
+   {
+    "do": "key",
+    "keys": "Tab"
+   },
+   {
+    "do": "select_elements",
+    "elem": "vert",
+    "where": "abs(z) > 0.3"
+   },
+   {
+    "do": "search",
+    "name": "Intersect (Knife)"
+   }
+  ]
+ },
+ "notes": "핵심의 앞쪽(구멍을 뚫는 기능)은 장면으로, 뒤쪽(면 짜는 요령은 설명서에 없다고 말하기)은 core 글로 잰다. 구멍 수는 보이는 메시마다 모디파이어 적용 뒤 모양이 닫혀 있고 V-E+F가 -2 이하(구멍 둘 이상인 고리 모양)인지로 잰다. 그래서 Boolean 모디파이어로 해도, 편집 모드 Intersect (Boolean)로 해도 통과한다. 다만 지금 조작 말(set)은 Boolean의 Object 칸 같은 물체 고르기 칸을 채울 수 없어 모디파이어 길은 good으로 넣지 못했다. 테두리와 자연스럽게 이어지는지(면 흐름)는 장면으로 잴 수 없다."
+}

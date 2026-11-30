@@ -1,0 +1,220 @@
+{
+ "id": "G14",
+ "question": "머리 모델링하고 서브디비전 서피스 넣었더니 정수리 한 군데에만 뿔이 뾰족하게 나서 양파 머리처럼 돼 버렸어요. 버텍스 겹친 것도 없고, 노멀 재계산도 해 봤는데 안 나아요. 크리스 같은 것도 안 줬고요. 이거 어떻게 해요?",
+ "core": [
+  "서브디비전 서피스는 원래 메시(케이지)의 점 위치를 따라 매끈하게 만들 뿐이라, 정수리 점 하나가 둘레 점들보다 위로 튀어나와 있으면 그 자리가 뾰족한 뿔처럼 솟는다(겹친 점·노멀·크리스 문제가 아니다)",
+  "편집 모드에서 그 정수리 점을 골라 G, Z로 둘레 높이에 맞게 내리거나, Vertex > Smooth Vertices(F9에서 Repeat를 늘림)로 둘레에 맞춰 고른다. 모디파이어의 On Cage나 Overlays로 케이지 점을 보면 튀어나온 점을 찾기 쉽다",
+  "서브디비전은 끄지 않고 그대로 둔다. 전체를 골라 스무드하면 머리 전체가 줄어들어 모양이 바뀐다"
+ ],
+ "refs": [
+  "https://docs.blender.org/manual/en/5.2/modeling/modifiers/generate/subdivision_surface.html",
+  "https://docs.blender.org/manual/en/5.2/modeling/meshes/editing/vertex/smooth_vertices.html",
+  "https://docs.blender.org/manual/en/5.2/modeling/meshes/editing/mesh/transform/index.html"
+ ],
+ "scene": "dv5_G14_head_spike",
+ "language": "ko_KR",
+ "kind": "scene",
+ "setup": [],
+ "checks": [
+  {
+   "name": "정수리에 뿔이 없음(서브디비전 뒤 꼭대기가 둘레보다 뾰족하게 솟지 않고 둥근 높이)",
+   "expr": "(lambda vs: (lambda t: (lambda ring: 1.10 < t.z < 1.30 and len(ring) > 3 and t.z - sum(ring) / len(ring) < 0.025)([c.z for c in vs if 0.15 < math.hypot(c.x - t.x, c.y - t.y) < 0.25 and c.z > 0]))(max(vs, key=lambda c: c.z)))((lambda me: [v.co.copy() for v in me.vertices])(evaluated('Head').to_mesh()))"
+  },
+  {
+   "name": "나머지 머리 모양은 그대로(서브디비전 뒤 너비·아래 끝 같음)",
+   "expr": "(lambda vs: approx(max(c.x for c in vs) - min(c.x for c in vs), 2.4565, 0.03) and approx(min(c.z for c in vs), -1.2282, 0.02))((lambda me: [v.co.copy() for v in me.vertices])(evaluated('Head').to_mesh()))"
+  },
+  {
+   "name": "서브디비전은 그대로 보임",
+   "expr": "len(evaluated('Head').to_mesh().vertices) >= 1000"
+  }
+ ],
+ "good": {
+  "편집 모드에서 정수리 점 골라 G Z -0.35": [
+   {
+    "do": "key",
+    "keys": "Tab"
+   },
+   {
+    "do": "select_elements",
+    "elem": "vert",
+    "where": "z > 1.5"
+   },
+   {
+    "do": "key",
+    "keys": "G Z"
+   },
+   {
+    "do": "type",
+    "text": "-0.35"
+   },
+   {
+    "do": "key",
+    "keys": "Enter"
+   },
+   {
+    "do": "key",
+    "keys": "Tab"
+   }
+  ],
+  "정수리 점 골라 G Z -0.3(대충 둘레 높이로)": [
+   {
+    "do": "key",
+    "keys": "Tab"
+   },
+   {
+    "do": "select_elements",
+    "elem": "vert",
+    "where": "z > 1.5"
+   },
+   {
+    "do": "key",
+    "keys": "G Z"
+   },
+   {
+    "do": "type",
+    "text": "-0.3"
+   },
+   {
+    "do": "key",
+    "keys": "Enter"
+   }
+  ],
+  "정수리 점 골라 Vertex > Smooth Vertices, Repeat 5": [
+   {
+    "do": "key",
+    "keys": "Tab"
+   },
+   {
+    "do": "select_elements",
+    "elem": "vert",
+    "where": "z > 1.5"
+   },
+   {
+    "do": "operator",
+    "op": "mesh.vertices_smooth",
+    "props": {
+     "factor": 0.5,
+     "repeat": 5
+    },
+    "labels": {
+     "factor": "Smoothing",
+     "repeat": "Repeat"
+    },
+    "label": "Smooth Vertices"
+   },
+   {
+    "do": "key",
+    "keys": "Tab"
+   }
+  ]
+ },
+ "bad": {
+  "A, Shift+N(노멀 재계산)": [
+   {
+    "do": "key",
+    "keys": "Tab"
+   },
+   {
+    "do": "key",
+    "keys": "A"
+   },
+   {
+    "do": "key",
+    "keys": "Shift+N"
+   },
+   {
+    "do": "key",
+    "keys": "Tab"
+   }
+  ],
+  "정수리 점의 Vertex Crease를 0으로": [
+   {
+    "do": "key",
+    "keys": "Tab"
+   },
+   {
+    "do": "select_elements",
+    "elem": "vert",
+    "where": "z > 1.5"
+   },
+   {
+    "do": "operator",
+    "op": "transform.vert_crease",
+    "props": {
+     "value": -1.0
+    },
+    "label": "Vertex Crease"
+   },
+   {
+    "do": "key",
+    "keys": "Tab"
+   }
+  ],
+  "서브디비전 Levels Viewport를 3으로": [
+   {
+    "do": "set",
+    "owner": "D.objects['Head'].modifiers['Subdivision']",
+    "prop": "levels",
+    "value": 3,
+    "label": "Levels Viewport"
+   }
+  ],
+  "서브디비전을 끔(Levels 0)": [
+   {
+    "do": "set",
+    "owner": "D.objects['Head'].modifiers['Subdivision']",
+    "prop": "levels",
+    "value": 0,
+    "label": "Levels Viewport"
+   }
+  ],
+  "A로 전체 골라 Smooth Vertices": [
+   {
+    "do": "key",
+    "keys": "Tab"
+   },
+   {
+    "do": "key",
+    "keys": "A"
+   },
+   {
+    "do": "operator",
+    "op": "mesh.vertices_smooth",
+    "props": {
+     "factor": 0.5,
+     "repeat": 1
+    },
+    "labels": {
+     "factor": "Smoothing",
+     "repeat": "Repeat"
+    },
+    "label": "Smooth Vertices"
+   },
+   {
+    "do": "key",
+    "keys": "Tab"
+   }
+  ],
+  "A, Mesh > Clean Up > Merge by Distance": [
+   {
+    "do": "key",
+    "keys": "Tab"
+   },
+   {
+    "do": "key",
+    "keys": "A"
+   },
+   {
+    "do": "operator",
+    "op": "mesh.remove_doubles",
+    "label": "Merge by Distance"
+   },
+   {
+    "do": "key",
+    "keys": "Tab"
+   }
+  ]
+ },
+ "notes": "원글(디시)은 정수리 한 점이 뿔처럼 솟은 그림 두 장(한국어 화면)과 '겹친 점 없음, 노멀 재계산 안 됨, 크리스 없음'만 있고 작성자는 원인을 적지 않았다. 첫 그림에서 편집 모드 케이지의 정수리 점이 둘레보다 위로 솟아 있고 서브디비전 뿔 끝이 그 점 바로 아래에 있어, 장면의 원인을 '정수리 점 하나가 둘레보다 튀어나옴'으로 잡았다(그림에서 읽은 근사, 확정 아님). 장면: 큐브를 3번 잘라 To Sphere로 만든 둥근 머리(반지름 약 1.32), 정수리 가운데 점만 0.35 올라감, Subdivision Surface 2단계, Shade Smooth. 서브디비전 뒤 꼭대기 높이는 원래 1.228, 뿔이면 1.384다(실행으로 확인). 검사는 질문의 목표(뿔 없는 둥근 정수리)를 서브디비전 뒤 메시로 잰다: 꼭대기가 1.10-1.30이고 둘레(가로 0.15-0.25)보다 0.025 넘게 솟지 않음. 점을 0.25-0.4 내리거나 Smooth Vertices를 여러 번 하면 통과한다(실행으로 확인). 너비·아래 끝 검사는 전체를 스무드해 머리가 줄어드는 답(서브디비전 뒤 너비 2.4565에서 0.03 넘게 줄어 떨어짐, 실행으로 확인)을 막고, 서브디비전 검사는 끄는 답을 막는다."
+}

@@ -752,7 +752,8 @@ class Card(Box):
         # 따라 하기와 커리큘럼을 하나로(11-30 사용자 "왜 따로냐"): 들어 있는 과정은 모두 커리큘럼 단원이 부르니, 따로 둘 것은
         # 영상으로 만든 내 과정뿐이다. 커리큘럼이 없을 때만 예전처럼 과정 목록 전체를 보인다.
         mine = [c for c in view.get("courses", []) if c["level"] == "영상"] if cur else view.get("courses", [])
-        video = self._section(col, S.VIDEO_MAKE, "play", not cur)
+        video = self._section(col, f"{S.EXPERIMENT} · {S.VIDEO_MAKE}", "play", False)  # 완성도가 애매해 실험 기능으로(11-30 사용자)
+        video.addWidget(label(S.EXPERIMENT_NOTE, "help"))
         for c in sorted(mine, key=lambda c: (c["stage"], c["level"] == "영상")):
             b = IconButton("play", c["summary"], c["name"])
             b.clicked.connect(lambda _=False, cid=c["id"]: self.send({"do": "start", "course": cid}))

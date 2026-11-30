@@ -14,3 +14,5 @@
 - 5.2의 Add Modifier > Generate > Array는 노드로 된 새 Array다. Offset Method(Relative / Offset / Endpoint) 단추와 Offset·Translation 칸을 쓴다. 옛 Relative Offset·Constant Offset 칸은 "Array (Legacy)"에만 있다.
 - FBX 내보내기 Transform의 Scale 기본값은 1.0이다(설명서는 10). Apply Transform은 실험 기능이라 뼈·애니메이션이 있으면 깨질 수 있다.
 - `Edit > Undo History`는 단계 목록이 펼쳐지는 하위 메뉴라 F3 메뉴 찾기로는 안 나온다. 머리줄 Edit 메뉴를 직접 연다.
+- 5.x 합성(Compositor)에는 Composite 노드가 없다. 합성 트리는 노드 그룹이고(장면의 Compositing Node Group), 끝은 `Group Output` 노드다. 렌더 결과는 Render Layers → (효과 노드) → Group Output의 Image로 잇는다. Glare Type 같은 합성 노드의 고르기 칸은 노드 위 입력 칸(드롭다운)이다.
+- Edit Mode 머리줄 `Edge` 메뉴에는 `Mark Seam`과 `Clear Seam`이 바로 있다("Mark/Clear Seam" 같은 하위 메뉴는 없다).

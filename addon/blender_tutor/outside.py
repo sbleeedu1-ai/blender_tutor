@@ -148,7 +148,9 @@ def host_rect(window) -> list[int] | None:
 
 
 def highlights() -> list[list[int]]:
-    """누를 곳 네모들(창 픽셀). spotlight가 찾은 것 + 속성 창 탭 하나(먼저 탭을 눌러야 할 때)."""
+    """누를 곳 네모들(창 픽셀). 팝업 메뉴가 열려 있으면 이전 주황 테두리는 즉시 숨긴다(메뉴 안 파란 강조만 남김)."""
+    if spotlight.menu_status():
+        return []
     boxes = [_rect(*b) for b in _found()]
     want = practice._point["want"]
     if want and want[0] == "tab":
@@ -158,24 +160,46 @@ def highlights() -> list[list[int]]:
     return boxes
 
 
+def _menu_fields(menu: dict | None, expected_fallback: str = "") -> dict:
+    if not menu or not menu.get("open"):
+        return {
+            "menu_open": False, "menu_wrong": False, "menu_row": None,
+            "menu_rows": 0, "menu_depth": 0, "menu_expected": expected_fallback,
+            "menu_next_label": "", "menu_name": "",
+        }
+    return {
+        "menu_open": True,
+        "menu_wrong": bool(menu.get("wrong", False)),
+        "menu_row": menu.get("row"),
+        "menu_rows": int(menu.get("rows", 0)),
+        "menu_depth": int(menu.get("depth", 0)),
+        "menu_expected": menu.get("expected") or expected_fallback,
+        "menu_next_label": menu.get("next_label", ""),
+        "menu_name": menu.get("menu", ""),
+    }
+
+
 def _pointer_dict(op: dict | None, anchor) -> dict | None:
     """Build pointer dict for the overlay: spotlight UI target (+ open menu info) first, else 3D viewport target."""
-    point = practice.point_for(op)
+    sel_mode = practice._current_select_mode(bpy.context)
+    point = practice.point_for(op, sel_mode)
     is_menu = bool(point and "menu" in point[1])
-    menu = spotlight.menu_status() if is_menu else None
+    expected = (point[1].get("menu_path") or [""])[0] if is_menu else ""
+    menu = spotlight.menu_status()
     if anchor is not None:
         return {
             "box": _rect(*anchor[:4]),
             "say": anchor[4] or (op or {}).get("why") or practice.S.POINT_SAY,
             "menu": is_menu,
-            "menu_open": bool(menu and menu["open"]),
-            "menu_row": menu["row"] if menu else None,
-            "menu_rows": menu["rows"] if menu else 0,
+            **_menu_fields(menu, expected),
         }
-    auto = auto_pointer(op)
+    auto = auto_pointer(op, menu=menu)
     if auto is not None:
         return auto
-    return point3d.pointer_for(bpy.context, op, practice.S.POINT_SAY)
+    ptr3d = point3d.pointer_for(bpy.context, op, practice.S.POINT_SAY)
+    if ptr3d is not None and menu and menu.get("open"):
+        ptr3d = {**ptr3d, **_menu_fields(menu, expected)}
+    return ptr3d
 
 
 def practice_view() -> dict | None:
@@ -187,9 +211,13 @@ def practice_view() -> dict | None:
     anchor = practice._pointer_anchor(bpy.context)
     op = p.operation if not p.asking else None
     keys = (op or {}).get("keys") or ""
+    check_note = practice.shown_text(p.step["check_note"]) if p.step.get("check_note") else ""
+    manual = bool(not p.asking and not p.complete and (op is None or not op.get("detect")))
     return {
         **view, "course": p.course["id"], "course_name": p.course["name"], "index": p.index,
-        "asking": p.asking, "complete": p.complete, "already_met": bool(p.already_met), "unseen": practice._ui["unseen"],
+        "asking": p.asking, "complete": p.complete, "already_met": bool(p.already_met),
+        "revisit_state": p.revisit_state, "manual": manual, "check_note": check_note,
+        "unseen": practice._ui["unseen"],
         "name_shown": practice.S.CONFIRM.format(name=view["name"]) if p.asking else view["name"],
         "detail": practice.detail_sections(unfold=True),
         "key": practice._key_token(), "mouse": bool(re.search("[가-힣]", keys)) and keys != "없음",
@@ -208,18 +236,20 @@ def _found() -> list:
     return boxes
 
 
-def auto_pointer(op: dict | None) -> dict | None:
+def auto_pointer(op: dict | None, menu: dict | None = None) -> dict | None:
     """Every step with an orange frame: the character goes beside it and says the step's why (11-30 user: "가리켜서
     보여 줄 필요가 있을 때 … 모든 과정에 있으면 더 좋고"). The frames come from spotlight, so no step needs its own."""
     boxes = _found()
     if not boxes or not op:
         return None
-    point = practice.point_for(op)
+    sel_mode = practice._current_select_mode(bpy.context)
+    point = practice.point_for(op, sel_mode)
     is_menu = bool(point and "menu" in point[1])
-    menu = spotlight.menu_status() if is_menu else None
+    expected = (point[1].get("menu_path") or [""])[0] if is_menu else ""
+    if menu is None:
+        menu = spotlight.menu_status()
     return {"box": _rect(*boxes[0]), "say": op.get("why") or practice.S.POINT_SAY,
-            "menu": is_menu, "menu_open": bool(menu and menu["open"]),
-            "menu_row": menu["row"] if menu else None, "menu_rows": menu["rows"] if menu else 0}
+            "menu": is_menu, **_menu_fields(menu, expected)}
 
 
 def window_pixels(window) -> tuple[float, float]:

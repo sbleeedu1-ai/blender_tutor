@@ -81,7 +81,12 @@ _state = {
     "menu_at": 0.0,    # last monotonic time any Blender Menu drew
     "menu_rows": 0,
     "menu_name": "",
-    "menu_hit": None,  # {"at", "row", "rows", "menu"} when active_default lit a target row inside an open menu
+    "menu_wrong": False,     # True when an unrelated popup menu drew instead of the target path
+    "menu_depth": 0,         # 0 for top header dropdown, 1+ for nested submenus along menu_path
+    "menu_expected": "",     # expected top-level menu label (e.g. "Object")
+    "menu_next_label": "",   # item label to press next inside the open menu (e.g. "Transform" or "Scale")
+    "menu_chain": {},        # submenu class name -> depth (learned dynamically when parent menu draws)
+    "menu_hit": None,        # {"at", "row", "rows", "menu", "depth", "wrong", "expected", "next_label"}
 }
 _handlers = []
 DRAW = {"frame": True}  # False while the helper app draws the frame over Blender (outside.py); finding still runs here
@@ -89,6 +94,93 @@ _wrapped = {}  # class -> original draw
 
 
 # --- 1. mark ---------------------------------------------------------------------------------
+
+def _exact_label_match(actual: str | None, expected: str | None) -> bool:
+    """Exact label match (case-insensitive, stripped). Never allows substring matches like 'Scale' in 'Scale Texture Space'."""
+    if not actual or not expected:
+        return False
+    return actual.strip().lower() == expected.strip().lower()
+
+
+def _explicit_text(args, kwargs) -> str:
+    text = kwargs.get("text")
+    if isinstance(text, str) and text:
+        return text
+    if len(args) > 1 and isinstance(args[1], str) and args[1]:
+        return args[1]
+    return ""
+
+
+def _menu_bl_label(cls_name: str | None) -> str:
+    if not cls_name:
+        return ""
+    cls = getattr(bpy.types, cls_name, None)
+    return str(getattr(cls, "bl_label", "") or "")
+
+
+def _operator_bl_label(op_id: str | None) -> str:
+    if not op_id or "." not in op_id:
+        return ""
+    mod, name = op_id.split(".", 1)
+    cls = getattr(bpy.types, f"{mod.upper()}_OT_{name}", None)
+    return str(getattr(cls, "bl_label", "") or "")
+
+
+def _is_menu_step_target(method, args, kwargs, menu_ctx) -> bool:
+    """Inside an open popup menu, match ONLY the single exact item for the current depth of menu_path.
+    Highlights parent submenu rows (e.g. Transform) as well as leaf items (e.g. Scale), and records
+    matched submenu classes into _state['menu_chain'] so nested submenus light up step by step."""
+    target = _state["target"]
+    if not target or menu_ctx is None or menu_ctx["hit_row"] is not None:
+        return False
+    path = target.get("menu_path") or []
+    if not path and "menu" not in target:
+        # Operator-only target without a header menu (e.g. spotlight.show({"operator": "object.shade_smooth"}))
+        return method in OPERATOR_METHODS and (args[0] if args else kwargs.get("operator")) == target.get("operator")
+    depth = menu_ctx.get("depth")
+    if depth is None:
+        return False
+    step_idx = depth + 1
+    # Intermediate submenu step (e.g. Object > [Transform] > Scale)
+    if path and step_idx < len(path) - 1:
+        if method not in MENU_METHODS:
+            return False
+        want_label = path[step_idx]
+        sub_cls = args[0] if args else kwargs.get("menu", kwargs.get("panel"))
+        explicit = _explicit_text(args, kwargs)
+        label = explicit or _menu_bl_label(sub_cls)
+        if _exact_label_match(label, want_label):
+            if isinstance(sub_cls, str) and sub_cls:
+                _state["menu_chain"][sub_cls] = depth + 1
+            return True
+        return False
+    # Leaf step (or legacy operator-only target without menu_path)
+    want_label = path[step_idx] if (path and step_idx == len(path) - 1) else None
+    if path and step_idx >= len(path):
+        return False
+    want_op = target.get("operator")
+    if method in OPERATOR_METHODS:
+        op_id = args[0] if args else kwargs.get("operator")
+        explicit = _explicit_text(args, kwargs)
+        if want_label:
+            if explicit:
+                return _exact_label_match(explicit, want_label)
+            bl_label = _operator_bl_label(op_id)
+            if _exact_label_match(bl_label, want_label):
+                return True
+            if want_op and op_id == want_op:
+                # Reject longer labels that only partially contain want_label (e.g. "Scale Texture Space")
+                if bl_label and want_label.lower() in bl_label.lower() and not _exact_label_match(bl_label, want_label):
+                    return False
+                return True
+            return False
+        return bool(want_op and op_id == want_op)
+    if want_label and method in (MENU_METHODS | PROP_METHODS):
+        explicit = _explicit_text(args, kwargs)
+        label = explicit or (_menu_bl_label(args[0] if args else kwargs.get("menu")) if method in MENU_METHODS else "")
+        return _exact_label_match(label, want_label)
+    return False
+
 
 def _is_target(method, args, kwargs):
     target = _state["target"]
@@ -135,6 +227,18 @@ class _Layout:
             if self._in_menu and ctx is not None and name in (OPERATOR_METHODS | MENU_METHODS | PROP_METHODS | {"label"}):
                 row_idx = ctx["rows"]
                 ctx["rows"] += 1
+            if self._in_menu and ctx is not None:
+                if name in (OPERATOR_METHODS | MENU_METHODS | PROP_METHODS) and _is_menu_step_target(name, args, kwargs, ctx):
+                    real = self._real
+                    before = real.active_default
+                    real.active_default = True
+                    result = attr(*args, **kwargs)
+                    real.active_default = before
+                    _state["hits"] += _state["phase"] == "on"
+                    if row_idx is not None:
+                        ctx["hit_row"] = row_idx
+                    return _wrap(result, True, ctx)
+                return _wrap(attr(*args, **kwargs), True, ctx)
             if not _is_target(name, args, kwargs):
                 return _wrap(attr(*args, **kwargs), self._in_menu, ctx)
             real = self._real
@@ -144,8 +248,6 @@ class _Layout:
                 result = attr(*args, **kwargs)
                 real.active_default = before
                 _state["hits"] += _state["phase"] == "on"
-                if ctx is not None and row_idx is not None:
-                    ctx["hit_row"] = row_idx
                 return _wrap(result, True, ctx)
             if not _use_sub():
                 return _wrap(attr(*args, **kwargs), self._in_menu, ctx)
@@ -196,6 +298,37 @@ def _is_target_menu_class(cls_name: str, target: dict | None) -> bool:
     return cls_name == m if isinstance(m, str) else cls_name in m
 
 
+def _menu_depth(cls, target: dict | None) -> int | None:
+    """Depth of cls along the targeted menu path (0 = top header menu, 1+ = submenu), or None if unrelated.
+    Checks dynamically learned menu_chain BEFORE top-level menu classes so a class listed in both (e.g.
+    VIEW3D_MT_mesh_add under Add > Mesh > Cylinder) resolves to depth=1 when opened as a submenu. Also matches
+    direct shortcut submenus (e.g. Ctrl+A -> Apply, M -> Merge) by exact bl_label against menu_path."""
+    if not target:
+        return None
+    cls_name = cls.__name__
+    if cls_name in _state["menu_chain"]:
+        return _state["menu_chain"][cls_name]
+    path = target.get("menu_path") or []
+    bl_label = str(getattr(cls, "bl_label", "") or "")
+    if _is_target_menu_class(cls_name, target):
+        # e.g. Edit Mode opens VIEW3D_MT_mesh_add directly for "Add > Mesh > Cylinder": jump to the "Mesh" depth
+        if len(path) >= 3 and bl_label:
+            for idx in range(1, len(path) - 1):
+                if _exact_label_match(bl_label, path[idx]):
+                    return idx
+        return 0
+    # Direct shortcut to a submenu (e.g. Ctrl+A opens Apply, M opens Merge) without passing through the top menu
+    if len(path) >= 3 and bl_label:
+        for idx in range(1, len(path) - 1):
+            if _exact_label_match(bl_label, path[idx]):
+                return idx
+    return None
+
+
+def _is_pie_menu(cls_name: str) -> bool:
+    return cls_name.endswith("_pie") or "_MT_pie" in cls_name
+
+
 def _make_draw(cls, original, in_menu):
     def draw(self, context):
         target = _state["target"]
@@ -204,19 +337,31 @@ def _make_draw(cls, original, in_menu):
             _state["hits"] += 1
         region_type = getattr(getattr(context, "region", None), "type", None)
         is_popup_menu = in_menu and region_type not in ("HEADER", "TOOL_HEADER") and not cls.__name__.endswith("_editor_menus")
-        menu_ctx = {"rows": 0, "hit_row": None, "menu": cls.__name__} if is_popup_menu else None
+        depth = _menu_depth(cls, target) if is_popup_menu else None
+        menu_ctx = {"rows": 0, "hit_row": None, "menu": cls.__name__, "depth": depth} if is_popup_menu else None
         out = original(_Owner(self, _Layout(self.layout, in_menu, menu_ctx)), context)
         if menu_ctx and menu_ctx["rows"] > 0:
             now = time.monotonic()
+            path = (target or {}).get("menu_path") or []
+            expected = path[0] if path else ""
+            has_menu_target = bool(target and "menu" in target and path)
+            wrong = has_menu_target and depth is None and not _is_pie_menu(cls.__name__)
+            next_label = path[depth + 1] if (depth is not None and depth + 1 < len(path)) else ""
+            _state["menu_at"] = now
+            _state["menu_rows"] = menu_ctx["rows"]
+            _state["menu_name"] = menu_ctx["menu"]
+            _state["menu_wrong"] = wrong
+            _state["menu_depth"] = depth or 0
+            _state["menu_expected"] = expected
+            _state["menu_next_label"] = next_label
             if menu_ctx["hit_row"] is not None:
-                _state["menu_at"] = now
-                _state["menu_rows"] = menu_ctx["rows"]
-                _state["menu_name"] = menu_ctx["menu"]
-                _state["menu_hit"] = {"at": now, "row": menu_ctx["hit_row"], "rows": menu_ctx["rows"], "menu": menu_ctx["menu"]}
-            elif _is_target_menu_class(cls.__name__, target):
-                _state["menu_at"] = now
-                _state["menu_rows"] = menu_ctx["rows"]
-                _state["menu_name"] = menu_ctx["menu"]
+                _state["menu_hit"] = {
+                    "at": now, "row": menu_ctx["hit_row"], "rows": menu_ctx["rows"],
+                    "menu": menu_ctx["menu"], "depth": depth or 0, "wrong": False,
+                    "expected": expected, "next_label": next_label,
+                }
+            elif wrong:
+                _state["menu_hit"] = None
         return out
     draw.__wrapped__ = original
     return draw
@@ -331,7 +476,7 @@ def _callback():
     phase = _state["phase"]
     if phase in ("base", "off", "on"):
         _state["pixels"][(phase, key)] = _read_region()
-    elif phase == "shown" and DRAW["frame"] and key in _state["found"]:
+    elif phase == "shown" and DRAW["frame"] and key in _state["found"] and not menu_status():
         _frame(*_state["found"][key])
 
 
@@ -372,7 +517,8 @@ def _step():
 def show(target: dict) -> None:
     """Start pointing at target: one of prop (+ rna), operator, menu, panel. Found after about 0.5 s."""
     _state.update(target=dict(target), phase="base", pixels={}, found={}, keep_sub=False, hits=0,
-                  menu_at=0.0, menu_rows=0, menu_name="", menu_hit=None)
+                  menu_at=0.0, menu_rows=0, menu_name="", menu_wrong=False, menu_depth=0,
+                  menu_expected="", menu_next_label="", menu_chain={}, menu_hit=None)
     _wrap_classes()
     _add_handlers()
     _redraw_all()
@@ -382,20 +528,36 @@ def show(target: dict) -> None:
 
 def hide() -> None:
     _state.update(target=None, phase="idle", pixels={}, found={}, keep_sub=False,
-                  menu_at=0.0, menu_rows=0, menu_name="", menu_hit=None)
+                  menu_at=0.0, menu_rows=0, menu_name="", menu_wrong=False, menu_depth=0,
+                  menu_expected="", menu_next_label="", menu_chain={}, menu_hit=None)
     _unwrap_classes()
     _remove_handlers()
     _redraw_all()
 
 
 def menu_status(now: float | None = None) -> dict | None:
-    """When a Blender menu drew recently, report {"open", "row", "rows", "menu"}; else None."""
+    """When a Blender popup menu drew recently, report {"open", "wrong", "row", "rows", "menu", "depth", "expected",
+    "next_label"}; else None."""
     now = time.monotonic() if now is None else now
     hit = _state.get("menu_hit")
     if hit and now - hit["at"] < MENU_OPEN_SECONDS:
-        return {"open": True, "row": hit["row"], "rows": hit["rows"], "menu": hit["menu"]}
+        # Prefer the most recent menu if another menu drew later (e.g. switched from Transform back to Object or wrong menu)
+        if _state.get("menu_at", 0.0) <= hit["at"] + 1e-6:
+            return {
+                "open": True, "wrong": bool(hit.get("wrong", False)),
+                "row": hit["row"], "rows": hit["rows"], "menu": hit["menu"],
+                "depth": int(hit.get("depth", 0)),
+                "expected": hit.get("expected", ""),
+                "next_label": hit.get("next_label", ""),
+            }
     if _state.get("menu_at") and now - _state["menu_at"] < MENU_OPEN_SECONDS:
-        return {"open": True, "row": None, "rows": _state.get("menu_rows", 0), "menu": _state.get("menu_name", "")}
+        return {
+            "open": True, "wrong": bool(_state.get("menu_wrong", False)),
+            "row": None, "rows": _state.get("menu_rows", 0), "menu": _state.get("menu_name", ""),
+            "depth": int(_state.get("menu_depth", 0)),
+            "expected": _state.get("menu_expected", ""),
+            "next_label": _state.get("menu_next_label", ""),
+        }
     return None
 
 

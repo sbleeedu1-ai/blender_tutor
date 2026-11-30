@@ -23,7 +23,7 @@ from course import condition_problem, do_problem  # noqa: E402  (bpy 없이 도�
 COURSE_KEYS = {"이름표": "id", "이름": "name", "한 줄 설명": "summary", "난이도": "level", "마지막 결과": "result",
                "비슷한 말": "aliases", "먼저 할 것": "first", "커리큘럼 단계": "stage", "구간": "sections"}
 STEP_KEYS = {"이름표": "label", "이름": "name", "목표 모양": "goal", "참고 치수": "sizes", "쉬운 설명": "explain",
-             "조작": "ops", "먼저 볼 소제목": "links", "자주 막히는 곳": "hints", "끝난 조건": "done"}
+             "조작": "ops", "먼저 볼 소제목": "links", "자주 막히는 곳": "hints", "끝난 조건": "done", "확인 안내": "check_note"}
 OP_KEYS = {"설명": "what", "메뉴": "menu", "단축키": "keys", "안내": "say", "지시": "short", "왜": "why", "감지": "detect", "대신": "do"}
 SHORT_MAX = 74  # 대화창 지시 글자 수 한도([[ ]] 뺀 수). 두 줄(한 줄 한글 약 40자, 공백 포함) 안에 끝나게(UX 2차 평가 4)
 

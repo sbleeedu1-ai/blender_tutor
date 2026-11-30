@@ -11,6 +11,7 @@ Why each exists (old app, measured on the Mac 2026-11-13):
 
 from __future__ import annotations
 
+import ctypes
 import sys
 import time
 
@@ -158,3 +159,48 @@ def give_focus(pid: int) -> bool:
     if AppKit.NSApp.isActive():
         AppKit.NSApp.deactivate()
     return done
+
+
+_tis = {"ready": None, "carbon": None, "cf": None, "key": None}
+
+
+def current_input_source_id() -> str:
+    """macOS active keyboard input source ID (e.g. 'com.apple.inputmethod.Korean.2SetKorean' or 'com.apple.keylayout.ABC').
+    Uses public Carbon TIS API (no Accessibility permission). Empty string outside macOS or on error."""
+    if sys.platform != "darwin":
+        return ""
+    try:
+        if _tis["ready"] is None:
+            carbon = ctypes.CDLL("/System/Library/Frameworks/Carbon.framework/Carbon")
+            cf = ctypes.CDLL("/System/Library/Frameworks/CoreFoundation.framework/CoreFoundation")
+            carbon.TISCopyCurrentKeyboardInputSource.restype = ctypes.c_void_p
+            carbon.TISGetInputSourceProperty.argtypes = [ctypes.c_void_p, ctypes.c_void_p]
+            carbon.TISGetInputSourceProperty.restype = ctypes.c_void_p
+            cf.CFStringGetCString.argtypes = [ctypes.c_void_p, ctypes.c_char_p, ctypes.c_long, ctypes.c_uint32]
+            cf.CFStringGetCString.restype = ctypes.c_bool
+            cf.CFRelease.argtypes = [ctypes.c_void_p]
+            key = ctypes.c_void_p.in_dll(carbon, "kTISPropertyInputSourceID")
+            _tis.update(ready=True, carbon=carbon, cf=cf, key=key)
+        if not _tis["ready"]:
+            return ""
+        src = _tis["carbon"].TISCopyCurrentKeyboardInputSource()
+        if not src:
+            return ""
+        try:
+            val = _tis["carbon"].TISGetInputSourceProperty(src, _tis["key"])
+            if not val:
+                return ""
+            buf = ctypes.create_string_buffer(256)
+            ok = _tis["cf"].CFStringGetCString(val, buf, 256, 0x08000100)  # kCFStringEncodingUTF8
+            return buf.value.decode("utf-8", errors="ignore") if ok else ""
+        finally:
+            _tis["cf"].CFRelease(src)
+    except (OSError, AttributeError, ValueError):
+        _tis["ready"] = False
+        return ""
+
+
+def is_korean_input_source() -> bool:
+    """True when the current macOS keyboard input source is Korean (e.g. 2-Set Korean, Gureum)."""
+    sid = current_input_source_id().lower()
+    return any(tok in sid for tok in ("korean", "hangul", "gureum"))

@@ -18,15 +18,28 @@ window cannot be found (a frame in the wrong place is worse than none).
 
 from __future__ import annotations
 
+import base64
 import html
+import json
+import math
 import os
 import re
 import time
 from collections.abc import Callable
 from pathlib import Path
 
-from PySide6.QtCore import QByteArray, QPointF, QRectF, Qt, QTimer, QUrl
-from PySide6.QtGui import QColor, QCursor, QDesktopServices, QFont, QGuiApplication, QPainter, QPen
+from PySide6.QtCore import QBuffer, QByteArray, QIODevice, QPointF, QRectF, Qt, QTimer, QUrl
+from PySide6.QtGui import (
+    QColor,
+    QCursor,
+    QDesktopServices,
+    QFont,
+    QFontMetrics,
+    QGuiApplication,
+    QImage,
+    QPainter,
+    QPen,
+)
 from PySide6.QtSvg import QSvgRenderer
 from PySide6.QtWidgets import (
     QApplication,
@@ -43,6 +56,7 @@ from PySide6.QtWidgets import (
 )
 
 from app import macapi, screen
+from app.chat import data_dir
 from app.hud import FRAME, S, css, qcolor
 from app.window_rules import Place, Screen, needs_move
 from app.window_rules import place as where_to
@@ -51,8 +65,90 @@ STALE = 5.0           # seconds without a view from Blender before the overlay h
 PLACE_EVERY = 150     # ms between following Blender's window
 DIALOG_MAX_W = 760    # points
 MARGIN = 16           # from the 3D view's edges
+OVERLAY_STATE = "overlay.json"
 MANUAL = "https://docs.blender.org/manual/en/5.2/"
 FLAGS = Qt.Tool | Qt.FramelessWindowHint | Qt.WindowStaysOnTopHint | Qt.NoDropShadowWindowHint
+
+
+def dialog_spot(
+    host: tuple[float, float, float, float],
+    offset: tuple[float, float] | None,
+    size: tuple[float, float],
+    bounds: tuple[float, float, float, float],
+    above: float = 0.0,
+) -> tuple[int, int]:
+    """Dialog top-left (x, y) in screen points from host (x, y, w, h) and relative offset (rx, ry), clamped to bounds.
+    offset=None places it at the default bottom centre of host. rx is dialog centre / host width; ry is dialog bottom /
+    host height. above reserves vertical room above the dialog (e.g. the question box) inside bounds."""
+    hx, hy, hw, hh = host
+    w, h = size
+    bx, by, bw, bh = bounds
+    if offset is None:
+        x = hx + (hw - w) / 2
+        y = hy + hh - h - MARGIN
+    else:
+        rx, ry = offset
+        x = hx + rx * hw - w / 2
+        y = hy + ry * hh - h
+    lo_x, hi_x = bx + MARGIN, bx + bw - w - MARGIN
+    if lo_x <= hi_x:
+        x = min(max(x, lo_x), hi_x)
+    else:
+        x = min(max(bx + (bw - w) / 2, bx), max(bx, bx + bw - w))
+    lo_y, hi_y = by + MARGIN + above, by + bh - h - MARGIN
+    if lo_y <= hi_y:
+        y = min(max(y, lo_y), hi_y)
+    else:
+        lo2, hi2 = by + above, by + bh - h
+        y = min(max(y, lo2), hi2) if lo2 <= hi2 else max(by, hi2)
+    return round(x), round(y)
+
+
+def dialog_ratio(
+    host: tuple[float, float, float, float],
+    pos: tuple[float, float],
+    size: tuple[float, float],
+) -> tuple[float, float]:
+    """Dialog top-left (x, y) -> relative (rx, ry) inside host (x, y, w, h): centre x / host w, bottom y / host h."""
+    hx, hy, hw, hh = host
+    x, y = pos
+    w, h = size
+    rx = (x + w / 2 - hx) / hw if hw > 0 else 0.5
+    ry = (y + h - hy) / hh if hh > 0 else 1.0
+    return (rx, ry)
+
+
+def load_offset(path: Path) -> tuple[float, float] | None:
+    """Read saved dialog offset (rx, ry) from overlay.json; None when missing, reset or unreadable."""
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return None
+    pair = data.get("dialog") if isinstance(data, dict) else None
+    if isinstance(pair, list) and len(pair) == 2:
+        rx, ry = pair
+        if (isinstance(rx, (int, float)) and not isinstance(rx, bool)
+                and isinstance(ry, (int, float)) and not isinstance(ry, bool)
+                and math.isfinite(rx) and math.isfinite(ry)):
+            return (float(rx), float(ry))
+    return None
+
+
+def save_offset(path: Path, offset: tuple[float, float] | None) -> None:
+    """Persist dialog offset (rx, ry) or None to overlay.json on the local machine."""
+    data: dict = {}
+    try:
+        loaded = json.loads(path.read_text(encoding="utf-8"))
+        if isinstance(loaded, dict):
+            data = loaded
+    except (OSError, ValueError):
+        pass
+    data["dialog"] = [round(offset[0], 6), round(offset[1], 6)] if offset is not None else None
+    try:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    except OSError:
+        pass
 
 
 def _top(widget: QWidget, focus: bool = False, through: bool = False) -> None:
@@ -172,12 +268,101 @@ def label(text: str = "", name: str = "", wrap: bool = True, rich: bool = False)
     return w
 
 
-def keycap_html(line: str, key: str | None) -> str:
-    """The instruction with the first appearance of the step's key drawn as a keycap (as the Blender side did)."""
+_keycap_cache: dict[tuple[str, int, bool, str], tuple[str, int, int]] = {}
+
+
+def keycap_metrics(key: str, font_px: int = S.TEXT_BODY) -> tuple[QFont, int, int]:
+    """(font, width, height) in logical points for a raised keycap."""
+    font = QFont(QApplication.font().family())
+    font.setPixelSize(font_px)
+    font.setWeight(QFont.DemiBold)
+    tw = QFontMetrics(font).horizontalAdvance(key)
+    pad_x = 6
+    w = max(tw + 2 * pad_x + 2, font_px + 10)
+    h = max(round(font_px * 1.35) + S.CAP_BOTTOM, 19 + S.CAP_BOTTOM)
+    return font, w, h
+
+
+def paint_keycap(p: QPainter, rect: QRectF, key: str, font: QFont, active: bool = True) -> None:
+    """Raised keycap matching addon/blender_tutor/practice.py _keycap: rounded dark box, light border,
+    and a 2-3px orange (active) or dim (inactive) bottom edge."""
+    p.save()
+    p.setRenderHint(QPainter.Antialiasing)
+    p.setRenderHint(QPainter.TextAntialiasing)
+    p.setPen(Qt.NoPen)
+    bottom = S.CAP_BOTTOM
+    r = S.RADIUS
+    # 1. Bottom raised edge shifted down by `bottom` so no orange bleeds around top corners
+    bottom_rect = QRectF(rect.x(), rect.y() + bottom, rect.width(), rect.height() - bottom)
+    p.setBrush(qcolor(S.BRAND if active else S.CAP_LINE_OFF))
+    p.drawRoundedRect(bottom_rect, r, r)
+    # 2. Light border around the keycap face
+    face_outer = QRectF(rect.x(), rect.y(), rect.width(), rect.height() - bottom)
+    p.setBrush(qcolor(S.CAP_EDGE))
+    p.drawRoundedRect(face_outer, r, r)
+    # 3. Dark keycap face inset by 1px
+    face_inner = face_outer.adjusted(1, 1, -1, -1)
+    p.setBrush(qcolor(S.CAP_FACE))
+    p.drawRoundedRect(face_inner, max(1, r - 1), max(1, r - 1))
+    # 4. Crisp bold white key text
+    p.setFont(font)
+    p.setPen(qcolor(S.CAP_TEXT))
+    p.drawText(face_outer, Qt.AlignCenter, key)
+    p.restore()
+
+
+def _keycap_png(key: str, font_px: int = S.TEXT_BODY, active: bool = True) -> tuple[str, int, int]:
+    """2x Retina PNG data URI payload (base64, logical_w, logical_h) for inline QLabel rich text."""
+    family = QApplication.font().family()
+    cache_key = (key, font_px, active, family)
+    cached = _keycap_cache.get(cache_key)
+    if cached is not None:
+        return cached
+    font, w, h = keycap_metrics(key, font_px)
+    pad_l, pad_r = 1, 3  # breathing room beside adjacent Korean particles (matches practice.py _draw_line)
+    scale = 2
+    img = QImage((w + pad_l + pad_r) * scale, h * scale, QImage.Format_ARGB32_Premultiplied)
+    img.fill(Qt.transparent)
+    p = QPainter(img)
+    p.scale(scale, scale)
+    paint_keycap(p, QRectF(pad_l, 0, w, h), key, font, active)
+    p.end()
+    buf = QBuffer()
+    buf.open(QIODevice.WriteOnly)
+    img.save(buf, "PNG")
+    out = (base64.b64encode(bytes(buf.data())).decode("ascii"), w + pad_l + pad_r, h)
+    _keycap_cache[cache_key] = out
+    return out
+
+
+class Keycap(QWidget):
+    """Standalone raised keycap badge (beside operation rows in the detail card)."""
+
+    def __init__(self, key: str, active: bool = True, font_px: int = S.TEXT_SMALL):
+        super().__init__()
+        self.key, self.active, self.font_px = key, active, font_px
+        self._font, w, h = keycap_metrics(key, font_px)
+        self.setFixedSize(w, h)
+
+    def paintEvent(self, _):
+        p = QPainter(self)
+        paint_keycap(p, QRectF(self.rect()), self.key, self._font, self.active)
+        p.end()
+
+
+def keycap_html(line: str, key: str | None, font_px: int = S.TEXT_BODY, active: bool = True) -> str:
+    """The instruction with the first appearance of the step's key drawn as a raised keycap (as the Blender side did)."""
     text = html.escape(line)
     if key and key in line:
-        cap = (f"<span style='background:{css(S.CAP_FACE)}; color:{css(S.CAP_TEXT)}; font-weight:600;'>"
-               f"&nbsp;{html.escape(key)}&nbsp;</span>")
+        if QApplication.instance() is not None:
+            b64, w, h = _keycap_png(key, font_px, active)
+            cap = (f'<img src="data:image/png;base64,{b64}" width="{w}" height="{h}" '
+                   f'alt="{html.escape(key)}" style="vertical-align: middle;">')
+        else:
+            edge = css(S.BRAND if active else S.CAP_LINE_OFF)
+            cap = (f"<span style='background:{css(S.CAP_FACE)}; color:{css(S.CAP_TEXT)}; "
+                   f"border:1px solid {css(S.CAP_EDGE)}; border-bottom:{S.CAP_BOTTOM}px solid {edge}; "
+                   f"border-radius:{S.RADIUS}px; font-weight:600;'>&nbsp;{html.escape(key)}&nbsp;</span>")
         text = text.replace(html.escape(key), cap, 1)
     return text
 
@@ -323,7 +508,6 @@ class Layer(QWidget):
         say = (self.pointer or {}).get("say") or ""
         if not say:
             return 0.0, 0.0
-        from PySide6.QtGui import QFontMetrics
         metrics = QFontMetrics(QFont(QApplication.font().family(), S.TEXT_CARD))
         return metrics.horizontalAdvance(say) + 20, S.TEXT_CARD + 14
 
@@ -419,42 +603,171 @@ def draw_buddy(p: QPainter, x: float, y: float, px: float, eyes: str = "open") -
 
 class Folded(QWidget):
     D = 46
+    PAD = 6             # room around the circle for the 3px orange ring and appear pulse
+    IDLE_MS = 100       # 10 fps: subtle bob/blink/pulse with no CPU spin
+    BOB_PX = 2.0        # gentle up/down travel (points)
+    BOB_PERIOD = 2.0    # seconds per bob cycle
+    PULSE_COUNT = 3     # ring pulses each time the circle appears
+    PULSE_PERIOD = 0.6  # seconds per ring pulse
 
     def __init__(self, on_open: Callable[[], None]):
         super().__init__()
         _top(self)
         self.on_open, self.unseen = on_open, False
-        self.setFixedSize(self.D + 14 * 3 + 10, self.D + 4)
+        self.paused = False
+        self._appeared_at: float | None = None
+        self.anim = QTimer(self, interval=self.IDLE_MS, timeout=self.update)
+        self.setFixedSize(self.D + 14 * 3 + 10, self.D + 2 * self.PAD)
         self.setToolTip(S.FOLDED)
         self.setCursor(Qt.PointingHandCursor)
 
+    def set_paused(self, paused: bool) -> None:
+        self.paused = paused
+        if paused:
+            self.anim.stop()
+        elif self.isVisible():
+            self.anim.start()
+        self.update()
+
+    def _pulse_state(self, now: float) -> tuple[float, float]:
+        """(ring alpha 0-1, extra radius in px) while pulsing on appear; steady (1.0, 0.0) afterwards."""
+        if self.paused or self._appeared_at is None:
+            return 1.0, 0.0
+        dt = now - self._appeared_at
+        total = self.PULSE_COUNT * self.PULSE_PERIOD
+        if dt < 0 or dt >= total:
+            return 1.0, 0.0
+        phase = (dt % self.PULSE_PERIOD) / self.PULSE_PERIOD
+        wave = 0.5 - 0.5 * math.cos(2 * math.pi * phase)
+        return 0.45 + 0.55 * wave, 2.0 * wave
+
+    def _bob_offset(self, now: float) -> float:
+        """Gentle up/down offset in px (0 when paused)."""
+        if self.paused:
+            return 0.0
+        return -self.BOB_PX * (0.5 - 0.5 * math.cos(2 * math.pi * now / self.BOB_PERIOD))
+
+    def showEvent(self, event):
+        super().showEvent(event)
+        self._appeared_at = time.monotonic()
+        if not self.paused and not self.anim.isActive():
+            self.anim.start()
+
+    def hideEvent(self, event):
+        super().hideEvent(event)
+        self.anim.stop()
+
     def paintEvent(self, _):
+        now = time.monotonic()
         p = QPainter(self)
         p.setRenderHint(QPainter.Antialiasing)
         d = self.D
-        x0 = self.width() - d - 2
-        circle = QRectF(x0, 2, d, d)
-        p.setPen(QPen(qcolor(S.EDGE), 1))
+        x0 = self.width() - d - self.PAD
+        y0 = self.PAD
+        circle = QRectF(x0, y0, d, d)
+        p.setPen(Qt.NoPen)
         p.setBrush(qcolor(S.GLASS))
         p.drawEllipse(circle)
-        p.fillRect(QRectF(x0 + d * 0.2, 3, d * 0.6, 3), qcolor(S.BRAND))
-        draw_buddy(p, x0 + (d - 14 * 2) / 2, 2 + (d - 14 * 2) / 2 + 2, 2,
-                   "shut" if time.monotonic() % S.BLINK_EVERY < S.BLINK_SECONDS else "open")
+        alpha, expand = self._pulse_state(now)
+        ring = qcolor(S.BRAND)
+        ring.setAlphaF(alpha)
+        p.setBrush(Qt.NoBrush)
+        p.setPen(QPen(ring, S.FOLDED_RING))
+        p.drawEllipse(circle.adjusted(-expand, -expand, expand, expand))
+        bob = self._bob_offset(now)
+        eyes = "shut" if (not self.paused and now % S.BLINK_EVERY < S.BLINK_SECONDS) else "open"
+        draw_buddy(p, x0 + (d - 14 * 2) / 2, y0 + (d - 14 * 2) / 2 + 1 + bob, 2, eyes)
         if self.unseen:
             p.setPen(Qt.NoPen)
             p.setBrush(qcolor(S.BRAND))
-            p.drawEllipse(QRectF(x0 + d - 12, 2, 12, 12))
+            p.drawEllipse(QRectF(x0 + d - 12, y0, 12, 12))
         p.end()
 
     def mousePressEvent(self, event):
-        if event.button() == Qt.LeftButton and event.position().x() > self.width() - self.D - 4:
+        if event.button() == Qt.LeftButton and event.position().x() > self.width() - self.D - self.PAD - 2:
             self.on_open()
 
 
 # --- the dialog -------------------------------------------------------------------------------------
 
+class DragHandle(QWidget):
+    """Small top-left grip on Dialog: drag moves the dialog group, double-click resets it to bottom centre."""
+
+    def __init__(self, on_start: Callable[[], None], on_move: Callable[[int, int], None],
+                 on_end: Callable[[bool], None], on_reset: Callable[[], None]):
+        super().__init__()
+        self.on_start, self.on_move, self.on_end, self.on_reset = on_start, on_move, on_end, on_reset
+        self._start: QPointF | None = None
+        self._moved = False
+        self._hover = False
+        self.setFixedSize(20, 20)
+        self.setFocusPolicy(Qt.NoFocus)
+        self.setCursor(Qt.OpenHandCursor)
+        self.setToolTip(S.TIP_DRAG)
+
+    def enterEvent(self, event):
+        self._hover = True
+        self.update()
+        super().enterEvent(event)
+
+    def leaveEvent(self, event):
+        self._hover = False
+        self.update()
+        super().leaveEvent(event)
+
+    def paintEvent(self, _):
+        p = QPainter(self)
+        color = qcolor(S.PATH_NOW if (self._hover or self._start is not None) else S.QUIET)
+        draw_icon(p, "grip-horizontal", QRectF(2, 2, self.width() - 4, self.height() - 4), color)
+        p.end()
+
+    def mousePressEvent(self, event):
+        if event.button() == Qt.LeftButton:
+            self._start = event.globalPosition()
+            self._moved = False
+            self.setCursor(Qt.ClosedHandCursor)
+            self.on_start()
+            self.update()
+            event.accept()
+
+    def mouseMoveEvent(self, event):
+        if self._start is not None and event.buttons() & Qt.LeftButton:
+            pos = event.globalPosition()
+            dx, dy = round(pos.x() - self._start.x()), round(pos.y() - self._start.y())
+            if dx or dy:
+                self._moved = True
+                self.on_move(dx, dy)
+            event.accept()
+
+    def mouseReleaseEvent(self, event):
+        if event.button() == Qt.LeftButton and self._start is not None:
+            moved = self._moved
+            self._start = None
+            self._moved = False
+            self.setCursor(Qt.OpenHandCursor)
+            self.on_end(moved)
+            self.update()
+            event.accept()
+
+    def mouseDoubleClickEvent(self, event):
+        if event.button() == Qt.LeftButton:
+            self._start = None
+            self._moved = False
+            self.setCursor(Qt.OpenHandCursor)
+            self.on_reset()
+            self.update()
+            event.accept()
+
+
 class Dialog(Box):
-    def __init__(self, press: Callable[[str], None]):
+    def __init__(
+        self,
+        press: Callable[[str], None],
+        on_drag_start: Callable[[], None] = lambda: None,
+        on_drag_move: Callable[[int, int], None] = lambda _dx, _dy: None,
+        on_drag_end: Callable[[bool], None] = lambda _moved: None,
+        on_drag_reset: Callable[[], None] = lambda: None,
+    ):
         super().__init__()
         _top(self)
         self.press = press
@@ -463,6 +776,7 @@ class Dialog(Box):
         col.setContentsMargins(S.PAD_X + S.STRIPE, 10, S.PAD_X, 10)
         col.setSpacing(8)
         top = QHBoxLayout()
+        self.grip = DragHandle(on_drag_start, on_drag_move, on_drag_end, on_drag_reset)
         self.path = label("", "path", wrap=False)
         self.count = label("", "dim", wrap=False)
         self.menu = IconButton("menu", S.TIP_MENU)
@@ -471,6 +785,7 @@ class Dialog(Box):
             b.setObjectName("text")
         self.menu.clicked.connect(lambda: press("menu"))
         self.fold.clicked.connect(lambda: press("fold"))
+        top.addWidget(self.grip)
         top.addWidget(self.path, 1)
         top.addWidget(self.count)
         top.addWidget(self.menu)
@@ -787,14 +1102,27 @@ class Card(Box):
             for item in items:
                 kind = item[0]
                 if kind == "text":
-                    bcol.addWidget(label(item[1], "card"))
+                    if title == "지금 할 일" and pv.get("key") and pv["key"] in item[1]:
+                        bcol.addWidget(label(keycap_html(item[1], pv["key"], font_px=S.TEXT_CARD), "card", rich=True))
+                    else:
+                        bcol.addWidget(label(item[1], "card"))
                 elif kind == "op":
                     _, state, what, key = item
                     mark = {"done": "✓", "now": "▶"}.get(state, "·")
-                    w = label(f"{mark} {what}" + (f"  [{key}]" if key else ""), "done" if state == "done" else "card")
+                    use_cap = bool(key) and not (re.search("[가-힣]", key) and len(key) > 10)
+                    w = label(f"{mark} {what}" + (f"  [{key}]" if key and not use_cap else ""), "done" if state == "done" else "card")
                     if state == "now":
                         w.setStyleSheet("font-weight: 600;")
-                    bcol.addWidget(w)
+                    if use_cap:
+                        row = QWidget()
+                        hrow = QHBoxLayout(row)
+                        hrow.setContentsMargins(0, 0, 0, 0)
+                        hrow.setSpacing(6)
+                        hrow.addWidget(w, 1)
+                        hrow.addWidget(Keycap(key, active=(state == "now"), font_px=S.TEXT_SMALL), 0, Qt.AlignVCenter)
+                        bcol.addWidget(row)
+                    else:
+                        bcol.addWidget(w)
                 elif kind == "hint":
                     bcol.addWidget(label("· " + item[1], "help"))
                 elif kind == "link":
@@ -955,8 +1283,13 @@ def _paint_icon(widget: QWidget, kind: str) -> None:
 class Overlay:
     """Takes views from the add-on, places the surfaces over Blender, sends presses back."""
 
-    def __init__(self, mailbox, ask: Callable[[str], None], open_chat: Callable[[], None]):
+    def __init__(self, mailbox, ask: Callable[[str], None], open_chat: Callable[[], None], state_path: Path | None = None):
         self.mailbox, self.ask_engine, self.open_chat = mailbox, ask, open_chat
+        self.state_path = state_path if state_path is not None else data_dir() / OVERLAY_STATE
+        self.dialog_offset: tuple[float, float] | None = load_offset(self.state_path)
+        self.dragging = False
+        self._drag_origin: tuple[int, int] | None = None
+        self._last_frame: screen.Frame | None = None
         self.view: dict | None = None
         self.view_at = -1e9
         self.folded = True  # no course yet: the circle; a course starting opens the dialog
@@ -966,7 +1299,7 @@ class Overlay:
         self.answer = ""
         self.shown_key = None
         self.layer = Layer()
-        self.dialog = Dialog(self.press)
+        self.dialog = Dialog(self.press, self._drag_start, self._drag_move, self._drag_end, self._drag_reset)
         self.ask_box = Ask(self.ask)
         self.log = Log()
         self.log.more.clicked.connect(self.place)
@@ -1023,9 +1356,46 @@ class Overlay:
 
     def _typing(self) -> bool:
         """The learner is in (or reaching for) the question box, or a list popup is open."""
+        if self.dragging:
+            return False
         over_ask = self.ask_box.isVisible() and self.ask_box.frameGeometry().contains(QCursor.pos())
         reaching = time.monotonic() < self.asking_until  # F10 just activated the helper for the question box
         return reaching or over_ask or self.ask_box.edit.hasFocus() or QApplication.activePopupWidget() is not None
+
+    def _drag_start(self) -> None:
+        self.dragging = True
+        self._drag_origin = (self.dialog.x(), self.dialog.y())
+        self.give_back()
+
+    def _drag_move(self, dx: int, dy: int) -> None:
+        if self._drag_origin is None or self.view is None or self._last_frame is None or not self.view.get("host"):
+            return
+        ox, oy = self._drag_origin
+        frame = self._last_frame
+        host = frame.rect(self.view["host"])
+        size = (self.dialog.width(), self.dialog.height())
+        bounds = (frame.x, frame.y, frame.w, frame.h)
+        above = self.ask_box.height() + 6
+        cand = dialog_ratio(host, (ox + dx, oy + dy), size)
+        cx, cy = dialog_spot(host, cand, size, bounds, above=above)
+        self.dialog_offset = dialog_ratio(host, (cx, cy), size)
+        self._lay_out(self.view, frame)
+        self.give_back()
+
+    def _drag_end(self, moved: bool) -> None:
+        self.dragging = False
+        self._drag_origin = None
+        if moved:
+            save_offset(self.state_path, self.dialog_offset)
+        self.give_back()
+
+    def _drag_reset(self) -> None:
+        self.dragging = False
+        self._drag_origin = None
+        self.dialog_offset = None
+        save_offset(self.state_path, None)
+        self.place()
+        self.give_back()
 
     def give_back(self) -> None:
         """The keyboard back to Blender, unless the learner is typing in the question box or the card."""
@@ -1136,7 +1506,9 @@ class Overlay:
         self.moved = (where, front_window, shown)
 
     def _lay_out(self, view: dict, frame) -> None:
-        left, top, w, h = frame.rect(view["host"])
+        self._last_frame = frame
+        host = frame.rect(view["host"])
+        left, top, w, h = host
         pointer = (view.get("practice") or {}).get("pointer") if not self.folded else None
         if self.folded:
             self.layer.set(frame, view.get("highlights", []), pointer, view["host"])
@@ -1150,28 +1522,52 @@ class Overlay:
         self.circle.hide()
         width = round(min(DIALOG_MAX_W, w - 2 * MARGIN - Folded.D - MARGIN))
         height = self.dialog.fit(width)
-        dx = round(left + (w - width) / 2)
-        dy = round(top + h - height - MARGIN)
-        self.dialog.move(dx, dy)
         ask_h = self.ask_box.fit(width)
+        bounds = (frame.x, frame.y, frame.w, frame.h)
+        dx, dy = dialog_spot(host, self.dialog_offset, (width, height), bounds, above=ask_h + 6)
+        self.dialog.move(dx, dy)
         ask_y = dy - ask_h - 6
         self.ask_box.move(dx, ask_y)
         self.dialog.show()
         self.ask_box.show()
-        log_h = self.log.fit(width, ask_y - 6 - (frame.y + MARGIN) - 60)
+        top_edge = ask_y
+        bottom_edge = dy + height
+        room_above = top_edge - 6 - (frame.y + MARGIN)
+        room_below = (frame.y + frame.h - MARGIN) - (bottom_edge + 6)
+        log_below = room_above < 60 and room_below > room_above
+        log_room = (room_below if log_below else room_above) - (60 if self.card_kind else 0)
+        log_h = self.log.fit(width, log_room)
         if log_h:
-            ask_y -= log_h + 6  # what follows sits above the conversation
-            self.log.move(dx, ask_y)
+            if log_below:
+                log_y = bottom_edge + 6
+                if log_y + log_h > frame.y + frame.h - MARGIN:
+                    log_h = max(30, round(frame.y + frame.h - MARGIN - log_y))
+                    self.log.setFixedHeight(log_h)
+                self.log.move(dx, log_y)
+                bottom_edge = log_y + log_h
+            else:
+                if top_edge - 6 - log_h < frame.y + MARGIN:
+                    log_h = max(30, round(top_edge - 6 - (frame.y + MARGIN)))
+                    self.log.setFixedHeight(log_h)
+                top_edge = top_edge - 6 - log_h
+                self.log.move(dx, top_edge)
             self.log.show()
         else:
             self.log.hide()
-        if self.card_kind:  # above the question box, never past the top of Blender's window (11-30: it hung over Chrome)
-            room = ask_y - 6 - (frame.y + MARGIN)
+        if self.card_kind:  # above the question box (or below dialog if dragged to the top), never past Blender's window
+            room_above = top_edge - 6 - (frame.y + MARGIN)
+            room_below = (frame.y + frame.h - MARGIN) - (bottom_edge + 6)
+            card_below = room_above < 100 and room_below > room_above
+            room = room_below if card_below else room_above
             card_h = round(max(60, min(h * 0.6, 520, room)))  # never onto the question box
             card_w = min(420, width)
             if self.card.size().toTuple() != (card_w, card_h):
                 self.card.setFixedSize(card_w, card_h)
-            self.card.move(dx, max(round(frame.y + MARGIN), ask_y - 6 - card_h))
+            if card_below:
+                card_y = min(round(frame.y + frame.h - MARGIN - card_h), bottom_edge + 6)
+            else:
+                card_y = max(round(frame.y + MARGIN), top_edge - 6 - card_h)
+            self.card.move(dx, card_y)
             self.card.show()
         else:
             self.card.hide()

@@ -102,4 +102,6 @@ STEPS = "단계"
 COURSES = "따라 하기"
 CURRICULUM = "커리큘럼"
 VIDEO_MAKE = "영상 자막으로 과정 만들기"
-VIDEO_HOWTO_SHORT = "영상의 '스크립트 표시' 글을 복사한 뒤 누르세요."
+VIDEO_HOWTO_SHORT = "영상 주소를 넣고, 영상의 '스크립트 표시' 글을 복사한 뒤 누르세요."
+VIDEO_URL_HOLDER = "영상 주소 (YouTube)"
+IDLE = "궁금한 건 위 칸에 물어보세요. 배울 과정은 ☰에서 골라요."  # nothing running (11-30 user: "물어보세요 · 과정·커리큘럼"은 무슨 뜻?)

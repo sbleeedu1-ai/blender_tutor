@@ -6,6 +6,7 @@
 
 from __future__ import annotations
 
+import os
 from datetime import date
 from pathlib import Path
 
@@ -33,6 +34,9 @@ def _on_load(*_):
     _cache["rendered"] = False
 
 
+PROGRESS_ENV = "BLENDER_TUTOR_PROGRESS"
+
+
 def curriculum() -> dict:
     if _cache["cur"] is None:
         _cache["cur"] = cm.load()
@@ -40,6 +44,10 @@ def curriculum() -> dict:
 
 
 def progress_file() -> Path:
+    """The learner's progress. Checks that drive Blender set BLENDER_TUTOR_PROGRESS to a temp file, so a scripted run
+    never ticks units in the learner's own map (11-30: F00·F01·F04 were ticked by a Mac check)."""
+    if os.environ.get(PROGRESS_ENV):
+        return Path(os.environ[PROGRESS_ENV])
     try:
         return Path(bpy.utils.extension_path_user(__package__, path="", create=True)) / "progress.json"
     except (ValueError, AttributeError, OSError):

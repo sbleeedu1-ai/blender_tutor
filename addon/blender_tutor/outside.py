@@ -33,7 +33,7 @@ LAUNCH_AGAIN = 60.0   # 앱을 켠 뒤 이만큼은 다시 켜지 않는다
 COMMAND_TIMEOUT = 25.0  # longer than app/receiver.py WAIT
 
 _link = {"cv": threading.Condition(), "outbox": None, "sent_key": None, "sent_at": 0.0, "ok_at": -1e9,
-         "launched_at": -1e9, "full_at": -1e9, "threads": [], "commands": queue.Queue(), "catalog": None}
+         "launched_at": -1e9, "full_at": -1e9, "threads": [], "commands": queue.Queue()}
 
 
 # --- 켜짐 ---------------------------------------------------------------------------------------
@@ -172,18 +172,16 @@ def practice_view() -> dict | None:
         "result": p.course.get("result", ""),
         "steps": [{"name": s["name"], "section": s["section"], "done": s["label"] in p.finished} for s in p.steps],
         "pointer": None if anchor is None else {"box": _rect(*anchor[:4]), "say": anchor[4]},
-    }
+    } | ({} if anchor is not None else {"pointer": auto_pointer(op)})
 
 
-def catalog_view() -> list[dict]:
-    if _link["catalog"] is None:
-        try:
-            data = practice.catalog()
-            _link["catalog"] = [{k: v.get(k) for k in ("n", "title", "field", "length", "stage", "url")}
-                                for v in data["videos"] if not v.get("playlist")]
-        except (OSError, ValueError, KeyError):
-            _link["catalog"] = []
-    return _link["catalog"]
+def auto_pointer(op: dict | None) -> dict | None:
+    """Every step with an orange frame: the character goes beside it and says the step's why (11-30 user: "가리켜서
+    보여 줄 필요가 있을 때 … 모든 과정에 있으면 더 좋고"). The frames come from spotlight, so no step needs its own."""
+    boxes = list(spotlight.found().values())
+    if not boxes or not op:
+        return None
+    return {"box": _rect(*boxes[0]), "say": op.get("why") or ""}
 
 
 def window_pixels(window) -> tuple[float, float]:
@@ -209,7 +207,6 @@ def view() -> dict | None:
         "practice": practice_view(),
         "courses": [{"id": cid, "name": c["name"], "summary": c.get("summary", ""), "stage": c.get("stage") or "",
                      "level": c.get("level", "")} for cid, c in practice.courses().items()],
-        "videos": catalog_view(),
         "curriculum": curriculum.view(),
         "file": os.path.basename(bpy.data.filepath),
     }

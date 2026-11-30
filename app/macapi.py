@@ -133,6 +133,13 @@ def stay_with_blender(window: int) -> None:
         own.setCollectionBehavior_((own.collectionBehavior() & ~BEHAVIOR_GROUPS) | OVERLAY_BEHAVIOR)
 
 
+def set_click_through(window: int, on: bool) -> None:
+    """Pass clicks straight through to Blender underneath (e.g. while an open Blender menu highlight sits behind)."""
+    own = _own(window)
+    if own is not None and hasattr(own, "setIgnoresMouseEvents_"):
+        own.setIgnoresMouseEvents_(bool(on))
+
+
 def give_focus(pid: int) -> bool:
     """Make Blender the front app again. macOS 14+ only lets the active app hand activation over (yield, then
     activateFromApplication); older systems take activateWithOptions. Last resort: step aside (deactivate)."""

@@ -253,3 +253,25 @@ def test_branches_open_after_basics_and_practice_comes_last():
     for b in CUR["branches"][1:]:
         tracks = [units[u]["track"] for u in cm.path_for(CUR, b["id"])]
         assert tracks == sorted(tracks, key=lambda t: {"F": 0, "P": 2}.get(t, 1)), b["id"]
+
+
+def test_picking_completed_unit_selects_it_for_replay_and_syncs_step_unit():
+    """11-30: clicking a done (✓) unit on the map selects it in the curriculum card for replay, and steps map back to units."""
+    prog = cm.new_progress()
+    cm.observe(prog, _state("sword", ["view-navigate", "blade-stretch"], complete=True))
+    assert "F01" in cm.done_units(CUR, prog)
+    prog["pick"] = "F01"
+    picked = cm.next_unit(CUR, prog)
+    assert picked["id"] == "F01"
+    assert cm.action_for(picked, prog, course.course_ids(), replay=True) == ("course", "sword")
+    assert cm.unit_for_step(CUR, "sword", "blade-stretch")["id"] == "F01"
+    assert cm.unit_for_step(CUR, "shield", "rim-inset")["id"] == "F06"
+    # Finishing a picked unit via mark() clears pick so it moves on naturally
+    prog["pick"] = "F02"
+    cm.mark(prog, "F02", "self")
+    assert "pick" not in prog
+    # Completing a course via observe() also clears pick so next_unit() advances past the finished unit
+    prog2 = cm.new_progress() | {"pick": "F03"}
+    labels = [s["label"] for s in course.load_course("photo")["steps"]]
+    cm.observe(prog2, _state("photo", labels, complete=True))
+    assert "pick" not in prog2 and cm.next_unit(CUR, prog2)["id"] != "F03"

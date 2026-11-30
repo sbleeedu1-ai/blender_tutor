@@ -274,11 +274,14 @@ class Progress:
         self.complete = bool(saved.get("complete", False))
         self.helped: list[str] = list(saved.get("helped", []))  # '대신 해 주기'를 쓴 단계 이름표(도움 3단의 셋째)
         self.asking = False
+        self.revisiting = False   # [◀]로 뒤로 간 상태: 자동 넘김 없이 '이미 됐어요 ✓'만 표시, [▶]로 넘어감
+        self.already_met = False  # revisiting 동안 조건이 이미 충족되었는지
+        self._furthest: tuple[int, int] = (self.index, self.op)  # 처음 밟는 새 단계/조작인지 판정용
         self.step_base: dict | None = None
         self.op_base: dict | None = None
         self.latest: dict | None = None
         self._declined_at: dict | None = None
-        self._recheck = False  # [다음]·[뒤로]·단계 고르기로 옮긴 뒤 첫 상태: 이미 해 둔 것도 친다
+        self._recheck = False  # [다음]·단계 고르기로 옮긴 뒤 첫 상태: 이미 해 둔 것도 친다
         self.events: list[str] = []  # 사람이 읽는 기록(시험·디버그용): "op 2", "ask", "step 3" ...
 
     # 읽기
@@ -313,8 +316,20 @@ class Progress:
             return True
         if snap.get("busy") or self.asking or self.complete:
             return False
-        changed = False
         op = self.operation
+        if self.revisiting:
+            # [◀]로 뒤로 간 단계·조작은 자동 넘김 금지: 충족 시 '이미 됐어요 ✓'만 표시하고 [▶]를 기다린다
+            if op is not None and op.get("detect"):
+                now_met = met(op["detect"], snap, self.op_base) or self.step["label"] in self.finished
+            elif self.step.get("done"):
+                now_met = met(self.step["done"], snap, self.step_base) or self.step["label"] in self.finished
+            else:
+                now_met = self.step["label"] in self.finished
+            if now_met != self.already_met:
+                self.already_met = now_met
+                return True
+            return False
+        changed = False
         if op is not None:
             fresh = snap != self.op_base or self._recheck
             self._recheck = False
@@ -324,6 +339,7 @@ class Progress:
                 if not met(op["detect"], snap, self.op_base):
                     return False
                 self.op += 1
+                self._furthest = max(self._furthest, (self.index, self.op))
                 self.op_base = snap
                 self.events.append(f"op {self.index}.{self.op}")
                 changed = True
@@ -361,34 +377,52 @@ class Progress:
         if self.complete:
             return
         self.asking = False
+        self.already_met = False
         if self.op < len(self.step["ops"]) - 1:
             self.op += 1
             self.op_base = self.latest
-            self._recheck = True
+            if (self.index, self.op) >= self._furthest:
+                self._furthest = (self.index, self.op)
+                self.revisiting = False
+                self._recheck = True
             self.events.append(f"skip {self.index}.{self.op}")
         else:
             self._next_step()
 
     def back(self) -> None:
-        """[◀ 뒤로]: 앞 조작으로. 단계 첫 조작이면 앞 단계의 첫 조작으로."""
+        """[◀ 뒤로]: 앞 조작으로. 단계 첫 조작이면 앞 단계의 첫 조작으로. 뒤로 간 단계는 자동 넘김하지 않는다."""
+        was_done = self.asking or self.complete
         self.asking = False
         self.complete = False
+        self.already_met = False
         if self.op > 0:
             self.op -= 1
-        elif self.index > 0:
-            self.go_to(self.index - 1)
+            self.revisiting = True
+            self.op_base = self.latest
+            self._recheck = False
             return
-        self.op_base = self.latest
-        self._recheck = True
+        if self.index > 0:
+            self.go_to(self.index - 1, revisit=True)
+            return
+        if was_done:
+            self.revisiting = True
+            self.op_base = self.latest
+            self._recheck = False
 
-    def go_to(self, index: int) -> None:
+    def go_to(self, index: int, *, revisit: bool = False) -> None:
         self.index = max(0, min(index, len(self.steps) - 1))
         self.op = 0
         self.asking = False
         self.complete = False
+        self.already_met = False
         self._declined_at = None
         self.step_base = self.op_base = self.latest
-        self._recheck = True
+        self.revisiting = revisit
+        if not revisit:
+            self._furthest = max(self._furthest, (self.index, self.op))
+            self._recheck = True
+        else:
+            self._recheck = False
         self.events.append(f"step {self.index}")
 
     def _next_step(self) -> None:
@@ -396,6 +430,10 @@ class Progress:
             self.finished.append(self.step["label"])
         if self.index == len(self.steps) - 1:
             self.complete = True
+            self.revisiting = False
+            self.already_met = False
             self.events.append("complete")
             return
-        self.go_to(self.index + 1)
+        nxt = self.index + 1
+        still_revisiting = self.revisiting and (nxt, 0) < self._furthest
+        self.go_to(nxt, revisit=still_revisiting)

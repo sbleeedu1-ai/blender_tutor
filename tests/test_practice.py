@@ -232,3 +232,58 @@ def test_header_menu_steps_light_their_last_item():
     if ui:
         text = ui.read_text(encoding="utf-8")
         assert [op for op in set(final.values()) if f'.operator("{op}"' not in text] == []
+
+
+def test_back_revisiting_does_not_auto_advance_and_marks_already_met():
+    """11-30: going back with [<] never auto-advances; if the condition is already met it only flags already_met
+    until [>] moves forward, and auto-advance resumes only when reaching a fresh step/op."""
+    steps = [
+        {"label": "s0", "name": "s0", "goal": "", "section": "s",
+         "ops": [{"what": "edit", "say": "edit", "detect": [["모드", "EDIT_MESH"]]},
+                 {"what": "face", "say": "face", "detect": [["고르기 방식", "면"]]}],
+         "done": []},
+        {"label": "s1", "name": "s1", "goal": "", "section": "s",
+         "ops": [{"what": "obj", "say": "obj", "detect": [["모드", "OBJECT"]]}],
+         "done": []},
+    ]
+    p = course.Progress({"id": "t", "name": "t", "steps": steps})
+    p.on_state(snap(mode="OBJECT"))
+    # Pressing [<] at the very first step/op (0, 0) does not move back and must keep auto-advance enabled
+    p.back()
+    assert (p.index, p.op) == (0, 0) and not p.revisiting
+    # Normal forward auto-advance on first visit
+    p.on_state(snap(mode="EDIT_MESH"))
+    assert (p.index, p.op) == (0, 1) and not p.revisiting
+
+    # Go back with [<]: op 0 condition (EDIT_MESH) is already met -> stay on (0, 0) and mark already_met
+    p.back()
+    assert (p.index, p.op) == (0, 0) and p.revisiting
+    assert p.on_state(snap(mode="EDIT_MESH")) is True
+    assert (p.index, p.op) == (0, 0) and p.already_met and not p.asking
+    # Repeated ticks still do NOT auto-advance
+    assert p.on_state(snap(mode="EDIT_MESH")) is False
+    assert (p.index, p.op) == (0, 0) and p.already_met
+
+    # Pressing [>] returns to the frontier (0, 1) where auto-advance works again
+    p.next()
+    assert (p.index, p.op) == (0, 1) and not p.revisiting and not p.already_met
+    p.on_state(snap(mode="EDIT_MESH", select_mode="면"))
+    assert p.asking
+    p.answer(True)
+    assert (p.index, p.op) == (1, 0) and not p.revisiting
+
+    # Go back to previous step s0 via [<]: stays on s0 without auto-advancing, shows already_met
+    p.back()
+    assert (p.index, p.op) == (0, 0) and p.revisiting
+    p.on_state(snap(mode="EDIT_MESH", select_mode="면"))
+    assert (p.index, p.op) == (0, 0) and p.already_met
+    # Stepping forward through s0 via [>] stays revisiting on (0, 1) until reaching fresh frontier s1
+    p.next()
+    assert (p.index, p.op) == (0, 1) and p.revisiting
+    p.on_state(snap(mode="EDIT_MESH", select_mode="면"))
+    assert (p.index, p.op) == (0, 1) and p.already_met and not p.asking
+    p.next()
+    assert (p.index, p.op) == (1, 0) and not p.revisiting and not p.already_met
+    # Fresh step s1 auto-advances when condition is met
+    p.on_state(snap(mode="OBJECT"))
+    assert p.asking

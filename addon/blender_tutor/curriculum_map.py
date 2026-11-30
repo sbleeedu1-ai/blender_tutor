@@ -92,23 +92,36 @@ def done_units(cur: dict, progress: dict) -> dict[str, str]:
     return out
 
 
+def unit_for_step(cur: dict, course_id: str, step_label: str) -> dict | None:
+    """(course_id, step_label)이 속한 단원, 없으면 None."""
+    for unit in cur["units"]:
+        if step_label in unit.get("courses", {}).get(course_id, ()):
+            return unit
+    return None
+
+
 def next_unit(cur: dict, progress: dict) -> dict | None:
-    """내 길에서 고른 단원(전체 지도에서 눌러 건너뛴 것, 아직 안 끝냈으면), 아니면 아직 안 끝낸 첫 단원(다 끝냈으면 None).
+    """내 길에서 고른 단원(전체 지도에서 눌러 고른 것 — 완료(✓) 단원 포함), 아니면 아직 안 끝낸 첫 단원(다 끝냈으면 None).
     건너뛴 앞 단원은 끝낸 것으로 치지 않고 그대로 둔다(11-30 사용자)."""
     done = done_units(cur, progress)
     units = units_by_id(cur)
     path = path_for(cur, progress.get("goal", "basic"))
     pick = progress.get("pick")
-    if pick in path and pick not in done:
+    if pick in path:
         return units[pick]
     return next((units[uid] for uid in path if uid not in done), None)
 
 
-def action_for(unit: dict, progress: dict, course_ids: list[str]) -> tuple[str, object]:
-    """다음 할 것을 무엇으로 하나: ('course', id) 따라 하기 / ('video', n) 영상 / ('self', None) 점검 문장 보고 [했어요]."""
+def action_for(unit: dict, progress: dict, course_ids: list[str], replay: bool = False) -> tuple[str, object]:
+    """다음 할 것을 무엇으로 하나: ('course', id) 따라 하기 / ('video', n) 영상 / ('self', None) 점검 문장 보고 [했어요].
+    replay=True(완료 단원 다시 하기)이면 묶인 과정이 이미 끝났어도 첫 과정을 돌려준다."""
     for cid in unit.get("courses", {}):
         if cid in course_ids and not progress.get("courses", {}).get(cid, {}).get("complete"):
             return "course", cid
+    if replay:
+        for cid in unit.get("courses", {}):
+            if cid in course_ids:
+                return "course", cid
     if unit.get("videos"):
         return "video", unit["videos"][0]
     return "self", None
@@ -136,7 +149,10 @@ def observe(progress: dict, state: dict | None, now: str | None = None) -> str |
         if label not in rec.setdefault("helped", []):
             rec["helped"].append(label)
     just_done = state.get("complete") and not rec["complete"]
+    just_finished_run = bool(state.get("complete")) and not bool((progress.get("current") or {}).get("complete"))
     rec["complete"] = rec["complete"] or bool(state.get("complete"))
+    if just_done or just_finished_run:
+        progress.pop("pick", None)  # 과정이 방금 끝났으면 다음 미완료 단원으로 자연스럽게 넘어감
     cur = progress.get("current") or {}
     where = {"course": state["course"], "step_label": state.get("step_label"), "step_name": state.get("step_name"),
              "step": state.get("step"), "steps": state.get("steps"), "complete": bool(state.get("complete"))}
@@ -149,6 +165,8 @@ def observe(progress: dict, state: dict | None, now: str | None = None) -> str |
 
 def mark(progress: dict, unit_id: str, how: str, now: str | None = None) -> None:
     progress.setdefault("units", {})[unit_id] = {"at": now or now_iso(), "how": how}
+    if progress.get("pick") == unit_id:
+        progress.pop("pick", None)
     progress["last_active"] = now or now_iso()
 
 

@@ -104,12 +104,29 @@ def view() -> dict:
                     "mark": _mark(uid, done, nxt), "base": units[uid]["track"] == "F",
                     "goal": units[uid].get("goal", ""), "check": units[uid].get("check", [])} for uid in cm.path_for(cur, prog.get("goal", "basic"))]}
     if nxt is not None:
-        kind, value = cm.action_for(nxt, prog, course_mod.course_ids())
+        is_done = nxt["id"] in done
+        kind, value = cm.action_for(nxt, prog, course_mod.course_ids(), replay=is_done)
         out["next"] = {"id": nxt["id"], "name": nxt["name"], "goal": nxt.get("goal", ""), "check": nxt.get("check", []),
                        "action": kind, "value": value, "course_name": _course_name(value) if kind == "course" else None,
-                       "review": bool(nxt.get("review")), "planned": nxt.get("planned_course"),
+                       "review": bool(nxt.get("review")), "planned": nxt.get("planned_course"), "done": is_done,
                        "step": _first_step(nxt, prog, value) if kind == "course" else ""}
     return out
+
+
+def sync_pick_to_practice(state: dict | None = None) -> bool:
+    """아래 따라 하기 진행(course, step_label)이 바뀌었을 때 위 커리큘럼 카드(pick)도 같은 단원을 가리키게 맞춘다."""
+    state = state if state is not None else practice.state()
+    if not state or state.get("complete") or not state.get("course") or not state.get("step_label"):
+        return False
+    cur, prog = curriculum(), progress()
+    unit = cm.unit_for_step(cur, state["course"], state["step_label"])
+    if unit is None or unit["id"] not in cm.path_for(cur, prog.get("goal", "basic")):
+        return False
+    if prog.get("pick") == unit["id"]:
+        return False
+    prog["pick"] = unit["id"]
+    save()
+    return True
 
 
 def _announce(course_id: str) -> None:
@@ -138,9 +155,14 @@ def watch():
     if state is not None:
         if not state.get("complete") and _cache["just_done"] not in (None, state["course"]):
             _cache["just_done"] = None  # 다음 과정을 시작하면 '완료' 알림을 거둔다
-        before = repr(progress())
-        finished = cm.observe(progress(), state)
-        if repr(progress()) != before:
+        prog = progress()
+        prev_step = ((prog.get("current") or {}).get("course"), (prog.get("current") or {}).get("step_label"))
+        now_step = (state.get("course"), state.get("step_label"))
+        before = repr(prog)
+        finished = cm.observe(prog, state)
+        if now_step != prev_step and now_step[0] and now_step[1]:
+            sync_pick_to_practice(state)
+        if repr(prog) != before:
             save()
             _redraw()
         if finished:
@@ -184,13 +206,20 @@ class TUTOR_OT_curriculum_unlock(bpy.types.Operator):
 
 
 class TUTOR_OT_curriculum_pick(bpy.types.Operator):
-    """전체 지도에서 이 단원으로 건너뛴다(앞 단원은 끝낸 것으로 치지 않아요)"""
+    """전체 지도에서 이 단원으로 건너뛴다(완료 단원도 다시 보며, 따라 하기가 열려 있으면 같은 단원으로 옮긴다)"""
     bl_idname = "tutor.curriculum_pick"
     bl_label = "이 단원으로"
     unit: bpy.props.StringProperty()
 
     def execute(self, context):
-        progress()["pick"] = self.unit
+        cur, prog = curriculum(), progress()
+        prog["pick"] = self.unit
+        unit = cm.units_by_id(cur).get(self.unit)
+        if unit is not None and practice._progress is not None:
+            done = cm.done_units(cur, prog)
+            kind, value = cm.action_for(unit, prog, course_mod.course_ids(), replay=self.unit in done)
+            if kind == "course":
+                practice.start(value, context, _first_step(unit, prog, value))
         save()
         _redraw()
         return {"FINISHED"}

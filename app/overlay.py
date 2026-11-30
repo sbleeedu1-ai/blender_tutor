@@ -1044,7 +1044,7 @@ class Overlay:
         self.ask_box.show()
         if self.card_kind:  # above the question box, never past the top of Blender's window (11-30: it hung over Chrome)
             room = ask_y - 6 - (frame.y + MARGIN)
-            card_h = round(max(120, min(h * 0.6, 520, room)))
+            card_h = round(max(60, min(h * 0.6, 520, room)))  # never onto the question box
             card_w = min(420, width)
             if self.card.size().toTuple() != (card_w, card_h):
                 self.card.setFixedSize(card_w, card_h)

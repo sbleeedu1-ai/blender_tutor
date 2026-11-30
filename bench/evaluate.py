@@ -214,7 +214,7 @@ def answer_by_proxy(engine, case: dict, state: dict, hint: str | None = None) ->
     fixes for free. Not the product's number: the worker is not the product's model and settings."""
     history = case.get("history") or []
     trace = engine._local.trace = Trace(route="proxy")
-    chunks = engine.retrieve(case["question"], history, trace, state)
+    chunks = engine.retrieve(case["question"], history, trace)
     msgs = engine.messages(case["question"], state, history, chunks)
     user = "\n\n".join(f"<{m['role']}>\n{m['content']}\n</{m['role']}>" if m is not msgs[-1] else m["content"]
                        for m in msgs)
